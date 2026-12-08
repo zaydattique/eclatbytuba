@@ -10,3 +10,6 @@
     @apply bg-brand-background text-brand-primary;
   }
 }
+
+@layer base { a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline: 2px solid #792845; outline-offset: 3px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } *,*::before,*::after {animation-duration:0.01ms!important;transition-duration:0.01ms!important;} }

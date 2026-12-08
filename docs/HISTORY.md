@@ -89,3 +89,5 @@ Switched transactional delivery from Resend to SpaceMail authenticated TLS SMTP,
 Native SMTP release failed in external Google font loader after checkout and container CI passed. Added pinned OFL-licensed Plus Jakarta Sans build preparation with exact Git blob verification, local next/font loading, admin noindex and readable public media umask. New CI required.
 
 Owner confirmed eclatbytuba.store and supplied old visual identity. Wired new owner-requested brand pack media paths into header, homepage, icons, Open Graph, and CID embedded order email; added isolated asset installer. Existing asset ZIP must be transferred and installed before public launch. Real email, stock and Core Web Vitals verification pending.
+
+Owner-approved SVG-led storefront repair: removed unavailable external hero/logo, added local code-owned mark, responsive navigation/search, illustrated eight-category directory, smaller product cards, cart/checkout styling, mobile shade controls, shared guide links and sitemap updates. No inventory, prices or order data changed. Production verification pending.

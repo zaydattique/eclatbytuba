@@ -45,7 +45,7 @@ export async function getCategories() {
 function normalize(p: any): Product {
   return {
     id: p.id,
-    name: p.name,
+    name: String(p.name).replace(/\s*\(100% Original\)\s*Imported/i,"").trim(),
     slug: p.slug,
     description: p.description,
     fullDescription: p.fullDescription,

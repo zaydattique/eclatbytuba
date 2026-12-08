@@ -18,7 +18,7 @@ export function Button({
 
   const variants = {
     primary:
-      "bg-[#C45C7A] text-white hover:bg-[#A84A66] focus-visible:ring-[#C45C7A] shadow-[0_2px_8px_rgba(196,92,122,0.2)]",
+      "bg-[#792845] text-white hover:bg-[#A23C61] focus-visible:ring-[#C45C7A] shadow-[0_2px_8px_rgba(196,92,122,0.2)]",
     secondary:
       "bg-[#D4A574] text-[#2D2A2B] hover:bg-[#c49564] focus-visible:ring-[#D4A574]",
     outline:

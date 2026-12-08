@@ -103,3 +103,5 @@ Owner directed SpaceMail SMTP rather than Resend. Code and private config migrat
 SMTP CI checkout/container tests passed; native build failed on remote font fetch. Local font preparation fix committed, deployment remains pending new native CI.
 
 New brand integration committed; external ZIP installation and native CI verification pending. Owner requested COD enablement, but verified stock and SMTP receipt remain preconditions. No fabricated inventory or orders.
+
+SVG-led visual repair committed; CI and live mobile/desktop checks pending. Core Web Vitals field data, real product photos, SMTP and checkout activation remain unverified. No score/ranking guarantee.

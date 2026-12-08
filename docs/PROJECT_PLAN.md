@@ -245,3 +245,5 @@ Independent VPS storefront and COD only. P0: DB, lock/migrations, stock/media ve
 Use native CI-built artifact, existing PostgreSQL with separate database/role, and non-root systemd services on 3300/3301. Do not install Docker or compile on low-resource VPS. Require reviewed disk headroom, backup/restore, verified emails and inventory before enabling COD. Preserve all existing projects and DNS.
 
 Launch gate: install supplied Eclat brand assets, verify real SMTP customer/merchant receipt, confirm catalogue stock and prices, and complete HTTPS cutover; only then enable COD. Core Web Vitals must be measured after deployment.
+
+Owner-approved direction: decorative SVG and CSS instead of heavy bitmap covers; real product photos separately, lightweight responsive navigation and collection discovery; target Lighthouse 95–100 and good field LCP/INP/CLS, measure instead of promise. City content must contain independently useful delivery or buying information, not duplicate location-keyword pages.
