@@ -376,3 +376,16 @@ model ReturnCase {
   order Order @relation(fields:[orderId],references:[id],onDelete:Restrict)
   @@map("return_cases")
 }
+
+model StaffAccount {
+  id String @id @default(cuid())
+  email String @unique
+  name String
+  passwordHash String
+  scope String
+  active Boolean @default(true)
+  sessionVersion Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@map("staff_accounts")
+}

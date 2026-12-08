@@ -23,6 +23,8 @@ export type SessionUser = {
   email: string;
   name: string;
   role: "ADMIN" | "SUPER_ADMIN" | "CUSTOMER";
+  scope?: "CATALOG"|"FULFILMENT"|"ANALYTICS";
+  sessionVersion?:number;
 };
 
 export async function createSessionToken(user: SessionUser): Promise<string> {
@@ -30,11 +32,11 @@ export async function createSessionToken(user: SessionUser): Promise<string> {
     id: user.id,
     email: user.email,
     name: user.name,
-    role: user.role,
+    role: user.role,scope:user.scope,sessionVersion:user.sessionVersion,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setIssuer("eclat-admin").setAudience("eclat-admin").setExpirationTime("12h")
+    .setIssuer("eclat-admin").setAudience("eclat-admin").setExpirationTime(user.role==="SUPER_ADMIN"?"12h":"2h")
     .sign(getSecretKey());
 }
 
@@ -43,12 +45,14 @@ export async function verifySessionToken(
 ): Promise<SessionUser | null> {
   try {
     const { payload } = await jwtVerify(token, getSecretKey(), { algorithms: ["HS256"], issuer: "eclat-admin", audience: "eclat-admin" });
-    if (payload.email !== process.env.ADMIN_EMAIL?.trim().toLowerCase() || payload.role !== "SUPER_ADMIN" || payload.id !== "admin-1") return null;
+    const owner=payload.email===process.env.ADMIN_EMAIL?.trim().toLowerCase()&&payload.role==="SUPER_ADMIN"&&payload.id==="admin-1";
+    const staff=payload.role==="ADMIN"&&typeof payload.id==="string"&&payload.id!=="admin-1"&&typeof payload.email==="string"&&["CATALOG","FULFILMENT","ANALYTICS"].includes(String(payload.scope))&&Number.isInteger(payload.sessionVersion);
+    if(!owner&&!staff)return null;
     return {
       id: payload.id as string,
       email: payload.email as string,
       name: payload.name as string,
-      role: payload.role as SessionUser["role"],
+      role: payload.role as SessionUser["role"],scope:payload.scope as SessionUser["scope"],sessionVersion:payload.sessionVersion as number,
     };
   } catch {
     return null;
@@ -95,3 +99,6 @@ export function requireAdminApiSecret(req: HeaderRequest): boolean {
   const header = req.headers.get("x-eclat-admin-secret");
   return Boolean(header && header === secret);
 }
+
+export function mayAccess(user:SessionUser,path:string,exportKind?:string|null){if(user.role==="SUPER_ADMIN")return true;if(user.role!=="ADMIN")return false;if(path==="/api/auth/logout")return true;if(path==="/api/export")return user.scope==="CATALOG"&&exportKind==="products"||user.scope==="FULFILMENT"&&exportKind==="orders";const p=path.replace(/^\/api(?=\/)/,"");const allowed=user.scope==="CATALOG"?["/products","/categories","/media","/upload","/inventory"]:user.scope==="FULFILMENT"?["/orders","/customers","/returns","/email-retry"]:user.scope==="ANALYTICS"?["/analytics"]:[];return allowed.some(a=>p===a||p.startsWith(a+"/"));}
+export function staffHome(user:SessionUser){return user.scope==="CATALOG"?"/products":user.scope==="FULFILMENT"?"/orders":user.scope==="ANALYTICS"?"/analytics":"/"}

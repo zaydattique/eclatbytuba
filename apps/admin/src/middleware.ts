@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionToken, SESSION_COOKIE } from "@eclat/auth";
+import { verifySessionToken, SESSION_COOKIE,mayAccess,staffHome } from "@eclat/auth";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -32,6 +32,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
+  if(!mayAccess(user,pathname,req.nextUrl.searchParams.get("kind"))){if(isApi)return NextResponse.json({error:"Forbidden"},{status:403});return NextResponse.redirect(new URL(staffHome(user),req.url));}
   return NextResponse.next();
 }
 

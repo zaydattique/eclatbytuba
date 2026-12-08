@@ -1,0 +1,2 @@
+CREATE TABLE "staff_accounts" ("id" TEXT NOT NULL,"email" TEXT NOT NULL,"name" TEXT NOT NULL,"passwordHash" TEXT NOT NULL,"scope" TEXT NOT NULL,"active" BOOLEAN NOT NULL DEFAULT true,"sessionVersion" INTEGER NOT NULL DEFAULT 1,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL,CONSTRAINT "staff_accounts_pkey" PRIMARY KEY ("id"));
+CREATE UNIQUE INDEX "staff_accounts_email_key" ON "staff_accounts"("email");
