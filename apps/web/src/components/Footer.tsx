@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {WhatsAppLink} from "./WhatsAppLink";
 import { Bow } from "./BeautyArt";
 import { siteConfig } from "@eclat/config";
 
@@ -130,7 +131,7 @@ export function Footer() {
                   Sitemap
                 </Link>
               </li>
-              <li>{siteConfig.email||"Contact us via the support page"}</li>
+              <li><WhatsAppLink label={siteConfig.whatsappDisplay}/></li><li>{siteConfig.email||"Contact us via the support page"}</li>
             </ul>
           </div>
         </div>

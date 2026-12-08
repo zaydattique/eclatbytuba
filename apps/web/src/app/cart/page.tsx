@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {WhatsAppLink} from "@/components/WhatsAppLink";
 import {BeautyArt,Bow} from "@/components/BeautyArt";
 import { Button } from "@eclat/ui";
 import { useCart } from "@/context/CartContext";
@@ -21,7 +22,7 @@ export default function CartPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
+    <main className="mx-auto max-w-4xl px-3 py-6 sm:px-6 sm:py-10">
       <h1 className="text-3xl font-semibold text-[#2D2A2B]">Your Cart</h1>
       <p className="mt-1 text-sm text-[#6B5E62]">
         {totalItems} item{totalItems !== 1 ? "s" : ""}
@@ -33,10 +34,10 @@ export default function CartPage() {
             key={item.id}
             className="flex flex-wrap gap-3 sm:gap-6 border-b border-[#F0D6E0] pb-6"
           >
-            <div className="h-28 w-24 flex-shrink-0 overflow-hidden rounded-[12px] bg-[#FFE8F0]">
+            <div className="h-20 w-20 sm:h-24 sm:w-24 flex-shrink-0 overflow-hidden rounded-[12px] bg-[#FFE8F0]">
               {item.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" />
+                <img src={item.imageUrl} alt={item.name} className="h-full w-full object-contain" />
               ) : null}
             </div>
             <div className="flex flex-1 flex-col justify-between">
@@ -95,7 +96,7 @@ export default function CartPage() {
         </div>
         <Link href="/checkout">
           <Button size="lg">Continue to delivery →</Button>
-        </Link>
+        </Link><WhatsAppLink message="Hi Éclat by Tuba! I need help completing my shopping bag." label="Need order help?"/>
       </div>
     </main>
   );

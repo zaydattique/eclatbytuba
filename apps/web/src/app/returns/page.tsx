@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {WhatsAppLink} from "@/components/WhatsAppLink";
 import { siteConfig } from "@eclat/config";
 import type { Metadata } from "next";
 
@@ -25,8 +26,8 @@ export default function ReturnsPage() {
         <li>Damaged-in-transit orders: contact us with photos within 48 hours</li>
       </ul>
       <h2 className="mt-10 text-xl font-semibold text-[#2D2A2B]">How to start a return</h2>
-      <p className="mt-3 text-sm text-[#6B5E62]">
-        Email{" "}
+      <div className="mt-4"><WhatsAppLink message="Hi Éclat by Tuba! I would like help with a return. My order number is:" label="Request a return on WhatsApp"/></div><p className="mt-3 text-sm text-[#6B5E62]">
+        Alternatively, email{" "}
         <a href={"mailto:"+(siteConfig.email||"eclatbytuba@gmail.com")} className="text-[#C45C7A] underline">
           {siteConfig.email||"eclatbytuba@gmail.com"}
         </a>{" "}

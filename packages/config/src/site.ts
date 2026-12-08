@@ -12,5 +12,7 @@ export const siteConfig = {
     label: "All Pakistan · COD · Shipping Rs 250",
   },
   currency: "PKR",
+  whatsapp: "923284824079",
+  whatsappDisplay: "+92 328 4824079",
   email: process.env.STORE_SUPPORT_EMAIL || undefined,
 };

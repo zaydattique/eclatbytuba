@@ -1,3 +1,4 @@
+import {WhatsAppLink} from "@/components/WhatsAppLink";
 import { siteConfig } from "@eclat/config";
 import type { Metadata } from "next";
 
@@ -16,6 +17,7 @@ export default function ContactPage() {
     url: siteConfig.url,
     email: siteConfig.email || "eclatbytuba@gmail.com",
     areaServed: "PK",
+    contactPoint:{"@type":"ContactPoint",telephone:siteConfig.whatsappDisplay,contactType:"customer service",areaServed:"PK",availableLanguage:["en","ur"]},
   };
 
   return (
@@ -29,7 +31,7 @@ export default function ContactPage() {
         Questions about shades, COD, or delivery? We respond during business hours
         (Pakistan time).
       </p>
-      <ul className="mt-8 space-y-3 text-sm text-[#2D2A2B]">
+      <div className="mt-6 rounded-2xl border border-[#EAD2DA] bg-white p-4"><p className="mb-3 text-sm font-semibold">Official WhatsApp: {siteConfig.whatsappDisplay}</p><WhatsAppLink label="Orders, shades & returns" /></div><ul className="mt-8 space-y-3 text-sm text-[#2D2A2B]">
         <li>
           <strong>Email:</strong>{" "}
           <a href={"mailto:"+(siteConfig.email||"eclatbytuba@gmail.com")} className="text-[#C45C7A] underline">

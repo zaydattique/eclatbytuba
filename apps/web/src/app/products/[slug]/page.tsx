@@ -232,7 +232,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
           
 
           <div className="mt-6">
-            <AddToCartButton product={product} initialShade={typeof searchParams?.shade==="string"?searchParams.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={process.env.STORE_WHATSAPP_NUMBER} />
+            <AddToCartButton product={product} initialShade={typeof searchParams?.shade==="string"?searchParams.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={siteConfig.whatsapp} />
           </div>
 
           <div className="mt-8 rounded-[16px] border border-[#F0D6E0] bg-[#FFF0F5] p-4 text-sm text-[#2D2A2B]">
@@ -242,7 +242,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
           </div>
 
           <ProductAccordions
-            description={product.fullDescription || product.description}
+            description={answerFirst}
           />
         </div>
       </div>
