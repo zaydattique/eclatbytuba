@@ -1,22 +1,2 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getOrders, summarizeAnalytics } from "@eclat/db";
-import { requireAdminSession } from "@eclat/auth";
-
-export async function GET(req: NextRequest) {
-  const user = await requireAdminSession(req);
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  try {
-    const days = Number(req.nextUrl.searchParams.get("days") || "30");
-    const orders = await getOrders();
-    const summary = summarizeAnalytics(
-      orders as Parameters<typeof summarizeAnalytics>[0],
-      days
-    );
-    return NextResponse.json(summary);
-  } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Failed to load analytics";
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
-}
+import {NextRequest,NextResponse} from "next/server";import {prisma,summarizeAnalytics} from "@eclat/db";import {requireAdminSession} from "@eclat/auth";
+export async function GET(req:NextRequest){if(!await requireAdminSession(req))return NextResponse.json({error:"Unauthorized"},{status:401});try{const days=[7,30,90].find(n=>String(n)===req.nextUrl.searchParams.get("days"))||30;const orders=await prisma.order.findMany({where:{createdAt:{gte:new Date(Date.now()-days*86400000)}},select:{total:true,status:true,paymentStatus:true}});return NextResponse.json(await summarizeAnalytics(orders,days),{headers:{"Cache-Control":"no-store"}})}catch{return NextResponse.json({error:"Unable to load analytics."},{status:503})}}

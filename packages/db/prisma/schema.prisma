@@ -298,3 +298,20 @@ model EmailJob {
   @@index([status, nextAttempt])
   @@map("email_jobs")
 }
+
+model AnalyticsEvent {
+  id String @id @default(cuid())
+  type String
+  sessionId String
+  path String
+  source String?
+  medium String?
+  campaign String?
+  device String?
+  durationMs Int?
+  engaged Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+  @@index([type,createdAt])
+  @@map("analytics_events")
+}
