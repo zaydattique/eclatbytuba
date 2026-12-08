@@ -1,0 +1,8 @@
+[Unit]
+Description=Process Eclat marketing outbox
+[Timer]
+OnCalendar=*-*-* *:*:00
+Persistent=true
+Unit=eclat-marketing.service
+[Install]
+WantedBy=timers.target

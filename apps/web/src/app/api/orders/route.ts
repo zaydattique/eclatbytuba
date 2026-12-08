@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createOrder, CheckoutError } from "@eclat/db";
+import { createOrder, CheckoutError,getPublicSettings } from "@eclat/db";
 import { rateLimit, RATE_LIMITS, clientKey } from "@eclat/config";
 
 /**
@@ -32,8 +32,9 @@ export async function POST(req: NextRequest) {
     let body;
     try {body=await req.json();}catch{return NextResponse.json({error:"Invalid request."},{status:400});}
     if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid request."},{status:400});
-    const order=await createOrder({email:body.email,phone:body.phone,shippingAddress:body.shippingAddress,items:body.items,paymentMethod:body.paymentMethod,idempotencyKey:req.headers.get("idempotency-key")});
-    return NextResponse.json({order:{id:order.id,orderNumber:order.orderNumber,total:Number(order.total),subtotal:Number(order.subtotal),shippingCost:Number(order.shippingCost),currency:order.currency}},{status:201,headers:{"Cache-Control":"no-store"}});
+    let dataset:string|undefined;try{if(body.marketing?.consent===true)dataset=(await getPublicSettings()).pixels.metaPixelId}catch{}
+    const order=await createOrder({email:body.email,phone:body.phone,shippingAddress:body.shippingAddress,items:body.items,paymentMethod:body.paymentMethod,idempotencyKey:req.headers.get("idempotency-key"),marketing:body.marketing,userAgent:req.headers.get("user-agent")||undefined,dataset});
+    return NextResponse.json({order:{id:order.id,orderNumber:order.orderNumber,total:Number(order.total),subtotal:Number(order.subtotal),shippingCost:Number(order.shippingCost),currency:order.currency,contentIds:order.items.map(i=>i.variantId||i.productId),numItems:order.items.reduce((n,i)=>n+i.quantity,0)}},{status:201,headers:{"Cache-Control":"no-store"}});
   } catch (e: unknown) {
     if(e instanceof CheckoutError)return NextResponse.json({error:e.message},{status:e.status});
     console.error("Checkout failed",e instanceof Error?e.name:"Unknown");

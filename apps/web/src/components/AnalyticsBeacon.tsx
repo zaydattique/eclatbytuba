@@ -1,5 +1,6 @@
 "use client";
 
+import {captureMarketingTouch} from "@/lib/marketing-touch";
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -45,6 +46,7 @@ export function trackEvent(
 ) {
   if (typeof window === "undefined") return;
   try { if(localStorage.getItem("eclat_marketing_consent")!=="yes")return; } catch { return; }
+  const touch=captureMarketingTouch();
   const sessionId = getSessionId();
   const payload = {
     type,
@@ -53,6 +55,7 @@ export function trackEvent(
     props,
     device: deviceType(),
     ...utm(),
+    source:touch?.last?.source||utm().source,medium:touch?.last?.medium||utm().medium,campaign:touch?.last?.campaign||utm().campaign,
     ...extra,
   };
   try {
@@ -65,7 +68,7 @@ export function trackEvent(
     if (typeof w.fbq === "function") {
       const map:Record<string,string>={view_item:"ViewContent",search:"Search",add_to_cart:"AddToCart",add_to_wishlist:"AddToWishlist",begin_checkout:"InitiateCheckout",purchase:"Purchase"};
       const event=map[type];
-      if(event){const id=props?.variantId||props?.productId;const params={...(typeof props?.value==="number"?{value:props.value,currency:"PKR"}:{}),...(id?{content_ids:[String(id)],content_type:"product"}:{}),...(typeof props?.quantity==="number"?{num_items:props.quantity}:{})};if(type==="purchase"&&props?.orderId){const key="eclat_purchase_"+String(props.orderId);if(!sessionStorage.getItem(key)){w.fbq("track",event,params,{eventID:"purchase_"+String(props.orderId)});sessionStorage.setItem(key,"1")}}else w.fbq("track",event,params); }
+      if(event){const id=props?.variantId||props?.productId;const params={...(typeof props?.value==="number"?{value:props.value,currency:"PKR"}:{}),...(Array.isArray(props?.contentIds)?{content_ids:props.contentIds,content_type:"product"}:id?{content_ids:[String(id)],content_type:"product"}:{}),...(typeof props?.quantity==="number"?{num_items:props.quantity}:{})};if(type==="purchase"&&props?.orderId){const key="eclat_purchase_"+String(props.orderId);if(!sessionStorage.getItem(key)){w.fbq("track",event,params,{eventID:"purchase_"+String(props.orderId)});sessionStorage.setItem(key,"1")}}else w.fbq("track",event,params); }
     }
   } catch {}
   // First-party
@@ -88,8 +91,8 @@ export function AnalyticsBeacon() {
   const engagedRef = useRef(false);
 
   useEffect(() => {
-    getSessionId();
     trackEvent("page_view");
+    if(pathname==="/products"&&searchParams?.has("q"))trackEvent("search");
 
     const onEngage = () => {
       engagedRef.current = true;

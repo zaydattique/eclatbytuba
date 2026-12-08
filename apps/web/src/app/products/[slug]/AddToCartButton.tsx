@@ -14,6 +14,7 @@ export function AddToCartButton({product,sticky,checkoutEnabled=true,whatsapp,in
  useEffect(()=>{const el=controlsRef.current;if(!el||typeof IntersectionObserver==="undefined")return;const observer=new IntersectionObserver(([entry])=>setControlsVisible(entry.isIntersecting),{threshold:0.25});observer.observe(el);return()=>observer.disconnect()},[]);
  const variant=variants.find(v=>v.id===selected);
  const price=variant?.price??Number(product.price);
+ useEffect(()=>{trackEvent("view_item",{productId:product.id,value:Number(product.price),currency:"PKR"})},[product.id,product.price]);
  const inStock=requiresShade?variants.some(v=>v.inventory>0):product.inventory>0;
  const unavailable=!checkoutEnabled||!inStock||(requiresShade&&(!variant||variant.inventory<=0));
  function add(buy:boolean){

@@ -178,6 +178,8 @@ model Order {
   idempotencyKey  String?       @unique
   requestHash     String?
   emailJobs       EmailJob[]
+  attribution     Json?
+  marketingJobs   MarketingJob[]
   userId          String?
   email           String
   phone           String?
@@ -326,4 +328,23 @@ model AdminAudit {
   @@index([createdAt])
   @@index([target,createdAt])
   @@map("admin_audit")
+}
+
+model MarketingJob {
+  id String @id @default(cuid())
+  orderId String
+  eventName String
+  datasetId String
+  userAgent String
+  status String @default("PENDING")
+  attempts Int @default(0)
+  nextAttempt DateTime @default(now())
+  lockedUntil DateTime?
+  sentAt DateTime?
+  lastError String?
+  createdAt DateTime @default(now())
+  order Order @relation(fields:[orderId],references:[id],onDelete:Restrict)
+  @@unique([orderId,eventName])
+  @@index([status,nextAttempt])
+  @@map("marketing_jobs")
 }

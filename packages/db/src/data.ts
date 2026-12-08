@@ -1,7 +1,8 @@
+import {purchaseMarketing} from "./marketing";
 import { Prisma, OrderStatus } from "@prisma/client";
 import { CheckoutError, normalizeCheckoutItems, normalizeIdempotencyKey, normalizePhone, normalizeAddress, validateEmail, checkoutFingerprint, computeLineTotal, computeOrderTotals, generateOrderNumber } from "./checkout";
 
-export async function createOrder(input:{email:unknown;phone:unknown;shippingAddress:unknown;items:unknown;paymentMethod:unknown;idempotencyKey:unknown}){
+export async function createOrder(input:{email:unknown;phone:unknown;shippingAddress:unknown;items:unknown;paymentMethod:unknown;idempotencyKey:unknown;marketing?:unknown;userAgent?:string;dataset?:string}){
   const {prisma}=await import("./index");
   if(input.paymentMethod!=="cod")throw new CheckoutError("Cash on delivery is the only available payment method.");
   const email=validateEmail(input.email),phone=normalizePhone(input.phone),address=normalizeAddress(input.shippingAddress),items=normalizeCheckoutItems(input.items),idempotencyKey=normalizeIdempotencyKey(input.idempotencyKey);
@@ -25,7 +26,7 @@ export async function createOrder(input:{email:unknown;phone:unknown;shippingAdd
           totals.push(total);rows.push({productId:p.id,variantId:v?.id,name:v?p.name+" / "+v.name:p.name,sku:v?.sku??p.sku,price,quantity:line.quantity,total:new Prisma.Decimal(total).div(100),imageUrl:v?.imageUrl??p.images[0]});
         }
         const t=computeOrderTotals(totals),amount=new Prisma.Decimal(t.total).div(100);
-        return tx.order.create({data:{orderNumber:generateOrderNumber(),idempotencyKey,requestHash,email,phone,shippingAddress:address,currency:"PKR",subtotal:new Prisma.Decimal(t.subtotal).div(100),shippingCost:new Prisma.Decimal(t.shippingCost).div(100),total:amount,items:{create:rows},payments:{create:{amount,method:"cod",currency:"PKR"}},emailJobs:{create:[{kind:"CUSTOMER_CONFIRMATION"},{kind:"MERCHANT_NOTIFICATION"}]}},include});
+        return tx.order.create({data:{orderNumber:generateOrderNumber(),idempotencyKey,requestHash,email,phone,shippingAddress:address,currency:"PKR",subtotal:new Prisma.Decimal(t.subtotal).div(100),shippingCost:new Prisma.Decimal(t.shippingCost).div(100),total:amount,items:{create:rows},payments:{create:{amount,method:"cod",currency:"PKR"}},emailJobs:{create:[{kind:"CUSTOMER_CONFIRMATION"},{kind:"MERCHANT_NOTIFICATION"}]},...purchaseMarketing(input.marketing,input.userAgent,input.dataset)},include});
       },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
     }catch(e){
       if(e instanceof Prisma.PrismaClientKnownRequestError&&["P2002","P2034"].includes(e.code)){const existing=await replay();if(existing)return existing;if(attempt<3)continue;}
