@@ -79,3 +79,5 @@
 Prior marks are historical, not current verified acceptance. P0 recovery in progress. 68 products, 8 categories, 67 unique CDN URLs, 66 products with stock 25. Verify existing stock; new imports start at zero. Transactional COD and outbox schema implemented in source; migration, build, worker, UI tests pending. Checkout closed by default. No DNS or production changes.
 
 P0 follow-up: outbox worker, templates, helper tests and shade seed/selection source added. Schedule worker on VPS after verifying email config. No live provider or browser tests yet. Stock still unverified; checkout stays disabled.
+
+Media: recovery script + manifest application implemented; local CDN DNS failure means zero confirmed downloads. Kiko has no saved images. First visual homepage pass implemented, not browser verified. No private birthday content copied.

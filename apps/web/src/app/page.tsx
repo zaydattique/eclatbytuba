@@ -17,63 +17,38 @@ export default async function HomePage() {
 
   return (
     <main>
-      <section className="relative flex min-h-[70vh] flex-col items-center justify-center px-6 text-center">
-        <p className="mb-4 text-sm uppercase tracking-[0.25em] text-[#C45C7A]">
-          Soft Gloss · Pakistan · COD
-        </p>
-        <h1 className="text-4xl font-semibold tracking-tight text-[#2D2A2B] md:text-6xl">
-          Soft-gloss beauty with COD across Pakistan
-        </h1>
-        <p className="mt-6 max-w-lg text-lg text-[#6B5E62]">
-          Éclat by Tuba — lip sets, Kiko, Rhode peptide deals and kits. Flat
-          shipping Rs 250, cash on delivery nationwide.
-        </p>
-        <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <Link href="/products">
-            <Button size="lg">Shop Now</Button>
-          </Link>
-          <Link href="/collections/lip-sets">
-            <Button variant="outline" size="lg">
-              Lip sets
-            </Button>
-          </Link>
+      <section className="relative overflow-hidden px-5 py-10 md:py-16">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 rounded-[28px] border border-[#F0D6E0] bg-[#FFFDF9] p-6 md:grid-cols-2 md:p-12">
+          <div className="text-center md:text-left">
+            <p className="mb-4 inline-flex rounded-full border border-[#F0D6E0] bg-[#FFF0F5] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#A84A66]">A little beauty boutique</p>
+            <h1 className="text-4xl font-bold leading-tight tracking-tight text-[#2D2A2B] md:text-6xl">Éclat’s Little <span className="text-[#A84A66]">Beauty World</span></h1>
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-[#6B5E62]">Little treats, pretty shades and a shopping bag full of beauty. Discover lip glosses, makeup kits and everyday favourites.</p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3 md:justify-start"><Link href="/products"><Button size="lg">Explore the boutique</Button></Link><Link href="/collections/lip-gloss"><Button variant="outline" size="lg">Find your shade</Button></Link></div>
+            <p className="mt-5 text-xs text-[#6B5E62]">Cash on delivery · Pakistan · Standard shipping Rs 250</p>
+          </div>
+          <div className="relative mx-auto w-full max-w-[470px]">
+            {/* Original decorative illustration, not a product photograph. */}
+            <img src="/beauty-world.svg" width="560" height="420" alt="" className="h-auto w-full" fetchPriority="high"/>
+            <div className="absolute bottom-4 right-2 rotate-3 rounded-xl border border-[#F0D6E0] bg-white px-4 py-2 text-xs font-semibold text-[#A84A66] shadow-sm">Little beauty finds</div>
+          </div>
         </div>
-        <p className="mt-6 text-xs text-[#6B5E62]">
-          <Link href="/shipping" className="underline hover:text-[#C45C7A]">
-            Shipping and COD
-          </Link>
-          {" · "}
-          <Link
-            href="/guides/rhode-lip-peptide-pakistan"
-            className="underline hover:text-[#C45C7A]"
-          >
-            Rhode guide
-          </Link>
-          {" · "}
-          <Link
-            href="/guides/kiko-3d-hydra-pakistan"
-            className="underline hover:text-[#C45C7A]"
-          >
-            Kiko guide
-          </Link>
-        </p>
       </section>
 
       <section className="border-t border-[#F0D6E0] px-6 py-16">
         <div className="mx-auto max-w-6xl">
           <div className="mb-10 flex items-end justify-between">
-            <h2 className="text-2xl font-semibold text-[#2D2A2B]">Bestsellers</h2>
+            <h2 className="text-2xl font-semibold text-[#2D2A2B]">Boutique picks</h2>
             <Link href="/products" className="text-sm text-[#C45C7A] hover:underline">
               View all
             </Link>
           </div>
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3">
             {featured.map((product) => (
               <ProductCard
                 key={product.id}
                 name={product.name}
                 price={product.price}
-                compareAtPrice={product.compareAtPrice}
+                compareAtPrice={null}
                 imageUrl={product.images[0]}
                 href={`/products/${product.slug}`}
                 inventory={product.inventory}

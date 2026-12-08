@@ -53,3 +53,6 @@ Phases 0–8 + catalog 68.
 
 ## 2026-12-08 — P0 follow-up (source only)
 Added leased Resend email worker, separate customer/merchant templates and retry limits, helper tests, zero-stock shade import and product selection/Buy Now controls. Public review API excludes order IDs and email; inactive product slug endpoint blocked. Added dynamic rendering for live stock/admin, workspace transpilation and provisional .store domain default. No actual delivery, build or browser validation yet.
+
+## 2026-12-08 — media recovery and first boutique visual pass
+Reviewed Roma and Minahil source branches for paper layers, hand-drawn motifs, focus/interaction design (no personal content/assets copied). Added original beauty illustration and mobile-first homepage composition within locked palette/font; product cards still use saved product image references and no invented photography. Added offline-safe media recovery script with validation, originals, optimized WebP and per-URL manifest plus guarded DB application. Local DNS blocked CDN download, so actual image recovery and staging visuals remain pending. GitHub workflow added separately for verification.
