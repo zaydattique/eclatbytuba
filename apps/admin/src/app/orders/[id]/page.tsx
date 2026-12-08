@@ -59,7 +59,7 @@ export default async function OrderDetailPage({ params }: Props) {
               : ""}
           </p>
         </div>
-        <Badge variant={badgeVariant}>{o.status}</Badge>
+        <div className="flex flex-wrap gap-2"><Badge variant={badgeVariant}>{o.status}</Badge><Link href={"/orders/"+o.id+"/packing"} className="rounded-xl border bg-white px-3 py-2 text-sm font-semibold">Packing slip</Link></div>
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">

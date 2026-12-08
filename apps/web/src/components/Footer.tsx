@@ -131,7 +131,7 @@ export function Footer() {
                   Sitemap
                 </Link>
               </li>
-              <li><WhatsAppLink label={siteConfig.whatsappDisplay}/></li><li>{siteConfig.email||"Contact us via the support page"}</li>
+              <li><Link href="/track">Track your order</Link></li><li><WhatsAppLink label={siteConfig.whatsappDisplay}/></li><li>{siteConfig.email||"Contact us via the support page"}</li>
             </ul>
           </div>
         </div>

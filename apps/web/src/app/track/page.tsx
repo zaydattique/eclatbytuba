@@ -1,0 +1,3 @@
+import type {Metadata} from "next";import {TrackForm} from "./TrackForm";import {Bow} from "@/components/BeautyArt";import {WhatsAppLink} from "@/components/WhatsAppLink";
+export const metadata:Metadata={title:"Track your order",robots:{index:false,follow:true}};
+export default function TrackPage(){return <main className="mx-auto max-w-lg px-4 py-8"><section className="rounded-[26px] border border-[#EAD2DA] bg-[#FFFDF9] p-5"><Bow className="w-16"/><h1 className="mt-2 text-3xl font-semibold text-[#792845]">Where is my beauty parcel?</h1><p className="mt-3 text-sm">Use your order number and the contact details you used at checkout.</p><TrackForm/><div className="mt-5"><WhatsAppLink label="Ask about my parcel"/></div></section></main>}
