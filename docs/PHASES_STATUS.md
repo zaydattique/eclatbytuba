@@ -105,3 +105,5 @@ SMTP CI checkout/container tests passed; native build failed on remote font fetc
 New brand integration committed; external ZIP installation and native CI verification pending. Owner requested COD enablement, but verified stock and SMTP receipt remain preconditions. No fabricated inventory or orders.
 
 SVG-led visual repair committed; CI and live mobile/desktop checks pending. Core Web Vitals field data, real product photos, SMTP and checkout activation remain unverified. No score/ranking guarantee.
+
+Phase 1 release repair committed. Prior CI failed on unescaped apostrophe; new CI not yet verified. VPS currently initial deployed release; upgrade must retain previous release and existing DB. Verified stock and real mail remain launch gates.

@@ -304,7 +304,7 @@ export default async function ProductDetailPage({ params }: Props) {
           )}
 
           <div className="mt-6">
-            <AddToCartButton product={product} />
+            <AddToCartButton product={product} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={process.env.STORE_WHATSAPP_NUMBER} />
           </div>
 
           <div className="mt-8 rounded-[16px] border border-[#F0D6E0] bg-[#FFF0F5] p-4 text-sm text-[#2D2A2B]">
