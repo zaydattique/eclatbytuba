@@ -3,9 +3,9 @@
 import Link from "next/link";
 import {useState} from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ADMIN_NAV } from "@/lib/nav";
 
-export function Sidebar() {
+
+export function Sidebar({links}:{links:{name:string;href:string}[]}) {
   const pathname = usePathname();
   const router = useRouter();
   const [open,setOpen]=useState(false);
@@ -27,7 +27,7 @@ export function Sidebar() {
       </div>
       <nav className="flex h-[calc(100vh-4rem)] flex-col justify-between overflow-y-auto p-4">
         <div className="space-y-1">
-          {ADMIN_NAV.map((item) => {
+          {links.map((item) => {
             const active =
               item.href === "/"
                 ? pathname === "/"

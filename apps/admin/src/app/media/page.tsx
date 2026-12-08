@@ -1,9 +1,10 @@
+import {requirePage} from "@/lib/access";
 import Link from "next/link";
 import { getAllProductImages } from "@/lib/data";
 
 export const metadata = { title: "Media" };
 
-export default async function MediaPage() {
+export default async function MediaPage() {await requirePage("/media");
   const images = await getAllProductImages();
 
   return (

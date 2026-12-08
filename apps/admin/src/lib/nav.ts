@@ -10,5 +10,6 @@ export const ADMIN_NAV = [
   { name: "Content", href: "/content" },
   { name: "Discounts", href: "/discounts" },
   { name: "Activity", href: "/activity" },
+  { name: "Staff", href: "/staff" },
   { name: "Settings", href: "/settings" },
 ];

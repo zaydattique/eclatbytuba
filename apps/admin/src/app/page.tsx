@@ -1,3 +1,4 @@
+import {requirePage} from "@/lib/access";
 import Link from "next/link";
 import { Badge } from "@eclat/ui";
 import { getDashboardStats } from "@/lib/data";
@@ -9,7 +10,7 @@ const statusVariant: Record<string, "warning" | "default" | "secondary" | "succe
   DELIVERED: "success",
 };
 
-export default async function AdminDashboard() {
+export default async function AdminDashboard() {await requirePage("/");
   const stats = await getDashboardStats();
 
   const cardStyle = {

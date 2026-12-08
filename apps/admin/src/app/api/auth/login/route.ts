@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  authenticateAdmin,
   createSessionToken,
   SESSION_COOKIE,
 } from "@eclat/auth";
+import {authenticateStaffOrOwner} from "@/lib/staff-auth";
 import { rateLimit, RATE_LIMITS, clientKey } from "@eclat/config";
 
 export async function POST(req: NextRequest) {
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const user = await authenticateAdmin(email, password);
+    const user = await authenticateStaffOrOwner(email, password);
     if (!user) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
     }
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 60 * 60 * 12,
+      maxAge: 60 * 60 * (user.role==="SUPER_ADMIN"?12:2),
     });
     return res;
   } catch (e: unknown) {

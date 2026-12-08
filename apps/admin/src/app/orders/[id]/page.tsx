@@ -1,3 +1,4 @@
+import {requirePage} from "@/lib/access";
 import {ReturnForm} from "./ReturnForm";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -30,7 +31,7 @@ const cardStyle = {
     "0 4px 20px rgba(196, 92, 122, 0.08), 0 1px 3px rgba(196, 92, 122, 0.04)",
 };
 
-export default async function OrderDetailPage({ params }: Props) {
+export default async function OrderDetailPage({ params }: Props) {await requirePage("/orders");
   const order = await getOrderById(params.id);
   if (!order) {
     notFound();

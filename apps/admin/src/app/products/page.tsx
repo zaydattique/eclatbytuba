@@ -1,3 +1,4 @@
+import {requirePage} from "@/lib/access";
 import Link from "next/link";
 import { Badge, Button } from "@eclat/ui";
 import { getAdminProducts } from "@/lib/data";
@@ -9,6 +10,7 @@ export default async function ProductsPage({
 }: {
   searchParams?: Promise<{ q?: string }>;
 }) {
+  await requirePage("/products");
   const sp = (await searchParams) || {};
   const q = (sp.q || "").toLowerCase().trim();
   let products = await getAdminProducts();
