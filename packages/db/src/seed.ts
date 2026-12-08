@@ -6,6 +6,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import catalogSeed from "./catalog-seed";
+import {editorial,correctedCategories} from "./catalog-editorial";
 
 const prisma = new PrismaClient();
 
@@ -65,8 +66,8 @@ async function main() {
         id: p.id,
         name: p.name.replace(/\s*\(100% Original\)\s*Imported/gi,"").trim(),
         slug: p.slug,
-        description: p.slug==="4-rhode-lip-peptide"?"Four-piece lip peptide set.":p.description ?? null,
-        fullDescription: p.fullDescription ?? null,
+        description: editorial[p.slug] ?? p.description ?? null,
+        fullDescription: editorial[p.slug] ?? p.fullDescription ?? null,
         price: p.price,
         compareAtPrice: p.compareAtPrice ?? null,
         sku: p.sku ?? null,
@@ -74,7 +75,7 @@ async function main() {
         trackInventory: true,
         isActive: p.isActive ?? true,
         isFeatured: p.isFeatured ?? false,
-        categoryId: p.categoryId ?? null,
+        categoryId: correctedCategories[p.slug] ?? p.categoryId ?? null,
         images: p.images ?? [],
         tags: p.tags ?? [],
         metadata: (p.metadata as import("@prisma/client").Prisma.InputJsonValue) ?? undefined,
