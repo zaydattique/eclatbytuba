@@ -73,3 +73,6 @@ Added isolated Docker Compose services, loopback ports, Nginx examples, health e
 
 ### Verification additions
 Run 48039487317 passed owner authentication helper tests and full existing verification. Added CI container staging smoke tests for health, protected order API, login, CSRF, session cookie and storefront independent of stopped admin. Results pending.
+
+## 2026-12-08 — admin fulfilment and email status
+Added full delivery/address and item details, outbox acceptance/attempt visibility, allowed state transitions, pre-dispatch cancellation with transactional stock release, and independent actual COD collection reconciliation. Post-dispatch returns remain manual pending return workflow; no false paid state. Added isolated DB assertions. CI pending.

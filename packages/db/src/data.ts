@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, OrderStatus } from "@prisma/client";
 import { CheckoutError, normalizeCheckoutItems, normalizeIdempotencyKey, normalizePhone, normalizeAddress, validateEmail, checkoutFingerprint, computeLineTotal, computeOrderTotals, generateOrderNumber } from "./checkout";
 
 export async function createOrder(input:{email:unknown;phone:unknown;shippingAddress:unknown;items:unknown;paymentMethod:unknown;idempotencyKey:unknown}){
@@ -207,37 +207,50 @@ export async function getOrderById(id: string) {
   return { ...order, notes: parsed.notes, trackingNumber: parsed.trackingNumber };
 }
 
-export async function updateOrderStatus(
-  id: string,
-  status: string,
-  opts?: { notes?: string; trackingNumber?: string }
-) {
-  const { prisma } = await import("./index");
-  const existing = await prisma.order.findUnique({ where: { id } });
-  if (!existing) return null;
-  const parsed = parseNotesField(existing.notes);
-  const nextNotes =
-    opts?.notes !== undefined || opts?.trackingNumber !== undefined
-      ? composeNotes(
-          opts?.notes !== undefined ? opts.notes : parsed.notes,
-          opts?.trackingNumber !== undefined
-            ? opts.trackingNumber
-            : parsed.trackingNumber
-        )
-      : existing.notes;
-
-  const updated = await prisma.order.update({
-    where: { id },
-    data: {
-      status: status as any,
-      notes: nextNotes,
-      ...(status === "SHIPPED" ? { shippedAt: new Date() } : {}),
-      ...(status === "DELIVERED" ? { deliveredAt: new Date() } : {}),
-    },
-    include: { items: true, payments: true },
-  });
-  const out = parseNotesField(updated.notes);
-  return { ...updated, notes: out.notes, trackingNumber: out.trackingNumber };
+const orderTransitions: Record<string, string[]> = {
+  PENDING:["CONFIRMED","CANCELLED"], CONFIRMED:["PROCESSING","CANCELLED"],
+  PROCESSING:["SHIPPED","CANCELLED"], SHIPPED:["DELIVERED"], DELIVERED:[], CANCELLED:[], REFUNDED:[]
+};
+export async function updateOrderStatus(id:string,status:string,opts?:{notes?:string|null;trackingNumber?:string|null;markCollected?:boolean}){
+  if(typeof status!=="string"||!Object.hasOwn(orderTransitions,status))throw new CheckoutError("Invalid order status.");
+  if(opts?.notes!=null&&(typeof opts.notes!=="string"||opts.notes.length>2000||opts.notes.split("\n").some(l=>l.startsWith("TRACKING:"))))throw new CheckoutError("Invalid notes.");
+  if(opts?.trackingNumber!=null&&(typeof opts.trackingNumber!=="string"||!/^[A-Za-z0-9 -]{0,80}$/.test(opts.trackingNumber)))throw new CheckoutError("Invalid tracking number.");
+  const {prisma}=await import("./index");
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      return await prisma.$transaction(async tx=>{
+        const old=await tx.order.findUnique({where:{id},include:{items:true,payments:true}});
+        if(!old)return null;
+        if(old.status!==status&&!orderTransitions[old.status].includes(status))throw new CheckoutError("This order transition is not allowed.",409);
+        const parsed=parseNotesField(old.notes),tracking=opts?.trackingNumber!==undefined?opts.trackingNumber:parsed.trackingNumber;
+        const notes=composeNotes(opts?.notes!==undefined?opts.notes:parsed.notes,tracking);
+        if(status==="SHIPPED"&&!tracking?.trim())throw new CheckoutError("Enter the courier tracking number.");
+        const collecting=opts?.markCollected===true&&old.paymentStatus!=="PAID";
+        if(collecting&&(status!=="DELIVERED"||old.paymentStatus!=="PENDING"||old.payments.length!==1||old.payments[0].method!=="cod"||old.payments[0].status!=="PENDING"||!old.payments[0].amount.equals(old.total)))throw new CheckoutError("Confirm actual COD receipt only after delivery.",409);
+        const cancelling=status==="CANCELLED"&&old.status!=="CANCELLED";
+        if(cancelling&&(!old.requestHash||old.paymentStatus!=="PENDING"||old.payments.some(p=>p.status!=="PENDING")))throw new CheckoutError("Legacy or paid orders require manual reconciliation.",409);
+        if(cancelling){
+          for(const item of old.items){
+            if(item.variantId)await tx.productVariant.update({where:{id:item.variantId},data:{inventory:{increment:item.quantity}}});
+            else await tx.product.update({where:{id:item.productId},data:{inventory:{increment:item.quantity}}});
+          }
+        }
+        const now=new Date();
+        if(collecting)await tx.payment.update({where:{id:old.payments[0].id},data:{status:"PAID"}});
+        if(cancelling)await tx.payment.updateMany({where:{orderId:id,status:"PENDING"},data:{status:"FAILED"}});
+        const updated=await tx.order.update({where:{id},data:{status:status as OrderStatus,notes,
+          ...(status==="SHIPPED"&&!old.shippedAt?{shippedAt:now}:{}),
+          ...(status==="DELIVERED"&&!old.deliveredAt?{deliveredAt:now}:{}),
+          ...(collecting?{paymentStatus:"PAID",paidAt:now}:{}),
+          ...(cancelling?{paymentStatus:"FAILED"}:{})},include:{items:true,payments:true}});
+        return {...updated,...parseNotesField(updated.notes)};
+      },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+    }catch(e){
+      if(e instanceof Prisma.PrismaClientKnownRequestError&&e.code==="P2034"&&attempt<2)continue;
+      throw e;
+    }
+  }
+  throw new CheckoutError("Retry the update.",503);
 }
 
 export async function getProductReviews(productId: string) {

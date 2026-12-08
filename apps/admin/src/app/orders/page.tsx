@@ -25,7 +25,7 @@ export default async function OrdersPage() {
       </div>
 
       <div
-        className="mt-8 overflow-hidden rounded-[24px] border border-[#F0D6E0] bg-white"
+        className="mt-8 overflow-x-auto rounded-[24px] border border-[#F0D6E0] bg-white"
         style={{
           boxShadow:
             "0 4px 20px rgba(196, 92, 122, 0.08), 0 1px 3px rgba(196, 92, 122, 0.04)",

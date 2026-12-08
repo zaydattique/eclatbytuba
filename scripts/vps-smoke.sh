@@ -11,7 +11,7 @@ for i in {1..45}; do
 done
 curl -fsS http://127.0.0.1:3300/api/health >/dev/null
 curl -fsS http://127.0.0.1:3300/ >/dev/null
-test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3301/api/orders)" = 401
+test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3301/api/settings)" = 401
 login=http://127.0.0.1:3301/api/auth/login
 payload='{"email":"owner@example.test","password":"isolated-ci-password-long"}'
 test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: https://wrong.example' -d "$payload" "$login")" = 403
@@ -22,7 +22,8 @@ grep -qi '^set-cookie:.*HttpOnly' "$headers"
 grep -qi '^set-cookie:.*Secure' "$headers"
 cookie=$(grep -i '^set-cookie: eclat_session=' "$headers" | cut -d' ' -f2 | cut -d';' -f1 | tr -d '\r')
 test -n "$cookie"
-curl -fsS -H "Cookie: $cookie" http://127.0.0.1:3301/api/orders >/dev/null
+curl -fsS -H "Cookie: $cookie" http://127.0.0.1:3301/api/settings >/dev/null
+curl -fsS -H "Cookie: $cookie" http://127.0.0.1:3301/orders >/dev/null
 test "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookie" -H 'Origin: https://wrong.example' -X POST http://127.0.0.1:3301/api/auth/logout)" = 403
 curl -fsS -H "Cookie: $cookie" -H 'Origin: https://admin.example.test' -X POST http://127.0.0.1:3301/api/auth/logout >/dev/null
 "${d[@]}" stop admin

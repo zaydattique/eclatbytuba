@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {prisma,createOrder,updateSettings,getPublicSettings} from "./index";
+import {prisma,createOrder,updateSettings,getPublicSettings,updateOrderStatus} from "./index";
 async function main(){
   // This test changes inventory and creates orders: refuse every non-isolated DB.
   if(!process.env.DATABASE_URL?.includes("/eclat_test?")||process.env.CI!=="true")throw new Error("Isolated CI database required");
@@ -31,6 +31,15 @@ async function main(){
   const results=await Promise.allSettled([createOrder({...input,idempotencyKey:randomUUID()}),createOrder({...input,idempotencyKey:randomUUID()})]);
   assert.equal(results.filter(x=>x.status==="fulfilled").length,1);
   assert.equal((await prisma.product.findUniqueOrThrow({where:{id:p.id}})).inventory,0);
-  console.log("Database checkout assertions passed");
+  await assert.rejects(()=>updateOrderStatus(a.id,"DELIVERED",{markCollected:true}));
+  await updateOrderStatus(a.id,"CONFIRMED");await updateOrderStatus(a.id,"PROCESSING");
+  await assert.rejects(()=>updateOrderStatus(a.id,"SHIPPED"));
+  await updateOrderStatus(a.id,"SHIPPED",{trackingNumber:"TEST-1"});
+  const delivered=await updateOrderStatus(a.id,"DELIVERED");assert.equal(delivered?.paymentStatus,"PENDING");
+  const paid=await updateOrderStatus(a.id,"DELIVERED",{markCollected:true});assert.equal(paid?.paymentStatus,"PAID");assert.equal(paid?.payments[0].status,"PAID");
+  await assert.rejects(()=>updateOrderStatus(a.id,"CANCELLED"));
+  await Promise.all([updateOrderStatus(shade.id,"CANCELLED"),updateOrderStatus(shade.id,"CANCELLED")]);
+  assert.equal((await prisma.productVariant.findUniqueOrThrow({where:{id:v.variants[0].id}})).inventory,1);
+  console.log("Database checkout and fulfilment assertions passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>prisma.$disconnect());

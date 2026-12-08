@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Badge } from "@eclat/ui";
+import {prisma} from "@eclat/db";
 import { getOrderById } from "@/lib/data";
 import { OrderStatusForm } from "./OrderStatusForm";
 
@@ -33,6 +34,7 @@ export default async function OrderDetailPage({ params }: Props) {
     notFound();
   }
 
+  const jobs=await prisma.emailJob.findMany({where:{orderId:order.id},select:{kind:true,status:true,attempts:true,sentAt:true,lastError:true},orderBy:{createdAt:"asc"}});
   const o = order as any;
   const addr = o.shippingAddress || {};
   const badgeVariant = statusVariant[o.status] || "default";
@@ -71,11 +73,12 @@ export default async function OrderDetailPage({ params }: Props) {
                   className="flex justify-between text-sm text-[#2D2A2B]"
                 >
                   <span>
-                    {item.name} x {item.quantity}
+                    {item.name} x {item.quantity}<span className="block text-xs text-[#6B5E62]">{item.sku?`SKU: ${item.sku} · `:""}PKR {Number(item.price).toLocaleString()} each</span>
                   </span>
                   <span>PKR {Number(item.total).toLocaleString()}</span>
                 </div>
               ))}
+              <p className="text-sm">Subtotal: PKR {Number(o.subtotal).toLocaleString()} · Shipping: PKR {Number(o.shippingCost).toLocaleString()}</p>
               <div className="flex justify-between border-t border-[#F0D6E0] pt-3 font-medium text-[#2D2A2B]">
                 <span>Total</span>
                 <span>PKR {Number(o.total).toLocaleString()}</span>
@@ -123,12 +126,14 @@ export default async function OrderDetailPage({ params }: Props) {
         </div>
 
         <div className="space-y-6">
+          <div className={cardClass}><h2 className="font-medium">Transactional emails</h2><p className="mt-2 text-xs text-[#6B5E62]">SENT means accepted by provider, not confirmed inbox delivery.</p>{jobs.length?jobs.map(j=><div key={j.kind} className="mt-3 border-t pt-2 text-sm"><p>{j.kind==="CUSTOMER_CONFIRMATION"?"Customer confirmation":"Merchant notification"}</p><p>{j.status} · {j.attempts} attempts</p>{j.sentAt&&<p>{j.sentAt.toLocaleString("en-PK")}</p>}{j.lastError&&<p>{j.lastError}</p>}</div>):<p className="mt-2 text-sm">No queued emails.</p>}</div>
           <div className={cardClass} style={cardStyle}>
             <h2 className="font-medium text-[#2D2A2B]">Customer</h2>
             <div className="mt-3 space-y-1 text-sm text-[#6B5E62]">
               <p>{addr.fullName || "-"}</p>
               <p>{o.email}</p>
               <p>{o.phone || "-"}</p>
+              {addr.alternatePhone&&<p>Alternate: {addr.alternatePhone}</p>}
             </div>
           </div>
 
@@ -136,11 +141,15 @@ export default async function OrderDetailPage({ params }: Props) {
             <h2 className="font-medium text-[#2D2A2B]">Shipping Address</h2>
             <div className="mt-3 space-y-1 text-sm text-[#6B5E62]">
               <p>{addr.line1}</p>
+              {addr.area&&<p>{addr.area}</p>}
               <p>
                 {addr.city}
                 {addr.postalCode ? `, ${addr.postalCode}` : ""}
               </p>
+              {addr.province&&<p>{addr.province}</p>}
               <p>{addr.country || "PK"}</p>
+              {addr.landmark&&<p>Landmark: {addr.landmark}</p>}
+              {addr.instructions&&<p>Delivery instructions: {addr.instructions}</p>}
               {addr.shippingMethod && (
                 <p className="pt-1 capitalize">Method: {addr.shippingMethod}</p>
               )}
@@ -149,7 +158,8 @@ export default async function OrderDetailPage({ params }: Props) {
 
           <div className={cardClass} style={cardStyle}>
             <h2 className="font-medium text-[#2D2A2B]">Update order</h2>
-            <OrderStatusForm
+            <OrderStatusForm key={o.status+o.paymentStatus}
+              paymentStatus={o.paymentStatus}
               orderId={o.id}
               currentStatus={o.status}
               initialNotes={o.notes}

@@ -4,34 +4,32 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Input } from "@eclat/ui";
 
-const STATUSES = [
-  "PENDING",
-  "CONFIRMED",
-  "PROCESSING",
-  "SHIPPED",
-  "DELIVERED",
-  "CANCELLED",
-  "REFUNDED",
-];
+const transitions:Record<string,string[]>={PENDING:["CONFIRMED","CANCELLED"],CONFIRMED:["PROCESSING","CANCELLED"],PROCESSING:["SHIPPED","CANCELLED"],SHIPPED:["DELIVERED"],DELIVERED:[],CANCELLED:[],REFUNDED:[]};
 
 export function OrderStatusForm({
   orderId,
   currentStatus,
   initialNotes,
   initialTracking,
+  paymentStatus,
 }: {
   orderId: string;
   currentStatus: string;
   initialNotes?: string | null;
   initialTracking?: string | null;
+  paymentStatus:string;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState(currentStatus);
   const [notes, setNotes] = useState(initialNotes || "");
   const [trackingNumber, setTrackingNumber] = useState(initialTracking || "");
   const [loading, setLoading] = useState(false);
+  const [collected,setCollected]=useState(false);
+  const [error,setError]=useState('');
 
   const handleUpdate = async () => {
+    setError('');
+    if(status==='CANCELLED'&&currentStatus!=='CANCELLED'&&!window.confirm('Cancel this order and release its reserved stock?'))return;
     setLoading(true);
     try {
       const res = await fetch(`/api/orders/${orderId}`, {
@@ -41,13 +39,13 @@ export function OrderStatusForm({
           status,
           notes: notes || null,
           trackingNumber: trackingNumber || null,
+          markCollected:collected&&status==='DELIVERED',
         }),
       });
-      if (!res.ok) throw new Error("Failed to update");
+      if(!res.ok){const d=await res.json();throw new Error(d.error||"Failed to update");}
       router.refresh();
     } catch (e) {
-      console.error(e);
-      alert("Failed to update status");
+      setError(e instanceof Error?e.message:"Failed to update");
     } finally {
       setLoading(false);
     }
@@ -60,7 +58,7 @@ export function OrderStatusForm({
         value={status}
         onChange={(e) => setStatus(e.target.value)}
       >
-        {STATUSES.map((s) => (
+        {[currentStatus,...(transitions[currentStatus]||[])].map((s) => (
           <option key={s} value={s}>
             {s}
           </option>
@@ -84,6 +82,8 @@ export function OrderStatusForm({
           placeholder="Refund note, customer request…"
         />
       </div>
+      {status==="DELIVERED"&&paymentStatus==="PENDING"&&<label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={collected} onChange={e=>setCollected(e.target.checked)}/>Actual full COD amount received from courier (not merely marked delivered)</label>}
+      {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
       <Button onClick={handleUpdate} disabled={loading} className="w-full">
         {loading ? "Updating..." : "Update order"}
       </Button>

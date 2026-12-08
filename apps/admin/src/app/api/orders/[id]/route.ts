@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getOrderById, updateOrderStatus } from "@eclat/db";
+import { getOrderById, updateOrderStatus, CheckoutError } from "@eclat/db";
 import { requireAdminSession } from "@eclat/auth";
 
 export async function GET(
@@ -15,9 +15,9 @@ export async function GET(
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
-    return NextResponse.json({ order });
+    return NextResponse.json({ order }, {headers:{"Cache-Control":"no-store"}});
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Failed to load order";
+    const message = "Failed to load order";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -38,13 +38,14 @@ export async function PATCH(
     const order = await updateOrderStatus(params.id, body.status, {
       notes: body.notes,
       trackingNumber: body.trackingNumber,
+      markCollected: body.markCollected===true,
     });
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
-    return NextResponse.json({ order });
+    return NextResponse.json({ order }, {headers:{"Cache-Control":"no-store"}});
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Failed to update order";
-    return NextResponse.json({ error: message }, { status: 500 });
+    if(e instanceof CheckoutError)return NextResponse.json({error:e.message},{status:e.status});
+    return NextResponse.json({error:"Failed to update order"},{status:500});
   }
 }
