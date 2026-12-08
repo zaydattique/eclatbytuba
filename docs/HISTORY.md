@@ -93,3 +93,5 @@ Owner confirmed eclatbytuba.store and supplied old visual identity. Wired new ow
 Owner-approved SVG-led storefront repair: removed unavailable external hero/logo, added local code-owned mark, responsive navigation/search, illustrated eight-category directory, smaller product cards, cart/checkout styling, mobile shade controls, shared guide links and sitemap updates. No inventory, prices or order data changed. Production verification pending.
 
 Phase 1: fixed failed homepage ESLint build, added safe same-schema VPS upgrade with health checks and rollback, stock report, explicit checkout state and configurable WhatsApp inquiry (no number guessed). Initial seed deliberately set stock to zero; do not invent inventory. No live data changed.
+
+Owner confirmed 20 units per product. One-time transactional stock initializer prepared; explicit shade counts totaling 20 required for Kiko. Preserved prior upgrade and checkout guards. No live DB changes or deployment, per owner request.

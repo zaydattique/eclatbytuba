@@ -283,7 +283,7 @@ export default async function ProductDetailPage({ params }: Props) {
 
           {lowStock && (
             <p className="mt-3 text-sm font-medium text-[#C49A3C]">
-              Only a few left — {product.inventory} in stock
+              {product.inventory} in stock
             </p>
           )}
 
@@ -321,11 +321,11 @@ export default async function ProductDetailPage({ params }: Props) {
 
 
 
-      <article className="prose-sm mt-16 max-w-3xl">
+      <details className="mt-8 rounded-2xl border border-[#EAD2DA] bg-white p-4"><summary className="cursor-pointer font-semibold text-[#792845]">Product details & care</summary><article className="prose-sm mt-3 max-w-3xl">
         {renderMarkdownish(longCopy)}
-      </article>
+      </article></details>
 
-      <section className="mt-16 max-w-3xl" aria-labelledby="faq-heading">
+      <section className="mt-8 max-w-3xl" aria-labelledby="faq-heading">
         <h2 id="faq-heading" className="text-2xl font-semibold text-[#2D2A2B]">
           Frequently asked questions
         </h2>

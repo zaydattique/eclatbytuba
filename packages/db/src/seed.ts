@@ -63,9 +63,9 @@ async function main() {
       where: { slug: p.slug },
       create: {
         id: p.id,
-        name: p.name,
+        name: p.name.replace(/\s*\(100% Original\)\s*Imported/gi,"").trim(),
         slug: p.slug,
-        description: p.description ?? null,
+        description: p.slug==="4-rhode-lip-peptide"?"Four-piece lip peptide set.":p.description ?? null,
         fullDescription: p.fullDescription ?? null,
         price: p.price,
         compareAtPrice: p.compareAtPrice ?? null,
