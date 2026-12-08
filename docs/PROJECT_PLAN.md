@@ -237,3 +237,6 @@ Full catalog purchasable; owner manages from phone.
 6. **Never add parallel plan markdown files** — extend the phase section here.
 
 **Soft Gloss Pastel + Plus Jakarta Sans + Verified Reviews + Avg Session + Play + SEO/AEO in Phase 7 only = path forward.**
+
+## Launch priority override (2026-12-08)
+Independent VPS storefront and COD only. P0: DB, lock/migrations, stock/media verification, transactional checkout, durable customer/merchant emails, responsive boutique, consent-aware Meta and staging tests. P1: durable CMS, analytics, SEO and fulfilment. P2: optional gateways and automation. Existing phase numbers remain historical; no launch before evidence. No Shopify access required. Preserve source/slugs; no invented authenticity or discounts. No DNS cutover before staging and owner approval.

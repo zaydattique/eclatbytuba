@@ -15,3 +15,5 @@
 11. Read PROJECT_PLAN current phase + PHASES_STATUS before coding.
 12. Secrets never on client.
 13. Soft Gloss + single font + verified reviews = path forward.
+
+2026-12-08 owner override: launch-critical COD only, PostgreSQL and persistent VPS media; no demo orders or mock success. Existing catalogue is recovery source. Checkout disabled until stock, shipping and order/email tests verified. No DNS cutover without approval.

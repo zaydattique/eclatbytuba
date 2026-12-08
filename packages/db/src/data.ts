@@ -1,1 +1,332 @@
-SEE_LOCAL_FILE
+import { Prisma } from "@prisma/client";
+import { CheckoutError, normalizeCheckoutItems, normalizeIdempotencyKey, normalizePhone, normalizeAddress, validateEmail, checkoutFingerprint, computeLineTotal, computeOrderTotals, generateOrderNumber } from "./checkout";
+
+export async function createOrder(input:{email:unknown;phone:unknown;shippingAddress:unknown;items:unknown;paymentMethod:unknown;idempotencyKey:unknown}){
+  const {prisma}=await import("./index");
+  if(input.paymentMethod!=="cod")throw new CheckoutError("Cash on delivery is the only available payment method.");
+  const email=validateEmail(input.email),phone=normalizePhone(input.phone),address=normalizeAddress(input.shippingAddress),items=normalizeCheckoutItems(input.items),idempotencyKey=normalizeIdempotencyKey(input.idempotencyKey);
+  const requestHash=checkoutFingerprint({email,phone,address,items}),include={items:true,payments:true} as const;
+  const replay=async()=>{const existing=await prisma.order.findUnique({where:{idempotencyKey},include});if(existing&&existing.requestHash!==requestHash)throw new CheckoutError("Checkout request already used.",409);return existing;};
+  const previous=await replay();if(previous)return previous;
+  if(process.env.COD_CHECKOUT_ENABLED!=="true")throw new CheckoutError("Checkout is temporarily unavailable while stock and delivery are verified.",503);
+  for(let attempt=0;attempt<4;attempt++){
+    try{
+      return await prisma.$transaction(async tx=>{
+        const rows:Prisma.OrderItemUncheckedCreateWithoutOrderInput[]=[],totals:number[]=[];
+        for(const line of items){
+          const p=await tx.product.findUnique({where:{id:line.productId},include:{variants:true}});
+          if(!p||!p.isActive||!p.trackInventory)throw new CheckoutError("A product in your bag is not available.",409);
+          const v=line.variantId?p.variants.find(v=>v.id===line.variantId&&v.isActive):undefined;
+          const legacyShades=p.metadata&&typeof p.metadata==="object"&&!Array.isArray(p.metadata)&&Array.isArray(p.metadata.variants)&&p.metadata.variants.length>0;
+          if((line.variantId&&!v)||(!line.variantId&&(p.variants.length||legacyShades)))throw new CheckoutError("Choose an available shade.",409);
+          const price=v?.price??p.price,total=computeLineTotal(Number(price.mul(100).toFixed(0)),line.quantity);
+          const reserved=v?await tx.productVariant.updateMany({where:{id:v.id,productId:p.id,isActive:true,inventory:{gte:line.quantity}},data:{inventory:{decrement:line.quantity}}}):await tx.product.updateMany({where:{id:p.id,isActive:true,trackInventory:true,inventory:{gte:line.quantity}},data:{inventory:{decrement:line.quantity}}});
+          if(reserved.count!==1)throw new CheckoutError("An item in your bag has insufficient stock.",409);
+          totals.push(total);rows.push({productId:p.id,variantId:v?.id,name:v?p.name+" / "+v.name:p.name,sku:v?.sku??p.sku,price,quantity:line.quantity,total:new Prisma.Decimal(total).div(100),imageUrl:v?.imageUrl??p.images[0]});
+        }
+        const t=computeOrderTotals(totals),amount=new Prisma.Decimal(t.total).div(100);
+        return tx.order.create({data:{orderNumber:generateOrderNumber(),idempotencyKey,requestHash,email,phone,shippingAddress:address,currency:"PKR",subtotal:new Prisma.Decimal(t.subtotal).div(100),shippingCost:new Prisma.Decimal(t.shippingCost).div(100),total:amount,items:{create:rows},payments:{create:{amount,method:"cod",currency:"PKR"}},emailJobs:{create:[{kind:"CUSTOMER_CONFIRMATION"},{kind:"MERCHANT_NOTIFICATION"}]}},include});
+      },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+    }catch(e){
+      if(e instanceof Prisma.PrismaClientKnownRequestError&&["P2002","P2034"].includes(e.code)){const existing=await replay();if(existing)return existing;if(attempt<3)continue;}
+      throw e;
+    }
+  }
+  throw new CheckoutError("Please retry checkout.",503);
+}
+function composeNotes(
+  notes?: string | null,
+  trackingNumber?: string | null
+): string | null {
+  const parts: string[] = [];
+  if (trackingNumber) parts.push(`TRACKING:${trackingNumber}`);
+  if (notes) parts.push(notes);
+  return parts.length ? parts.join("\n") : null;
+}
+
+function parseNotesField(raw?: string | null): {
+  notes: string | null;
+  trackingNumber: string | null;
+} {
+  if (!raw) return { notes: null, trackingNumber: null };
+  const lines = raw.split("\n");
+  let trackingNumber: string | null = null;
+  const rest: string[] = [];
+  for (const line of lines) {
+    if (line.startsWith("TRACKING:")) trackingNumber = line.slice(9).trim();
+    else rest.push(line);
+  }
+  return { notes: rest.join("\n").trim() || null, trackingNumber };
+}
+
+export async function getCategories() {
+  const { prisma } = await import("./index");
+  return prisma.category.findMany({
+    where: { isActive: true },
+    orderBy: { sortOrder: "asc" },
+  });
+}
+
+export async function getProducts(opts?: {
+  categorySlug?: string;
+  featured?: boolean;
+  activeOnly?: boolean;
+}) {
+  const activeOnly = opts?.activeOnly !== false;
+  const { prisma } = await import("./index");
+  return prisma.product.findMany({
+    where: {
+      ...(activeOnly ? { isActive: true } : {}),
+      ...(opts?.featured ? { isFeatured: true } : {}),
+      ...(opts?.categorySlug ? { category: { slug: opts.categorySlug } } : {}),
+    },
+    include: { category: true, variants: true },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function getProductBySlug(slug: string) {
+  const { prisma } = await import("./index");
+  return prisma.product.findUnique({
+    where: { slug },
+    include: { category: true, variants: true },
+  });
+}
+
+export async function getProductById(id: string) {
+  const { prisma } = await import("./index");
+  return prisma.product.findUnique({
+    where: { id },
+    include: { category: true, variants: true },
+  });
+}
+
+export async function createProduct(data: {
+  name: string;
+  slug: string;
+  description?: string;
+  price: number;
+  compareAtPrice?: number | null;
+  inventory?: number;
+  categoryId?: string;
+  isActive?: boolean;
+  isFeatured?: boolean;
+  tags?: string[];
+  images?: string[];
+}) {
+  const { prisma } = await import("./index");
+  return prisma.product.create({
+    data: {
+      name: data.name,
+      slug: data.slug,
+      description: data.description,
+      price: data.price,
+      compareAtPrice: data.compareAtPrice,
+      inventory: data.inventory ?? 0,
+      categoryId: data.categoryId,
+      isActive: data.isActive ?? true,
+      isFeatured: data.isFeatured ?? false,
+      tags: data.tags ?? [],
+      images: data.images ?? [],
+    },
+    include: { category: true, variants: true },
+  });
+}
+
+export async function updateProduct(
+  id: string,
+  data: {
+    name?: string;
+    slug?: string;
+    description?: string;
+    price?: number;
+    compareAtPrice?: number | null;
+    inventory?: number;
+    categoryId?: string | null;
+    isActive?: boolean;
+    isFeatured?: boolean;
+    tags?: string[];
+    images?: string[];
+  }
+) {
+  const { prisma } = await import("./index");
+  return prisma.product.update({
+    where: { id },
+    data: {
+      ...(data.name !== undefined ? { name: data.name } : {}),
+      ...(data.slug !== undefined ? { slug: data.slug } : {}),
+      ...(data.description !== undefined ? { description: data.description } : {}),
+      ...(data.price !== undefined ? { price: data.price } : {}),
+      ...(data.compareAtPrice !== undefined
+        ? { compareAtPrice: data.compareAtPrice }
+        : {}),
+      ...(data.inventory !== undefined ? { inventory: data.inventory } : {}),
+      ...(data.categoryId !== undefined ? { categoryId: data.categoryId } : {}),
+      ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+      ...(data.isFeatured !== undefined ? { isFeatured: data.isFeatured } : {}),
+      ...(data.tags !== undefined ? { tags: data.tags } : {}),
+      ...(data.images !== undefined ? { images: data.images } : {}),
+    },
+    include: { category: true, variants: true },
+  });
+}
+
+export async function getAllProductImages(): Promise<
+  { url: string; productId: string; productName: string }[]
+> {
+  const products = await getProducts({ activeOnly: false });
+  const out: { url: string; productId: string; productName: string }[] = [];
+  for (const p of products) {
+    for (const url of p.images || []) {
+      if (url) out.push({ url, productId: p.id, productName: p.name });
+    }
+  }
+  return out;
+}
+
+export async function getOrders() {
+  const { prisma } = await import("./index");
+  const orders = await prisma.order.findMany({
+    include: { items: true, payments: true },
+    orderBy: { createdAt: "desc" },
+  });
+  return orders.map((o) => {
+    const parsed = parseNotesField(o.notes);
+    return { ...o, notes: parsed.notes, trackingNumber: parsed.trackingNumber };
+  });
+}
+
+export async function getOrderById(id: string) {
+  const { prisma } = await import("./index");
+  const order = await prisma.order.findUnique({
+    where: { id },
+    include: { items: true, payments: true },
+  });
+  if (!order) return null;
+  const parsed = parseNotesField(order.notes);
+  return { ...order, notes: parsed.notes, trackingNumber: parsed.trackingNumber };
+}
+
+export async function updateOrderStatus(
+  id: string,
+  status: string,
+  opts?: { notes?: string; trackingNumber?: string }
+) {
+  const { prisma } = await import("./index");
+  const existing = await prisma.order.findUnique({ where: { id } });
+  if (!existing) return null;
+  const parsed = parseNotesField(existing.notes);
+  const nextNotes =
+    opts?.notes !== undefined || opts?.trackingNumber !== undefined
+      ? composeNotes(
+          opts?.notes !== undefined ? opts.notes : parsed.notes,
+          opts?.trackingNumber !== undefined
+            ? opts.trackingNumber
+            : parsed.trackingNumber
+        )
+      : existing.notes;
+
+  const updated = await prisma.order.update({
+    where: { id },
+    data: {
+      status: status as any,
+      notes: nextNotes,
+      ...(status === "SHIPPED" ? { shippedAt: new Date() } : {}),
+      ...(status === "DELIVERED" ? { deliveredAt: new Date() } : {}),
+    },
+    include: { items: true, payments: true },
+  });
+  const out = parseNotesField(updated.notes);
+  return { ...updated, notes: out.notes, trackingNumber: out.trackingNumber };
+}
+
+export async function getProductReviews(productId: string) {
+  const { prisma } = await import("./index");
+  return prisma.review.findMany({
+    where: { productId, isApproved: true },
+    orderBy: [{ imageUrl: "desc" }, { createdAt: "desc" }],
+  });
+}
+
+export async function getReviewStats(productId: string) {
+  const reviews = await getProductReviews(productId);
+  if (!reviews.length) return { average: 0, count: 0 };
+  const sum = reviews.reduce((s: number, r: any) => s + r.rating, 0);
+  return { average: sum / reviews.length, count: reviews.length };
+}
+
+export async function getAllReviews(opts?: { approvedOnly?: boolean }) {
+  const { prisma } = await import("./index");
+  return prisma.review.findMany({
+    where: opts?.approvedOnly ? { isApproved: true } : undefined,
+    orderBy: { createdAt: "desc" },
+    include: { product: true },
+  });
+}
+
+export async function createReview(input: {
+  productId: string;
+  orderId: string;
+  authorEmail: string;
+  authorName?: string;
+  rating: number;
+  title?: string;
+  body?: string;
+  imageUrl?: string;
+}) {
+  const email = input.authorEmail.trim().toLowerCase();
+  if (input.rating < 1 || input.rating > 5) throw new Error("Rating must be 1–5");
+
+  const order = await getOrderById(input.orderId);
+  if (!order) throw new Error("Order not found");
+  if ((order as any).email?.toLowerCase() !== email) {
+    throw new Error("Email does not match this order");
+  }
+  const allowed = ["DELIVERED"];
+  if (!allowed.includes((order as any).status)) {
+    throw new Error("Order is not eligible for review yet");
+  }
+  const onOrder = ((order as any).items || []).some(
+    (i: any) => i.productId === input.productId
+  );
+  if (!onOrder) throw new Error("Product was not in this order");
+
+  const { prisma } = await import("./index");
+  const existing = await prisma.review.findUnique({
+    where: {
+      productId_orderId: { productId: input.productId, orderId: input.orderId },
+    },
+  });
+  if (existing) throw new Error("You already reviewed this product for this order");
+  return prisma.review.create({
+    data: {
+      productId: input.productId,
+      orderId: input.orderId,
+      authorEmail: email,
+      authorName: input.authorName,
+      rating: input.rating,
+      title: input.title,
+      body: input.body,
+      imageUrl: input.imageUrl,
+      isApproved: false,
+    },
+  });
+}
+
+export async function moderateReview(id: string, isApproved: boolean) {
+  const { prisma } = await import("./index");
+  return prisma.review.update({ where: { id }, data: { isApproved } });
+}
+
+export async function getDashboardStats() {
+  const products = await getProducts({ activeOnly: false });
+  const orders = await getOrders();
+  const revenue = orders.filter(o => o.status === "DELIVERED" && o.paymentStatus === "PAID").reduce((s, o) => s + Number(o.total), 0);
+  return {
+    totalOrders: orders.length,
+    revenue,
+    products: products.length,
+    customers: new Set(orders.map((o: any) => o.email)).size,
+    recentOrders: orders.slice(0, 5),
+  };
+}

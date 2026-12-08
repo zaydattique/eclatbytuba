@@ -175,6 +175,9 @@ model CartItem {
 model Order {
   id              String        @id @default(cuid())
   orderNumber     String        @unique
+  idempotencyKey  String?       @unique
+  requestHash     String?
+  emailJobs       EmailJob[]
   userId          String?
   email           String
   phone           String?
@@ -276,4 +279,22 @@ model Setting {
   updatedAt DateTime @updatedAt
 
   @@map("settings")
+}
+
+model EmailJob {
+  id          String   @id @default(cuid())
+  orderId     String
+  kind        String
+  status      String   @default("PENDING")
+  attempts    Int      @default(0)
+  nextAttempt DateTime @default(now())
+  lockedUntil DateTime?
+  sentAt      DateTime?
+  providerId  String?
+  lastError   String?
+  createdAt   DateTime @default(now())
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  @@unique([orderId, kind])
+  @@index([status, nextAttempt])
+  @@map("email_jobs")
 }

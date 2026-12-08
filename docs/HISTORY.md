@@ -1,5 +1,12 @@
 # HISTORY.md — Éclat by Tuba
 
+## 2026-12-08 — P0 recovery (not verified)
+- Recovered PostgreSQL CRUD without demo fallback. Added transactional server-priced COD, stock decrement, idempotency and two durable email job records.
+- Disabled mock payment endpoints, non-COD checkout; added complete address fields and variant ID transport. Seed preserves existing records; new stock starts at zero.
+- Checkout closed unless COD_CHECKOUT_ENABLED=true after stock and shipping verification. Rs 250 documented provisional rate.
+- Build, migrations, email worker, variant import/UI, media recovery and durable settings/analytics pending. Do not deploy as-is.
+
+
 ---
 
 ## 2026-10-08 — Phase 0 repository baseline

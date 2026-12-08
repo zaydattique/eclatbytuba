@@ -53,13 +53,7 @@ async function main() {
         sortOrder: c.sortOrder ?? 0,
         isActive: c.isActive ?? true,
       },
-      update: {
-        name: c.name,
-        description: c.description ?? null,
-        imageUrl: c.imageUrl ?? null,
-        sortOrder: c.sortOrder ?? 0,
-        isActive: c.isActive ?? true,
-      },
+      update: {},
     });
   }
 
@@ -76,30 +70,16 @@ async function main() {
         price: p.price,
         compareAtPrice: p.compareAtPrice ?? null,
         sku: p.sku ?? null,
-        inventory: p.inventory ?? 0,
-        trackInventory: p.trackInventory ?? true,
+        inventory: 0,
+        trackInventory: true,
         isActive: p.isActive ?? true,
         isFeatured: p.isFeatured ?? false,
         categoryId: p.categoryId ?? null,
         images: p.images ?? [],
         tags: p.tags ?? [],
-        metadata: (p.metadata as object) ?? undefined,
+        metadata: (p.metadata as import("@prisma/client").Prisma.InputJsonValue) ?? undefined,
       },
-      update: {
-        name: p.name,
-        description: p.description ?? null,
-        fullDescription: p.fullDescription ?? null,
-        price: p.price,
-        compareAtPrice: p.compareAtPrice ?? null,
-        sku: p.sku ?? null,
-        inventory: p.inventory ?? 0,
-        isActive: p.isActive ?? true,
-        isFeatured: p.isFeatured ?? false,
-        categoryId: p.categoryId ?? null,
-        images: p.images ?? [],
-        tags: p.tags ?? [],
-        metadata: (p.metadata as object) ?? undefined,
-      },
+      update: {},
     });
   }
 

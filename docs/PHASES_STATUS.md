@@ -74,3 +74,6 @@
 | Live JazzCash/EasyPaisa credentials | 🟠 When merchant ready |
 | Vercel domain + GSC | 🟠 Owner deploy |
 | Strong secrets in production env | 🟠 **Required for Phase 9** |
+
+## 2026-12-08 launch override
+Prior marks are historical, not current verified acceptance. P0 recovery in progress. 68 products, 8 categories, 67 unique CDN URLs, 66 products with stock 25. Verify existing stock; new imports start at zero. Transactional COD and outbox schema implemented in source; migration, build, worker, UI tests pending. Checkout closed by default. No DNS or production changes.

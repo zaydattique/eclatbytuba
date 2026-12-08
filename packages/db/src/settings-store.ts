@@ -63,13 +63,13 @@ const DEFAULTS: StoreSettings = {
   payments: {
     cod: { enabled: true },
     bank: {
-      enabled: true,
+      enabled: false,
       accountName: "",
       accountNumber: "",
       bankName: "",
     },
-    jazzcash: { enabled: true, merchantId: "", password: "" },
-    easypaisa: { enabled: true, storeId: "", accountNumber: "" },
+    jazzcash: { enabled: false, merchantId: "", password: "" },
+    easypaisa: { enabled: false, storeId: "", accountNumber: "" },
     customGateway: {
       enabled: false,
       providerName: "",
@@ -111,24 +111,24 @@ export function getPublicSettings() {
   const s = getSettings();
   return {
     payments: {
-      cod: { enabled: s.payments.cod.enabled },
+      cod: { enabled: true },
       bank: {
-        enabled: s.payments.bank.enabled,
+        enabled: false,
         accountName: s.payments.bank.accountName,
         bankName: s.payments.bank.bankName,
         accountNumber: s.payments.bank.accountNumber
           ? `****${s.payments.bank.accountNumber.slice(-4)}`
           : "",
       },
-      jazzcash: { enabled: s.payments.jazzcash.enabled },
-      easypaisa: { enabled: s.payments.easypaisa.enabled },
+      jazzcash: { enabled: false },
+      easypaisa: { enabled: false },
       customGateway: {
-        enabled: s.payments.customGateway.enabled,
+        enabled: false,
         providerName: s.payments.customGateway.providerName || "Online payment",
         instructions: s.payments.customGateway.instructions,
       },
       stripe: {
-        enabled: s.payments.stripe.enabled,
+        enabled: false,
         publishableKey: s.payments.stripe.publishableKey,
       },
     },

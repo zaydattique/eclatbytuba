@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createOrder } from "@eclat/db";
+import { createOrder, CheckoutError } from "@eclat/db";
 import { rateLimit, RATE_LIMITS, clientKey } from "@eclat/config";
-import { sendOrderConfirmation } from "@eclat/emails";
 
 /**
  * Public checkout only.
@@ -30,37 +29,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
-    if (!body.email || !body.items?.length) {
-      return NextResponse.json(
-        { error: "email and items are required" },
-        { status: 400 }
-      );
-    }
-
-    const order = await createOrder({
-      email: body.email,
-      phone: body.phone,
-      shippingAddress: body.shippingAddress || {},
-      items: body.items,
-      paymentMethod: body.paymentMethod,
-      shippingCost: body.shippingCost,
-    });
-
-    try {
-      await sendOrderConfirmation({
-        to: body.email,
-        orderNumber: (order as { orderNumber?: string }).orderNumber || "",
-        total: Number((order as { total?: number }).total || 0),
-        paymentMethod: body.paymentMethod || "cod",
-      });
-    } catch (mailErr) {
-      console.error("Order email failed:", mailErr);
-    }
-
-    return NextResponse.json({ order }, { status: 201 });
+    let body;
+    try {body=await req.json();}catch{return NextResponse.json({error:"Invalid request."},{status:400});}
+    if(!body||typeof body!=="object")return NextResponse.json({error:"Invalid request."},{status:400});
+    const order=await createOrder({email:body.email,phone:body.phone,shippingAddress:body.shippingAddress,items:body.items,paymentMethod:body.paymentMethod,idempotencyKey:req.headers.get("idempotency-key")});
+    return NextResponse.json({order:{id:order.id,orderNumber:order.orderNumber,total:Number(order.total),subtotal:Number(order.subtotal),shippingCost:Number(order.shippingCost),currency:order.currency}},{status:201,headers:{"Cache-Control":"no-store"}});
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Checkout failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    if(e instanceof CheckoutError)return NextResponse.json({error:e.message},{status:e.status});
+    console.error("Checkout failed",e instanceof Error?e.name:"Unknown");
+    return NextResponse.json({error:"Unable to place order. Please retry."},{status:503});
   }
 }
