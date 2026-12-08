@@ -67,3 +67,6 @@ Run 48037235474: dependency install, Prisma validate/generate, two catalogue see
 
 ## 2026-12-08 — owner login hardening
 Owner bootstrap uses PBKDF2 password hash, 12-hour issuer/audience-bound JWT, same-origin mutation protection and mobile admin navigation. Interactive VPS configuration generates private credentials, no passwords committed. Verification pending.
+
+## 2026-12-08 — VPS staging and transactional email configuration
+Added isolated Docker Compose services, loopback ports, Nginx examples, health endpoint, persistent media directory, private bootstrap, explicit email smoke test, outbox worker service and local backup command. No VPS changes or real sends performed. Runbook requires verified domain, credentials, inventory and staging acceptance. Docker deployment not yet exercised.

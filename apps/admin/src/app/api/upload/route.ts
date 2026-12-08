@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
+import {randomUUID} from "node:crypto";
 import { validateImageFile } from "@eclat/ui";
 import { requireAdminSession } from "@eclat/auth";
 import { rateLimit, RATE_LIMITS, clientKey } from "@eclat/config";
@@ -53,23 +54,21 @@ export async function POST(req: NextRequest) {
 
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-    const ext = (file.name.split(".").pop() || "jpg")
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || "jpg"}`;
-
-    const uploadDir = path.join(process.cwd(), "public", "uploads");
-    await mkdir(uploadDir, { recursive: true });
-    await writeFile(path.join(uploadDir, filename), buffer);
-
-    const webBase = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "";
-    const url = webBase
-      ? `${webBase}/uploads/${filename}`
-      : `/uploads/${filename}`;
-
-    return NextResponse.json({ url, filename });
+    const png=buffer.length>24&&buffer.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+    const jpeg=buffer.length>4&&buffer[0]===255&&buffer[1]===216&&buffer[2]===255;
+    const webp=buffer.length>12&&buffer.toString("ascii",0,4)==="RIFF"&&buffer.toString("ascii",8,12)==="WEBP";
+    const ext=png?"png":jpeg?"jpg":webp?"webp":null;
+    if(!ext)return NextResponse.json({error:"Only PNG, JPEG and WebP uploads are allowed."},{status:400});
+    const media=process.env.ECLAT_MEDIA_DIR;
+    if(!media||!path.isAbsolute(media))return NextResponse.json({error:"Persistent media storage unavailable"},{status:503});
+    const filename=randomUUID()+"."+ext;
+    const uploadDir=path.join(media,"uploads");
+    await mkdir(uploadDir,{recursive:true});
+    await writeFile(path.join(uploadDir,filename),buffer,{flag:"wx",mode:0o644});
+    const webBase=process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/,"");
+    return NextResponse.json({url:webBase+"/media/uploads/"+filename,filename});
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Upload failed";
+    const message = "Upload failed";
     console.error("Upload error:", e);
     return NextResponse.json({ error: message }, { status: 500 });
   }

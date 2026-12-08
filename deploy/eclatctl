@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ -f .env.vps.local ]] || { echo 'Run python3 scripts/bootstrap-vps.py first.' >&2; exit 1; }
+d=(docker compose --project-name eclatbytuba --env-file .env.vps.local -f compose.vps.yml)
+case "${1:-}" in
+  stage)
+    docker compose version >/dev/null
+    [[ -d /srv/eclatbytuba/media/public/uploads && -d /srv/eclatbytuba/media/public/catalog ]] || { echo 'Create dedicated media directories first; see deploy/README.md'; exit 1; }
+    "${d[@]}" build web
+    "${d[@]}" up -d --wait db
+    "${d[@]}" run --rm --no-deps web pnpm db:migrate
+    "${d[@]}" run --rm --no-deps web pnpm db:seed
+    "${d[@]}" up -d --no-build web admin
+    "${d[@]}" ps
+    ;;
+  mail-start) "${d[@]}" up -d --no-build email ;;
+  mail-test) "${d[@]}" run --rm --no-deps email pnpm --filter @eclat/db exec tsx src/email-smoke.ts ;;
+  mail-status) "${d[@]}" run --rm --no-deps email pnpm --filter @eclat/db exec tsx src/email-status.ts ;;
+  status) "${d[@]}" ps ;;
+  backup)
+    umask 077
+    dir="/srv/eclatbytuba/backups/$(date -u +%Y%m%dT%H%M%SZ)"
+    mkdir -p "$dir"
+    "${d[@]}" exec -T db pg_dump -U eclat -d eclat -Fc > "$dir/database.dump"
+    tar -C /srv/eclatbytuba -czf "$dir/media.tar.gz" media
+    (cd "$dir"; sha256sum database.dump media.tar.gz > SHA256SUMS)
+    echo "Local backup: $dir (contains private data; encrypt and copy offsite)"
+    ;;
+  *) echo 'Usage: bash deploy/eclatctl {stage|mail-start|mail-test|mail-status|status|backup}'; exit 2 ;;
+esac

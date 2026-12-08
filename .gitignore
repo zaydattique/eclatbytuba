@@ -37,3 +37,8 @@ packages/db/prisma/*.db-journal
 # Misc
 *.tsbuildinfo
 coverage
+
+.env.vps.local
+recovered-media/
+backups/
+__pycache__/

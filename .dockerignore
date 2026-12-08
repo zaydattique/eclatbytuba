@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/.next
+**/.turbo
+.env
+.env.*
+**/.env
+**/.env.*
+recovered-media
+backups

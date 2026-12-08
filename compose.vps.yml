@@ -1,0 +1,87 @@
+name: eclatbytuba
+x-app: &app
+  image: eclatbytuba-app:${RELEASE_TAG:-local}
+  build:
+    context: .
+    dockerfile: deploy/Dockerfile
+    args:
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?Configure store URL}
+      NEXT_PUBLIC_ADMIN_URL: ${NEXT_PUBLIC_ADMIN_URL:?Configure admin URL}
+  restart: unless-stopped
+  init: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  depends_on:
+    db:
+      condition: service_healthy
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: eclat
+      POSTGRES_USER: eclat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure isolated DB password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eclat -d eclat"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  web:
+    <<: *app
+    command: ["pnpm","--filter","@eclat/web","exec","next","start","-H","0.0.0.0","-p","3000"]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3300}:3000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Configure database URL}
+      COD_CHECKOUT_ENABLED: ${COD_CHECKOUT_ENABLED:-false}
+      STORE_SUPPORT_EMAIL: ${STORE_SUPPORT_EMAIL:-}
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+  admin:
+    <<: *app
+    command: ["pnpm","--filter","@eclat/admin","exec","next","start","-H","0.0.0.0","-p","3001"]
+    ports:
+      - "127.0.0.1:${ADMIN_PORT:-3301}:3001"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Configure database URL}
+      AUTH_SECRET: ${AUTH_SECRET:?Configure auth secret}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Configure owner}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Configure owner password hash}
+      ECLAT_MEDIA_DIR: /media
+    volumes:
+      - /srv/eclatbytuba/media/public:/media
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3001/login').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+  email:
+    <<: *app
+    command: ["sh","-c","while true; do pnpm --filter @eclat/db email:work || true; sleep 15; done"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Configure database URL}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      MERCHANT_ORDER_EMAIL: ${MERCHANT_ORDER_EMAIL:-}
+      STORE_SUPPORT_EMAIL: ${STORE_SUPPORT_EMAIL:-}
+volumes:
+  postgres_data:

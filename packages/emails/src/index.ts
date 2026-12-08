@@ -20,7 +20,7 @@ export async function sendQueuedOrderEmail(order:Order,kind:string,jobId:string)
   const merchant=kind==="MERCHANT_NOTIFICATION",to=merchant?process.env.MERCHANT_ORDER_EMAIL:order.email;
   const key=process.env.RESEND_API_KEY,from=process.env.EMAIL_FROM;
   if(!key||!from||!to)throw new Error("Email configuration incomplete");
-  const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"eclat/"+jobId},body:JSON.stringify({from,to,...buildOrderEmail(order,merchant)}),signal:AbortSignal.timeout(15000)});
+  const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"eclat/"+jobId},body:JSON.stringify({from,to,...(process.env.STORE_SUPPORT_EMAIL?{reply_to:process.env.STORE_SUPPORT_EMAIL}:{}),...buildOrderEmail(order,merchant)}),signal:AbortSignal.timeout(15000)});
   if(!res.ok)throw new Error("Email provider HTTP "+res.status);
   const data=await res.json();if(typeof data.id!=="string")throw new Error("Missing provider message ID");return data.id as string;
 }

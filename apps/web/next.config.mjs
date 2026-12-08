@@ -4,6 +4,7 @@ const nextConfig = {
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "cdn.shopify.com" },
+      ...(process.env.NEXT_PUBLIC_APP_URL ? [{protocol:"https",hostname:new URL(process.env.NEXT_PUBLIC_APP_URL).hostname,pathname:"/media/**"}] : []),
       { protocol: "https", hostname: "**.shopify.com" },
       { protocol: "https", hostname: "res.cloudinary.com" },
     ],
