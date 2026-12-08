@@ -36,6 +36,7 @@ test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3301/api/content
 test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3301/api/export?kind=orders)" = 401
 test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3301/api/orders/not-real)" = 401
 test "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookie" -H 'Origin: https://wrong.example' -X POST http://127.0.0.1:3301/api/auth/logout)" = 403
+python3 scripts/admin-workflow-smoke.py "$cookie"
 curl -fsS -H "Cookie: $cookie" -H 'Origin: https://admin.example.test' -X POST http://127.0.0.1:3301/api/auth/logout >/dev/null
 "${d[@]}" stop admin
 curl -fsS http://127.0.0.1:3300/api/health >/dev/null

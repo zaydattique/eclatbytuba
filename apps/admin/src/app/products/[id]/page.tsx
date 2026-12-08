@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { Button, Input } from "@eclat/ui";
+import {VariantManager} from "./VariantManager";
 import { ImageUpload } from "@/components/ImageUpload";
 
 export default function EditProductPage() {
@@ -16,7 +17,7 @@ export default function EditProductPage() {
   const [error, setError] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [version,setVersion]=useState("");
-  const [variants,setVariants]=useState<{id:string;name:string;inventory:string;price:string;updatedAt:string;imageUrl:string}[]>([]);
+  const [variants,setVariants]=useState<{id:string;name:string;inventory:string;price:string;updatedAt:string;imageUrl:string;isActive:boolean}[]>([]);
   const [categories,setCategories]=useState<{id:string;name:string}[]>([]);const [categoryId,setCategoryId]=useState("");
   const [seoTitle,setSeoTitle]=useState(""),[seoDescription,setSeoDescription]=useState("");
   const [form, setForm] = useState({
@@ -57,7 +58,7 @@ export default function EditProductPage() {
         });
         setImages(product.images || []);setCategoryId(product.categoryId||"");setSeoTitle(product.metadata?.customSeoTitle||"");setSeoDescription(product.metadata?.customSeoDescription||"");const cats=await fetch("/api/categories");if(cats.ok&&!cancelled)setCategories(await cats.json());
         setVersion(product.updatedAt);
-        setVariants((product.variants||[]).map((v:any)=>({id:v.id,name:v.name,inventory:String(v.inventory),price:v.price==null?"":String(v.price),updatedAt:v.updatedAt,imageUrl:v.imageUrl||""})));
+        setVariants((product.variants||[]).map((v:any)=>({id:v.id,name:v.name,inventory:String(v.inventory),price:v.price==null?"":String(v.price),updatedAt:v.updatedAt,imageUrl:v.imageUrl||"",isActive:v.isActive})));
       } catch (e: any) {
         if (!cancelled) setError(e.message || "Failed to load");
       } finally {
@@ -224,6 +225,7 @@ export default function EditProductPage() {
           </Link>
         </div>
       </form>
+      {version&&<VariantManager productId={id} version={version} variants={variants}/>}
     </div>
   );
 }

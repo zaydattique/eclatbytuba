@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {prisma,createOrder,updateSettings,getPublicSettings,updateOrderStatus} from "./index";
+import {prisma,createOrder,updateSettings,getPublicSettings,updateOrderStatus,manageReturn} from "./index";
 async function main(){
   // This test changes inventory and creates orders: refuse every non-isolated DB.
   if(!process.env.DATABASE_URL?.includes("/eclat_test?")||process.env.CI!=="true")throw new Error("Isolated CI database required");
@@ -43,6 +43,7 @@ async function main(){
   assert.equal(await prisma.emailJob.count({where:{orderId:a.id}}),5);
   await prisma.discountCode.create({data:{code:"CI10",kind:"PERCENT",amount:10,maxUses:1,active:true}});
   const discounted=await createOrder({...input,idempotencyKey:randomUUID(),discountCode:"CI10",items:[{productId:v.id,variantId:v.variants[0].id,quantity:1}]});assert.equal(Number(discounted.total),1600);assert.equal(Number(discounted.discount),150);assert.equal((await prisma.discountCode.findUniqueOrThrow({where:{code:"CI10"}})).used,1);await assert.rejects(()=>createOrder({...input,idempotencyKey:randomUUID(),discountCode:"CI10"}));
+  await manageReturn(a.id,"REQUEST","ci",{reason:"Synthetic unopened return"});await manageReturn(a.id,"APPROVED","ci",{});await manageReturn(a.id,"RECEIVED","ci",{restock:true});assert.equal((await prisma.product.findUniqueOrThrow({where:{id:p.id}})).inventory,1);await assert.rejects(()=>manageReturn(a.id,"RECEIVED","ci",{restock:true}));await manageReturn(a.id,"REFUNDED","ci",{reference:"CI-REFUND-1"});assert.equal((await prisma.order.findUniqueOrThrow({where:{id:a.id}})).paymentStatus,"REFUNDED");assert.equal(await prisma.emailJob.count({where:{orderId:a.id,kind:"ORDER_REFUNDED"}}),1);
   console.log("Database checkout and fulfilment assertions passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>prisma.$disconnect());
