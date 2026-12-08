@@ -27,7 +27,7 @@ jobs:
       DATABASE_URL: postgresql://eclat_test:eclat_test@localhost:5432/eclat_test?schema=public
       AUTH_SECRET: isolated-ci-only-secret-not-for-production-1234567890
       ADMIN_EMAIL: ci@example.test
-      ADMIN_PASSWORD: isolated-ci-only-password
+      ADMIN_PASSWORD_HASH: pbkdf2-sha256$600000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_ADMIN_URL: http://localhost:3001
       COD_CHECKOUT_ENABLED: "true"
@@ -52,6 +52,9 @@ jobs:
           pnpm --filter @eclat/db exec prisma migrate deploy
           pnpm db:seed
           pnpm db:seed
+      - name: Verify owner authentication
+        run: |
+          pnpm --filter @eclat/db exec tsx ../../scripts/auth-check.ts
       - name: Checkout unit and database tests
         run: |
           pnpm --filter @eclat/db test:checkout

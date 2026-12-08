@@ -88,3 +88,5 @@ Evidence (run 48037235474): 7/7 helper tests pass; isolated PostgreSQL integrati
 - CI run 48037609797: install, Prisma, isolated PostgreSQL seed, 7 checkout unit tests, database integration tests, types, lint and production build passed; media recovery 67/67 URLs (originals plus WebP, Kiko has no archived source).
 - Committed CI-generated pnpm lock and initial PostgreSQL migration; switched CI to frozen install and migrate deploy. New migration-path verification pending. Fresh database only; existing databases require inspected baseline, backup and explicit approval.
 - Not production-ready: no browser E2E, VPS deployment, live email, verified inventory, full CMS, durable settings/analytics or Meta CAPI verification. Checkout remains disabled by default.
+
+Owner login: secure bootstrap and admin UI changes committed, CI verification pending; actual owner credentials must be created on VPS.

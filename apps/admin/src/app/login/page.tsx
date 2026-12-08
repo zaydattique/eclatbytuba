@@ -34,16 +34,16 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-[#FFF0F5] px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">Éclat Admin</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Éclat’s Boutique Admin</h1>
           <p className="mt-1 text-sm text-gray-500">Sign in to continue</p>
         </div>
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
+          className="space-y-4 rounded-[24px] border border-[#F0D6E0] bg-white p-6 shadow-sm"
         >
           <div>
             <label className="block text-sm font-medium text-gray-700">Email</label>
@@ -53,7 +53,7 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@eclatbytuba.com"
+              placeholder="Owner email" autoComplete="username"
             />
           </div>
           <div>
@@ -64,7 +64,7 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder="••••••••" autoComplete="current-password"
             />
           </div>
 
@@ -76,7 +76,7 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-4 text-center text-xs text-gray-400">
-          Use credentials from your environment configuration.
+          Private owner access.
         </p>
       </div>
     </div>

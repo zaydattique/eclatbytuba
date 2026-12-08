@@ -9,11 +9,7 @@ type HeaderRequest = { headers: { get(name: string): string | null } };
  */
 
 function getSecretKey(): Uint8Array {
-  const raw =
-    process.env.NEXTAUTH_SECRET ||
-    process.env.AUTH_SECRET ||
-    (process.env.NODE_ENV === "production" ? "" : "eclat-dev-secret-change-me");
-
+  const raw = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || "";
   if (!raw || (process.env.NODE_ENV === "production" && raw.length < 32)) {
     throw new Error(
       "AUTH_SECRET (or NEXTAUTH_SECRET) is required in production"
@@ -38,7 +34,7 @@ export async function createSessionToken(user: SessionUser): Promise<string> {
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setIssuer("eclat-admin").setAudience("eclat-admin").setExpirationTime("12h")
     .sign(getSecretKey());
 }
 
@@ -46,7 +42,8 @@ export async function verifySessionToken(
   token: string
 ): Promise<SessionUser | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecretKey(), { algorithms: ["HS256"] });
+    const { payload } = await jwtVerify(token, getSecretKey(), { algorithms: ["HS256"], issuer: "eclat-admin", audience: "eclat-admin" });
+    if (payload.email !== process.env.ADMIN_EMAIL?.trim().toLowerCase() || payload.role !== "SUPER_ADMIN" || payload.id !== "admin-1") return null;
     return {
       id: payload.id as string,
       email: payload.email as string,
@@ -58,33 +55,19 @@ export async function verifySessionToken(
   }
 }
 
-/** Admin login — no demo defaults in production */
-export async function authenticateAdmin(
-  email: string,
-  password: string
-): Promise<SessionUser | null> {
-  const adminEmail = process.env.ADMIN_EMAIL;
-  const adminPassword = process.env.ADMIN_PASSWORD;
-
-  if (process.env.NODE_ENV === "production") {
-    if (!adminEmail || !adminPassword) {
-      console.error("ADMIN_EMAIL and ADMIN_PASSWORD must be set in production");
-      return null;
-    }
-  }
-
-  const expectedEmail = adminEmail || "admin@eclatbytuba.com";
-  const expectedPassword = adminPassword || "eclat2026";
-
-  if (email === expectedEmail && password === expectedPassword) {
-    return {
-      id: "admin-1",
-      email: expectedEmail,
-      name: "Admin",
-      role: "SUPER_ADMIN",
-    };
-  }
-  return null;
+/** Owner bootstrap account: salted PBKDF2 hash, no plaintext or demo credentials. */
+export async function authenticateAdmin(email: string, password: string): Promise<SessionUser | null> {
+  const expected = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const encoded = process.env.ADMIN_PASSWORD_HASH || "";
+  const match = /^pbkdf2-sha256\$600000\$([0-9a-f]{32})\$([0-9a-f]{64})$/.exec(encoded);
+  if (!expected || !match || typeof email !== "string" || typeof password !== "string" || password.length > 256 || email.length > 254) return null;
+  const salt = Uint8Array.from(match[1].match(/../g)!, x => parseInt(x, 16));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const result = new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",iterations:600000,salt},key,256));
+  const actual = Array.from(result, x => x.toString(16).padStart(2,"0")).join("");
+  let mismatch=0; for(let i=0;i<64;i++)mismatch |= actual.charCodeAt(i)^match[2].charCodeAt(i);
+  if(mismatch || email.trim().toLowerCase() !== expected)return null;
+  return {id:"admin-1",email:expected,name:"Store owner",role:"SUPER_ADMIN"};
 }
 
 export const SESSION_COOKIE = "eclat_session";

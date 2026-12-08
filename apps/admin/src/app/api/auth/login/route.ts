@@ -29,8 +29,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { email, password } = await req.json();
-    if (!email || !password) {
+    let body; try {body=await req.json();} catch {return NextResponse.json({error:"Invalid request"},{status:400});}
+    const { email, password } = body || {};
+    if (typeof email !== "string" || typeof password !== "string" || !email || !password || email.length > 254 || password.length > 256) {
       return NextResponse.json(
         { error: "Email and password required" },
         { status: 400 }
@@ -43,19 +44,16 @@ export async function POST(req: NextRequest) {
     }
 
     const token = await createSessionToken(user);
-    const res = NextResponse.json({
-      user: { email: user.email, name: user.name },
-    });
+    const res = NextResponse.json({user:{email:user.email,name:user.name}},{headers:{"Cache-Control":"no-store"}});
     res.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: 60 * 60 * 12,
     });
     return res;
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Login failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Login unavailable" }, { status: 503 });
   }
 }
