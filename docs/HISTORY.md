@@ -76,3 +76,6 @@ Run 48039487317 passed owner authentication helper tests and full existing verif
 
 ## 2026-12-08 — admin fulfilment and email status
 Added full delivery/address and item details, outbox acceptance/attempt visibility, allowed state transitions, pre-dispatch cancellation with transactional stock release, and independent actual COD collection reconciliation. Post-dispatch returns remain manual pending return workflow; no false paid state. Added isolated DB assertions. CI pending.
+
+### Admin catalogue fixes
+Product edit now uses authenticated same-origin admin API, preserves original slugs, exposes existing shade stocks/prices, validates price/stock inputs and uses optimistic timestamp checks in serializable transactions to avoid overwriting recent reservations. Owner must input verified stock; no mass stock assumptions. Verification pending.

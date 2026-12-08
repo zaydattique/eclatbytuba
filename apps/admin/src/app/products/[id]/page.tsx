@@ -15,6 +15,8 @@ export default function EditProductPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [images, setImages] = useState<string[]>([]);
+  const [version,setVersion]=useState("");
+  const [variants,setVariants]=useState<{id:string;name:string;inventory:string;price:string;updatedAt:string}[]>([]);
   const [form, setForm] = useState({
     name: "",
     slug: "",
@@ -31,10 +33,10 @@ export default function EditProductPage() {
     let cancelled = false;
     (async () => {
       try {
-        const base = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-        const res = await fetch(`${base}/api/products?admin=true`);
+        const res = await fetch(`/api/products?id=${encodeURIComponent(id)}`,{cache:"no-store"});
+        if(!res.ok)throw new Error("Unable to load product");
         const data = await res.json();
-        const product = (data.products || []).find((p: any) => p.id === id);
+        const product = data.product;
         if (!product) {
           if (!cancelled) setError("Product not found");
           return;
@@ -52,6 +54,8 @@ export default function EditProductPage() {
           isFeatured: product.isFeatured ?? false,
         });
         setImages(product.images || []);
+        setVersion(product.updatedAt);
+        setVariants((product.variants||[]).map((v:any)=>({id:v.id,name:v.name,inventory:String(v.inventory),price:v.price==null?"":String(v.price),updatedAt:v.updatedAt})));
       } catch (e: any) {
         if (!cancelled) setError(e.message || "Failed to load");
       } finally {
@@ -69,12 +73,13 @@ export default function EditProductPage() {
     setError("");
 
     try {
-      const base = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-      const res = await fetch(`${base}/api/products`, {
+      const res = await fetch(`/api/products`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id,
+          expectedUpdatedAt:version,
+          variants:variants.map(v=>({id:v.id,inventory:v.inventory,price:v.price,expectedUpdatedAt:v.updatedAt})),
           name: form.name,
           slug: form.slug,
           price: form.price,
@@ -133,6 +138,7 @@ export default function EditProductPage() {
               className="mt-1"
               required
               value={form.slug}
+              readOnly
               onChange={(e) => setForm({ ...form, slug: e.target.value })}
             />
           </div>
@@ -157,15 +163,17 @@ export default function EditProductPage() {
               />
             </div>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-[#2D2A2B]">Inventory</label>
+          {!variants.length&&<div>
+            <label className="block text-sm font-medium text-[#2D2A2B]">Verified available stock</label>
             <Input
               className="mt-1"
               type="number"
+              min="0" step="1"
               value={form.inventory}
               onChange={(e) => setForm({ ...form, inventory: e.target.value })}
             />
-          </div>
+          </div>}
+          {!!variants.length&&<fieldset className="space-y-3"><legend className="font-semibold">Shade stock and prices</legend><p className="text-xs">Enter verified units available for sale. Blank variant price uses the product price. Reload if an order changed stock while editing.</p>{variants.map(v=><div key={v.id} className="rounded-xl border p-3"><p className="mb-2 font-medium">{v.name}</p><div className="grid grid-cols-2 gap-2"><label className="text-sm">Stock<Input type="number" min="0" step="1" required value={v.inventory} onChange={e=>setVariants(prev=>prev.map(x=>x.id===v.id?{...x,inventory:e.target.value}:x))}/></label><label className="text-sm">Price (PKR)<Input type="number" min="0.01" step="0.01" value={v.price} onChange={e=>setVariants(prev=>prev.map(x=>x.id===v.id?{...x,price:e.target.value}:x))}/></label></div></div>)}</fieldset>}
           <div>
             <label className="block text-sm font-medium text-[#2D2A2B]">Description</label>
             <textarea
@@ -202,7 +210,7 @@ export default function EditProductPage() {
         {error && <p className="text-sm text-[#C45C5C]">{error}</p>}
 
         <div className="flex gap-3">
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" disabled={saving||!version}>
             {saving ? "Saving..." : "Save changes"}
           </Button>
           <Link href="/products">

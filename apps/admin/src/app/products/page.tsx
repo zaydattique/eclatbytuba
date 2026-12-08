@@ -88,8 +88,8 @@ export default async function ProductsPage({
                   PKR {Number(product.price).toLocaleString()}
                 </td>
                 <td className="whitespace-nowrap px-6 py-4 text-sm">
-                  {product.inventory}
-                  {product.inventory != null && product.inventory <= 10 && product.inventory > 0 && (
+                  {product.variants.length?product.variants.reduce((n,v)=>n+v.inventory,0):product.inventory}
+                  {!product.variants.length && product.inventory != null && product.inventory <= 10 && product.inventory > 0 && (
                     <span className="ml-2 text-xs text-[#C49A3C]">low</span>
                   )}
                 </td>
