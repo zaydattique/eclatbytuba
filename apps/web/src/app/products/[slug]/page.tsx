@@ -223,7 +223,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
 
           <div className="mt-4 flex items-center gap-3">
             <span className="text-xl font-semibold text-[#2D2A2B]">
-              PKR {Number(product.price).toLocaleString()}
+              PKR {Number(selectedShade?.price??product.price).toLocaleString("en-PK")}
             </span>
             
           </div>
@@ -232,12 +232,15 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
 
           
 
+          {selectedShade&&<p className="mt-2 text-sm font-semibold text-[#792845]">Selected shade: {selectedShade.name}</p>}
           <div className="mt-6">
             <AddToCartButton product={product} initialShade={typeof searchParams?.shade==="string"?searchParams.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={siteConfig.whatsapp} />
           </div>
 
           <div className="mt-5 rounded-[16px] border border-[#F0D6E0] bg-[#FFF0F5] p-4 text-sm text-[#2D2A2B]">
             <p className="font-medium">COD · Shipping Rs 250 · All Pakistan</p>
+            {!selectedVariants.length&&<p className="mt-1 text-sm">One item delivered: Rs {(Number(product.price)+250).toLocaleString("en-PK")}</p>}
+            <div className="mt-2 flex flex-wrap gap-3 text-xs text-[#792845]">{["lahore","karachi","islamabad"].map(city=><Link key={city} href={"/delivery/"+city} className="capitalize underline">{city} delivery</Link>)}</div>
             <p className="mt-1 text-[#6B5E62]">Returns subject to our policy</p>
             <Link href="/returns" className="mt-1 inline-block text-[#792845] underline">Returns information</Link>
           </div>
@@ -274,6 +277,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
       </section>
 
       <section className="mt-10 rounded-2xl border border-[#EAD2DA] bg-white p-5"><h2 className="text-lg font-semibold">A little reading before you choose</h2><div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-[#792845]"><Link href={product.slug.includes("rhode")?"/guides/rhode-lip-peptide-pakistan":product.slug.includes("kiko")?"/guides/kiko-3d-hydra-pakistan":product.slug.includes("everyday-glam")?"/guides/everyday-glam-kit":"/guides"}>Beauty guides →</Link>{product.slug.includes("kiko")&&<Link href="/guides/kiko-brun-rose-vs-pearly-mauve">Compare gloss shades →</Link>}{product.slug.includes("rhode")&&<Link href="/guides/rhode-lip-tint-vs-peptide-set">Compare lip sets →</Link>}<Link href="/delivery">Delivery by city →</Link><Link href="/shipping">Delivery details →</Link><Link href="/returns">Returns →</Link><Link href="/contact">Ask us a question →</Link></div></section>
+      {selectedVariants.length>0&&<section className="mt-6 rounded-2xl border border-[#EAD2DA] bg-white p-4"><h2 className="text-lg font-semibold">Shop by shade</h2><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{selectedVariants.map(v=><Link key={v.id} href={productUrl+"?shade="+encodeURIComponent(v.id)} className="rounded-xl border p-3 text-sm"><strong>{v.name}</strong><span className="mt-1 block">Rs {Number(v.price??product.price).toLocaleString("en-PK")}</span><span className="text-xs">{checkoutEnabled&&v.inventory>0?"Available to order":v.inventory<=0?"Out of stock":"View shade"}</span></Link>)}</div></section>}
       <ReviewsSection productId={product.id} />
 
       {related.length > 0 && (

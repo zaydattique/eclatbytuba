@@ -40,10 +40,10 @@ export default function GuidesIndexPage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="text-3xl font-semibold text-[#2D2A2B]">
-        Beauty guides for Pakistan
+        Shop by look, budget & occasion
       </h1>
       <p className="mt-3 text-sm text-[#6B5E62]">
-        A little inspiration for your next makeup look, from shade ideas to shopping tips.
+        Compare prices, choose shades and find the right beauty set for your budget.
       </p>
       <ul className="mt-10 space-y-4">
         {GUIDES.map((g) => (

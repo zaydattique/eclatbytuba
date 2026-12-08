@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import {ProductCard} from "@/components/StoreProductCard";
 import { siteConfig } from "@eclat/config";
 import { getAllProducts, getCategories } from "@/lib/products";
-import { collectionCanonical } from "@/lib/seo";
+import { collectionCanonical,commercialCollections } from "@/lib/seo";
 import type { Metadata } from "next";
 
 interface Props {
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const cat = (categories as any[]).find((c) => c.slug === params.slug);
   if (!cat) return { title: "Collection" };
   const title = `${cat.name} Pakistan | COD | Shipping Rs 250 | ${siteConfig.name}`;
-  const description = `Shop ${cat.name} in Pakistan at ${siteConfig.name}. Nationwide cash on delivery, flat shipping Rs 250. Soft-gloss beauty for everyday looks.`;
+  const description = (commercialCollections[cat.slug]?.intro||cat.description||`Shop ${cat.name} in Pakistan.`).slice(0,160);
   const canonical = collectionCanonical(cat.slug);
   return {
     title,
@@ -33,6 +33,7 @@ export default async function CollectionPage({ params }: Props) {
 
   const products = await getAllProducts(cat.slug);
   const canonical = collectionCanonical(cat.slug);
+  const commercial=commercialCollections[cat.slug];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -93,13 +94,10 @@ export default async function CollectionPage({ params }: Props) {
       </nav>
 
       <div className="flex items-center justify-between gap-4 rounded-[24px] border border-[#EAD2DA] bg-[#FFF8F3] p-5"><div><h1 className="text-3xl font-semibold text-[#2D2A2B] md:text-4xl">
-        {cat.name} in Pakistan
+        {commercial?.title||cat.name+" in Pakistan"}
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#6B5E62]">
-        Browse {cat.name.toLowerCase()} with nationwide cash on delivery and flat
-        shipping of Rs 250. Every product page lists clear PKR pricing and
-        verified-buyer reviews only. {products.length} product
-        {products.length !== 1 ? "s" : ""} in this collection.
+        {commercial?.intro||cat.description||"Explore current prices and shop your favourites."}
       </p>
       <p className="mt-2 text-sm font-medium text-[#2D2A2B]">
         COD · Shipping Rs 250 · All Pakistan
@@ -107,6 +105,7 @@ export default async function CollectionPage({ params }: Props) {
 
       </div><BeautyArt kind={cat.slug} className="h-24 w-24 shrink-0 sm:h-40 sm:w-40"/></div>
       <Link href="/collections" className="mt-4 inline-block text-sm font-semibold text-[#792845] underline">Explore all collections</Link>
+      <div className="mt-3 flex flex-wrap gap-2">{commercial?.links.map(([href,label])=><Link key={href} href={href} className="rounded-full border border-[#EAD2DA] bg-white px-3 py-2 text-xs font-semibold text-[#792845]">{label}</Link>)}</div>
       {products.length === 0 ? (
         <p className="mt-16 text-center text-[#6B5E62]">No products in this collection yet.</p>
       ) : (
@@ -132,7 +131,7 @@ export default async function CollectionPage({ params }: Props) {
           <li>Cash on delivery available across Pakistan</li>
           <li>Flat Rs 250 shipping on standard delivery</li>
           <li>Clear PKR prices on every product page</li>
-          <li>Verified reviews only (real orders required)</li>
+          
         </ul>
         <p className="mt-4 text-sm text-[#6B5E62]">
           Guides:{" "}
