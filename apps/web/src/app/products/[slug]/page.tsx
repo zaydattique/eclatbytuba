@@ -162,16 +162,16 @@ export default async function ProductDetailPage({ params }: Props) {
       "@type": "Product",
       name: product.name,
       description: buildSeoDescription(seoProduct),
-      image: product.images,
+      image: product.images.map(i=>new URL(i,siteConfig.url).toString()),
       sku: product.slug,
-      brand: { "@type": "Brand", name: siteConfig.name },
+
       category: product.category?.name,
       offers: {
         "@type": "Offer",
         price: Number(product.price),
         priceCurrency: "PKR",
         availability:
-          product.inventory > 0
+          (product.variants?.length ? product.variants.some(v=>v.isActive&&v.inventory>0) : product.inventory>0) && process.env.COD_CHECKOUT_ENABLED==="true"
             ? "https://schema.org/InStock"
             : "https://schema.org/OutOfStock",
         url: productUrl,
@@ -228,7 +228,7 @@ export default async function ProductDetailPage({ params }: Props) {
     <main className="mx-auto max-w-6xl px-6 py-12 pb-28 md:pb-12">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g,"\\u003c") }}
       />
 
       <nav className="mb-6 text-xs text-[#6B5E62]" aria-label="Breadcrumb">
@@ -254,7 +254,7 @@ export default async function ProductDetailPage({ params }: Props) {
         <span className="text-[#2D2A2B]">{product.name}</span>
       </nav>
 
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 rounded-[28px] border border-[#EAD2DA] bg-[#FFFDF9] p-4 sm:p-7 lg:grid-cols-2 lg:gap-10">
         <ProductGallery images={product.images || []} name={product.name} />
 
         <div className="flex flex-col justify-center">
@@ -278,12 +278,7 @@ export default async function ProductDetailPage({ params }: Props) {
             <span className="text-xl font-semibold text-[#2D2A2B]">
               PKR {Number(product.price).toLocaleString()}
             </span>
-            {product.compareAtPrice &&
-              Number(product.compareAtPrice) > Number(product.price) && (
-                <span className="text-lg text-[#6B5E62] line-through">
-                  PKR {Number(product.compareAtPrice).toLocaleString()}
-                </span>
-              )}
+            
           </div>
 
           {lowStock && (
@@ -308,7 +303,7 @@ export default async function ProductDetailPage({ params }: Props) {
             </div>
           )}
 
-          <div className="mt-8 hidden md:block">
+          <div className="mt-6">
             <AddToCartButton product={product} />
           </div>
 
@@ -324,7 +319,7 @@ export default async function ProductDetailPage({ params }: Props) {
         </div>
       </div>
 
-      <AddToCartButton product={product} sticky />
+
 
       <article className="prose-sm mt-16 max-w-3xl">
         {renderMarkdownish(longCopy)}
@@ -349,6 +344,7 @@ export default async function ProductDetailPage({ params }: Props) {
         </div>
       </section>
 
+      <section className="mt-10 rounded-2xl border border-[#EAD2DA] bg-white p-5"><h2 className="text-lg font-semibold">A little reading before you choose</h2><div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-[#792845]"><Link href="/guides">Beauty guides →</Link><Link href="/shipping">Delivery details →</Link><Link href="/returns">Returns →</Link><Link href="/contact">Ask us a question →</Link></div></section>
       <ReviewsSection productId={product.id} />
 
       {related.length > 0 && (
@@ -368,13 +364,13 @@ export default async function ProductDetailPage({ params }: Props) {
               </Link>
             )}
           </p>
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {related.map((p) => (
               <ProductCard
                 key={p.id}
                 name={p.name}
                 price={p.price}
-                compareAtPrice={p.compareAtPrice}
+                compareAtPrice={null}
                 imageUrl={p.images[0]}
                 href={`/products/${p.slug}`}
                 inventory={p.inventory}

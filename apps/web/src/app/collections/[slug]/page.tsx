@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {BeautyArt} from "@/components/BeautyArt";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@eclat/ui";
 import { siteConfig } from "@eclat/config";
@@ -91,7 +92,7 @@ export default async function CollectionPage({ params }: Props) {
         <span className="text-[#2D2A2B]">{cat.name}</span>
       </nav>
 
-      <h1 className="text-3xl font-semibold text-[#2D2A2B] md:text-4xl">
+      <div className="flex items-center justify-between gap-4 rounded-[24px] border border-[#EAD2DA] bg-[#FFF8F3] p-5"><div><h1 className="text-3xl font-semibold text-[#2D2A2B] md:text-4xl">
         {cat.name} in Pakistan
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#6B5E62]">
@@ -104,16 +105,18 @@ export default async function CollectionPage({ params }: Props) {
         COD · Shipping Rs 250 · All Pakistan
       </p>
 
+      </div><BeautyArt kind={cat.slug} className="h-24 w-24 shrink-0 sm:h-40 sm:w-40"/></div>
+      <Link href="/collections" className="mt-4 inline-block text-sm font-semibold text-[#792845] underline">Explore all collections</Link>
       {products.length === 0 ? (
         <p className="mt-16 text-center text-[#6B5E62]">No products in this collection yet.</p>
       ) : (
-        <div className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {products.map((product) => (
             <ProductCard
               key={product.id}
               name={product.name}
               price={product.price}
-              compareAtPrice={product.compareAtPrice}
+              compareAtPrice={null}
               imageUrl={product.images[0]}
               href={`/products/${product.slug}`}
               inventory={product.inventory}

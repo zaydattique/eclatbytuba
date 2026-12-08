@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bow } from "./BeautyArt";
 import { siteConfig } from "@eclat/config";
 
 export function Footer() {
@@ -10,10 +11,9 @@ export function Footer() {
       <div className="mx-auto max-w-6xl px-6 py-12">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4">
           <div>
-            <h3 className="text-lg font-semibold text-[#2D2A2B]">{siteConfig.name}</h3>
+            <Bow className="mb-2 w-14"/><h3 className="text-lg font-semibold text-[#792845]">{siteConfig.name}</h3>
             <p className="mt-2 text-sm text-[#6B5E62]">
-              Soft gloss beauty for Pakistan — treat yourself. Nationwide cash on
-              delivery.
+              Little beauty finds, clear prices and Pakistan-wide delivery.
             </p>
           </div>
           <div>
@@ -25,6 +25,7 @@ export function Footer() {
                 <Link href="/products" className="hover:text-[#C45C7A]">
                   All products
                 </Link>
+              </li><li><Link href="/collections">All collections</Link>
               </li>
               <li>
                 <Link href="/collections/lip-gloss" className="hover:text-[#C45C7A]">
@@ -127,7 +128,7 @@ export function Footer() {
                   Sitemap
                 </Link>
               </li>
-              <li>hello@eclatbytuba.com</li>
+              <li>{siteConfig.email||"Contact us via the support page"}</li>
             </ul>
           </div>
         </div>

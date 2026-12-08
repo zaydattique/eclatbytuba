@@ -12,17 +12,18 @@ export const metadata: Metadata = {
 };
 
 interface Props {
-  searchParams: { category?: string };
+  searchParams: { category?: string; q?: string; sort?: string };
 }
 
 export default async function ProductsPage({ searchParams }: Props) {
   const category = searchParams.category;
   // Prefer collections URLs — redirect-style hint via links below
-  const [products, categories] = await Promise.all([
+  const [all, categories] = await Promise.all([
     getAllProducts(category),
     getCategories(),
   ]);
 
+  const q=(typeof searchParams.q==="string"?searchParams.q:"").trim().slice(0,100); const products=all.filter(p=>!q||[p.name,p.slug,p.category?.name,...p.tags].join(" ").toLowerCase().includes(q.toLowerCase())); if(searchParams.sort==="price-low")products.sort((a,b)=>Number(a.price)-Number(b.price));if(searchParams.sort==="price-high")products.sort((a,b)=>Number(b.price)-Number(a.price));
   return (
     <main className="mx-auto max-w-6xl px-6 py-12">
       <div className="mb-10">
@@ -35,6 +36,7 @@ export default async function ProductsPage({ searchParams }: Props) {
         </p>
       </div>
 
+      <form action="/products" className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-[#EAD2DA] bg-white p-3"><input name="q" defaultValue={q} aria-label="Search products" placeholder="Search makeup, shades, brands..." className="min-w-0 flex-1 rounded-full border border-[#EAD2DA] px-4 py-3 text-sm"/><select name="sort" aria-label="Sort products" defaultValue={searchParams.sort||""} className="rounded-xl border border-[#EAD2DA] p-3 text-sm"><option value="">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select>{category&&<input type="hidden" name="category" value={category}/>}<button className="rounded-full bg-[#792845] px-5 py-3 text-sm font-semibold text-white">Search</button></form>
       <div className="mb-10 flex flex-wrap gap-3">
         <Link
           href="/products"
@@ -64,13 +66,13 @@ export default async function ProductsPage({ searchParams }: Props) {
       {products.length === 0 ? (
         <p className="py-20 text-center text-[#6B5E62]">No products found.</p>
       ) : (
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {products.map((product) => (
             <ProductCard
               key={product.id}
               name={product.name}
               price={product.price}
-              compareAtPrice={product.compareAtPrice}
+              compareAtPrice={null}
               imageUrl={product.images[0]}
               href={`/products/${product.slug}`}
               inventory={product.inventory}

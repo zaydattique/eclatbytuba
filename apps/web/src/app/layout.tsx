@@ -8,7 +8,6 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AnalyticsBeacon } from "@/components/AnalyticsBeacon";
 import { PixelScripts } from "@/components/PixelScripts";
-import { PlayElement } from "@/components/PlayElement";
 
 const plusJakarta = localFont({src:"./fonts/PlusJakartaSans.ttf",weight:"200 800",variable:"--font-sans",display:"swap"});
 
@@ -22,7 +21,7 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   manifest: "/manifest.webmanifest",
-  icons: {icon:[{url:"/media/brand/favicon.ico"},{url:"/media/brand/icon-32.png",sizes:"32x32",type:"image/png"}],apple:"/media/brand/icon-180.png"},
+  icons: {icon:"/brand-mark.svg"},
   openGraph: {
     type: "website",
     locale: "en_PK",
@@ -30,11 +29,11 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     title: siteConfig.name,
     description: siteConfig.description,
-    images: [{ url: "/media/brand/og.jpg", width: 1200, height: 630, alt: siteConfig.name }],
+    
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/media/brand/og.jpg"],
+    
     title: siteConfig.name,
     description: siteConfig.description,
   },
@@ -58,7 +57,7 @@ const orgJsonLd = {
   "@type": "Organization",
   name: siteConfig.name,
   url: siteConfig.url,
-  logo: `${siteConfig.url}/media/brand/logo.webp`,
+  logo: `${siteConfig.url}/brand-logo.svg`,
   description: siteConfig.description,
   email: siteConfig.email,
   areaServed: {
@@ -79,18 +78,17 @@ export default function RootLayout({
     <html lang="en-PK">
       <body
         className={`${plusJakarta.variable} font-sans antialiased`}
-        style={{ background: "#FFF0F5", color: "#2D2A2B" }}
+        style={{ background: "#FFF6F6", color: "#2D2A2B" }}
       >
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g,"\\u003c") }}
         />
         <PixelScripts />
         <CartProvider>
           <Header />
-          {children}
+          <div id="main-content">{children}</div>
           <Footer />
-          <PlayElement />
           <Suspense fallback={null}>
             <AnalyticsBeacon />
           </Suspense>

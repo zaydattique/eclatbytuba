@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {BeautyArt,Bow} from "@/components/BeautyArt";
 import { Button } from "@eclat/ui";
 import { useCart } from "@/context/CartContext";
 
@@ -10,10 +11,10 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <main className="mx-auto max-w-3xl px-6 py-20 text-center">
-        <h1 className="text-3xl font-semibold text-[#2D2A2B]">Your Cart</h1>
-        <p className="mt-4 text-[#6B5E62]">Your cart is empty.</p>
+        <Bow className="mx-auto mb-2 w-16"/><BeautyArt className="mx-auto mb-3 w-32"/><h1 className="text-3xl font-semibold text-[#792845]">Your little beauty bag</h1>
+        <p className="mt-4 text-[#6B5E62]">A little room for your next favourite.</p>
         <Link href="/products" className="mt-8 inline-block">
-          <Button>Continue Shopping</Button>
+          <Button>Find something lovely</Button>
         </Link>
       </main>
     );
@@ -26,11 +27,11 @@ export default function CartPage() {
         {totalItems} item{totalItems !== 1 ? "s" : ""}
       </p>
 
-      <div className="mt-10 space-y-6">
+      <div className="mt-8 space-y-4 rounded-[24px] border border-[#EAD2DA] bg-white p-4 sm:p-6">
         {items.map((item) => (
           <div
             key={item.id}
-            className="flex gap-6 border-b border-[#F0D6E0] pb-6"
+            className="flex flex-wrap gap-3 sm:gap-6 border-b border-[#F0D6E0] pb-6"
           >
             <div className="h-28 w-24 flex-shrink-0 overflow-hidden rounded-[12px] bg-[#FFE8F0]">
               {item.imageUrl ? (
@@ -50,7 +51,7 @@ export default function CartPage() {
                   PKR {item.price.toLocaleString()}
                 </p>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center overflow-hidden rounded-[12px] border border-[#F0D6E0]">
                   <button
                     type="button"
@@ -84,16 +85,16 @@ export default function CartPage() {
         ))}
       </div>
 
-      <div className="mt-10 flex flex-col items-end gap-4">
+      <div className="mt-6 flex flex-col items-end gap-4 rounded-[24px] border border-[#EAD2DA] bg-[#FFF8F3] p-5">
         <div className="text-right">
           <p className="text-sm text-[#6B5E62]">Subtotal</p>
           <p className="text-2xl font-semibold text-[#2D2A2B]">
             PKR {subtotal.toLocaleString()}
           </p>
-          <p className="mt-1 text-xs text-[#6B5E62]">Shipping calculated at checkout</p>
+          <p className="mt-1 text-xs text-[#6B5E62]">Standard delivery: Rs 250 · pay on delivery when checkout is available</p>
         </div>
         <Link href="/checkout">
-          <Button size="lg">Proceed to Checkout</Button>
+          <Button size="lg">Continue to delivery →</Button>
         </Link>
       </div>
     </main>

@@ -16,7 +16,7 @@ export function ProductGallery({
   return (
     <div className="space-y-3">
       <div
-        className="relative aspect-[3/4] overflow-hidden rounded-[24px] bg-[#FFE8F0]"
+        className="relative aspect-square overflow-hidden rounded-[24px] bg-[#FFE8F0]"
         style={{
           boxShadow:
             "0 4px 20px rgba(196, 92, 122, 0.08), 0 1px 3px rgba(196, 92, 122, 0.04)",
@@ -28,13 +28,13 @@ export function ProductGallery({
             src={src}
             alt={`${name} Pakistan — product photo ${active + 1}`}
             width={900}
-            height={1200}
+            height={900}
             fetchPriority={active === 0 ? "high" : "auto"}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-[#6B5E62]">
-            Image coming soon
+            Product photography pending
           </div>
         )}
         {list.length > 1 && (
