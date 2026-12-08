@@ -16,8 +16,8 @@ export function PixelScripts() {
 
   return (
     <>
-      {loaded && choice===null && <aside aria-label="Optional marketing cookies" className="fixed bottom-4 left-4 right-4 z-[100] mx-auto max-w-lg rounded-2xl border border-[#F0D6E0] bg-white p-4 shadow-lg"><p className="text-sm font-semibold">Your privacy choices</p><p className="mt-1 text-sm">Allow optional analytics and advertising cookies? Shopping works either way.</p><div className="mt-3 flex flex-wrap gap-2"><button className="rounded-full border px-4 py-2 text-sm" onClick={()=>choose("no")}>Decline</button><button className="rounded-full bg-[#A23C61] px-4 py-2 text-sm text-white" onClick={()=>choose("yes")}>Allow optional cookies</button></div></aside>}
-      {loaded&&choice!==null&&<button type="button" onClick={()=>{if(choice==="yes")choose("no");else setChoice(null)}} className="fixed bottom-2 left-2 z-40 rounded-md bg-white px-2 py-1 text-xs shadow-sm">{choice==="yes"?"Disable marketing cookies":"Cookie choices"}</button>}
+      {loaded && choice===null && <aside aria-label="Optional marketing cookies" className="fixed bottom-3 left-3 right-3 z-[100] mx-auto max-w-sm sm:left-auto rounded-2xl border border-[#F0D6E0] bg-white p-3 shadow-md"><p className="text-sm font-semibold">Your privacy choices</p><p className="mt-1 text-sm">Allow optional analytics and advertising cookies? Shopping works either way.</p><div className="mt-3 flex flex-wrap gap-2"><button className="rounded-full border px-4 py-2 text-sm" onClick={()=>choose("no")}>Decline</button><button className="rounded-full bg-[#A23C61] px-4 py-2 text-sm text-white" onClick={()=>choose("yes")}>Allow optional cookies</button></div></aside>}
+      {loaded&&choice!==null&&<button type="button" onClick={()=>{if(choice==="yes")choose("no");else setChoice(null)}} className="mx-auto block min-h-11 rounded-md px-3 py-2 text-xs underline underline-offset-2">{choice==="yes"?"Disable marketing cookies":"Cookie choices"}</button>}
       {gaId ? (
         <>
           <Script

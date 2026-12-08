@@ -12,6 +12,8 @@ done
 curl -fsS http://127.0.0.1:3300/api/health >/dev/null
 curl -fsS http://127.0.0.1:3300/ >/dev/null
 python3 scripts/seo-smoke.py http://127.0.0.1:3300
+if [[ -n "${ECLAT_BROWSER_MODULE:-}" ]]; then node scripts/mobile-smoke.cjs; fi
+test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"orderNumber":"bad"}' http://127.0.0.1:3300/api/track)" = 400
 test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3301/api/settings)" = 401
 login=http://127.0.0.1:3301/api/auth/login
 payload='{"email":"owner@example.test","password":"isolated-ci-password-long"}'
@@ -25,6 +27,8 @@ cookie=$(grep -i '^set-cookie: eclat_session=' "$headers" | cut -d' ' -f2 | cut 
 test -n "$cookie"
 curl -fsS -H "Cookie: $cookie" http://127.0.0.1:3301/api/settings >/dev/null
 curl -fsS -H "Cookie: $cookie" http://127.0.0.1:3301/orders >/dev/null
+curl -fsS -H "Cookie: $cookie" http://127.0.0.1:3301/customers >/dev/null
+test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3301/api/orders/not-real)" = 401
 test "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookie" -H 'Origin: https://wrong.example' -X POST http://127.0.0.1:3301/api/auth/logout)" = 403
 curl -fsS -H "Cookie: $cookie" -H 'Origin: https://admin.example.test' -X POST http://127.0.0.1:3301/api/auth/logout >/dev/null
 "${d[@]}" stop admin

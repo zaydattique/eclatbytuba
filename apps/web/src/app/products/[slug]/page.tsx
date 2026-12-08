@@ -171,7 +171,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
+    <main className="mx-auto max-w-6xl px-3 py-6 pb-24 sm:px-6 sm:py-10 lg:pb-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g,"\\u003c") }}

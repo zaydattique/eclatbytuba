@@ -86,11 +86,11 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g,"\\u003c") }}
         />
-        <PixelScripts />
         <CartProvider><WishlistProvider>
           <Header />
           <div id="main-content">{children}</div>
           <Footer />
+          <PixelScripts />
           <Suspense fallback={null}>
             <AnalyticsBeacon />
           </Suspense>

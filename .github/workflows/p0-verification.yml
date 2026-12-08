@@ -109,8 +109,19 @@ jobs:
           PY
       - name: Build and start dedicated containers
         run: bash deploy/eclatctl stage
+      - name: Install pinned browser test tools (CI only)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/eclat-browser" --no-audit --no-fund --no-package-lock playwright@1.56.1
+          "$RUNNER_TEMP/eclat-browser/node_modules/.bin/playwright" install --with-deps chromium
+          echo "ECLAT_BROWSER_MODULE=$RUNNER_TEMP/eclat-browser/node_modules/playwright" >> "$GITHUB_ENV"
       - name: Test storefront and protected admin endpoints
         run: bash scripts/vps-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-layout-evidence
+          path: mobile-evidence/
+          if-no-files-found: ignore
       - name: Stop isolated CI containers
         if: always()
         run: docker compose --project-name eclatbytuba --env-file .env.vps.local -f compose.vps.yml down --remove-orphans
