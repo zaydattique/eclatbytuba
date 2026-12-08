@@ -50,3 +50,6 @@ COD/bank/JazzCash/EasyPaisa + customGateway; Stripe placeholder.
 ## Prior
 
 Phases 0–8 + catalog 68.
+
+## 2026-12-08 — P0 follow-up (source only)
+Added leased Resend email worker, separate customer/merchant templates and retry limits, helper tests, zero-stock shade import and product selection/Buy Now controls. Public review API excludes order IDs and email; inactive product slug endpoint blocked. Added dynamic rendering for live stock/admin, workspace transpilation and provisional .store domain default. No actual delivery, build or browser validation yet.

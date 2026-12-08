@@ -10,15 +10,18 @@
     "db:studio": "prisma studio",
     "db:seed": "tsx src/seed.ts",
     "test:checkout": "tsx src/checkout.security.test.ts",
-    "lint": "echo 'lint db'"
+    "lint": "echo 'lint db'",
+    "email:work": "tsx src/email-worker.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.20.0",
-    "@eclat/config": "workspace:*"
+    "@eclat/config": "workspace:*",
+    "@eclat/emails": "workspace:*"
   },
   "devDependencies": {
     "prisma": "^5.20.0",
     "tsx": "^4.19.1",
-    "typescript": "^5.6.2"
+    "typescript": "^5.6.2",
+    "@types/node": "^20.16.5"
   }
 }

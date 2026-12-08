@@ -59,7 +59,7 @@ async function main() {
 
   console.log(`Seeding ${seed.products.length} products...`);
   for (const p of seed.products) {
-    await prisma.product.upsert({
+    const product = await prisma.product.upsert({
       where: { slug: p.slug },
       create: {
         id: p.id,
@@ -81,6 +81,12 @@ async function main() {
       },
       update: {},
     });
+    const variants=(p.metadata as {variants?:{code:string;name:string}[]}|undefined)?.variants ?? [];
+    for(const v of variants){
+      if(typeof v.code!=="string"||typeof v.name!=="string")continue;
+      const id=product.id+"-"+v.code;
+      await prisma.productVariant.upsert({where:{id},create:{id,productId:product.id,name:v.code+" "+v.name,options:{shade:v.name,code:v.code},inventory:0,isActive:true},update:{}});
+    }
   }
 
   console.log("Seed complete.");

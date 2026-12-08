@@ -17,6 +17,8 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
@@ -61,7 +63,7 @@ const orgJsonLd = {
   url: siteConfig.url,
   logo: `${siteConfig.url}/og.png`,
   description: siteConfig.description,
-  email: siteConfig.email || "hello@eclatbytuba.com",
+  email: siteConfig.email,
   areaServed: {
     "@type": "Country",
     name: "Pakistan",

@@ -7,11 +7,11 @@ export async function GET(
 ) {
   try {
     const product = await getProductBySlug(params.slug);
-    if (!product) {
+    if (!product || !product.isActive) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
     return NextResponse.json({ product });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return NextResponse.json({ error: "Unable to load product" }, { status: 500 });
   }
 }

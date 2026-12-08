@@ -3,7 +3,7 @@ export const siteConfig = {
   name: "Éclat by Tuba",
   description:
     "Soft gloss beauty for Pakistan — lip sets, Kiko, Rhode peptide & kits. Nationwide COD, shipping Rs 250. Verified reviews only.",
-  url: process.env.NEXT_PUBLIC_APP_URL || "https://eclatbytuba.com",
+  url: process.env.NEXT_PUBLIC_APP_URL || "https://eclatbytuba.store",
   ogImage: "/og.png",
   shipping: {
     cod: true,
@@ -12,5 +12,5 @@ export const siteConfig = {
     label: "All Pakistan · COD · Shipping Rs 250",
   },
   currency: "PKR",
-  email: "hello@eclatbytuba.com",
+  email: process.env.STORE_SUPPORT_EMAIL || undefined,
 };

@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
       getProductReviews(productId),
       getReviewStats(productId),
     ]);
-    return NextResponse.json({ reviews, stats });
+    return NextResponse.json({ reviews: reviews.map(({id,authorName,rating,title,body,imageUrl,createdAt})=>({id,authorName,rating,title,body,imageUrl,createdAt})), stats });
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : "Failed to load reviews";
     return NextResponse.json({ error: message }, { status: 500 });

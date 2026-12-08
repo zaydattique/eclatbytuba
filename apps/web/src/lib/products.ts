@@ -20,6 +20,7 @@ export interface Product {
   isFeatured: boolean;
   isActive?: boolean;
   metadata?: any;
+  variants?: {id:string;name:string;inventory:number;price:number|null;imageUrl:string|null;isActive:boolean}[];
 }
 
 export async function getAllProducts(categorySlug?: string): Promise<Product[]> {
@@ -34,7 +35,7 @@ export async function getFeaturedProducts(): Promise<Product[]> {
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   const product = await dbGetProductBySlug(slug);
-  return product ? normalize(product) : null;
+  return product?.isActive ? normalize(product) : null;
 }
 
 export async function getCategories() {
@@ -60,5 +61,6 @@ function normalize(p: any): Product {
     isFeatured: p.isFeatured ?? false,
     isActive: p.isActive ?? true,
     metadata: p.metadata || null,
+    variants: (p.variants||[]).map((v:any)=>({id:v.id,name:v.name,inventory:v.inventory,price:v.price==null?null:Number(v.price),imageUrl:v.imageUrl,isActive:v.isActive})),
   };
 }

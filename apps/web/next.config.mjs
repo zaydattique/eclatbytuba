@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  transpilePackages: ["@eclat/ui","@eclat/config","@eclat/db","@eclat/auth","@eclat/emails"],
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "cdn.shopify.com" },
