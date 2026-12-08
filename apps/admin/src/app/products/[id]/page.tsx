@@ -18,6 +18,7 @@ export default function EditProductPage() {
   const [version,setVersion]=useState("");
   const [variants,setVariants]=useState<{id:string;name:string;inventory:string;price:string;updatedAt:string;imageUrl:string}[]>([]);
   const [categories,setCategories]=useState<{id:string;name:string}[]>([]);const [categoryId,setCategoryId]=useState("");
+  const [seoTitle,setSeoTitle]=useState(""),[seoDescription,setSeoDescription]=useState("");
   const [form, setForm] = useState({
     name: "",
     slug: "",
@@ -54,7 +55,7 @@ export default function EditProductPage() {
           isActive: product.isActive ?? true,
           isFeatured: product.isFeatured ?? false,
         });
-        setImages(product.images || []);setCategoryId(product.categoryId||"");const cats=await fetch("/api/categories");if(cats.ok&&!cancelled)setCategories(await cats.json());
+        setImages(product.images || []);setCategoryId(product.categoryId||"");setSeoTitle(product.metadata?.customSeoTitle||"");setSeoDescription(product.metadata?.customSeoDescription||"");const cats=await fetch("/api/categories");if(cats.ok&&!cancelled)setCategories(await cats.json());
         setVersion(product.updatedAt);
         setVariants((product.variants||[]).map((v:any)=>({id:v.id,name:v.name,inventory:String(v.inventory),price:v.price==null?"":String(v.price),updatedAt:v.updatedAt,imageUrl:v.imageUrl||""})));
       } catch (e: any) {
@@ -81,7 +82,7 @@ export default function EditProductPage() {
           id,
           expectedUpdatedAt:version,
           variants:variants.map(v=>({id:v.id,inventory:v.inventory,price:v.price,imageUrl:v.imageUrl,expectedUpdatedAt:v.updatedAt})),
-          categoryId:categoryId||null,
+          categoryId:categoryId||null,seoTitle,seoDescription,
           name: form.name,
           slug: form.slug,
           price: form.price,
@@ -186,7 +187,7 @@ export default function EditProductPage() {
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
           </div>
-          <div>
+          <fieldset className="space-y-3 rounded-xl border p-3"><legend className="px-1 font-semibold">Search appearance</legend><label className="block text-sm">SEO title (optional)<Input maxLength={85} value={seoTitle} onChange={e=>setSeoTitle(e.target.value)}/></label><label className="block text-sm">Meta description (optional)<textarea maxLength={160} value={seoDescription} onChange={e=>setSeoDescription(e.target.value)} className="mt-1 w-full rounded-xl border p-3"/></label><p className="text-xs">Leave empty for automatic product title and price-based description. Product URLs stay unchanged.</p></fieldset><div>
             <label className="mb-2 block text-sm font-medium text-[#2D2A2B]">Images</label>
             <ImageUpload value={images} onChange={setImages} />
           </div>

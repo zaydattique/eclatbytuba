@@ -59,6 +59,7 @@ jobs:
         run: python3 -m unittest discover -s packages/emails/src -p "test_smtp.py"
       - name: Checkout unit and database tests
         run: |
+          pnpm --filter @eclat/db exec tsx src/marketing.test.ts
           pnpm --filter @eclat/db test:checkout
           pnpm --filter @eclat/db exec tsx src/checkout.integration.test.ts
       - name: Type checks

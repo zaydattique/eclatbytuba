@@ -28,6 +28,12 @@ test -n "$cookie"
 curl -fsS -H "Cookie: $cookie" http://127.0.0.1:3301/api/settings >/dev/null
 curl -fsS -H "Cookie: $cookie" http://127.0.0.1:3301/orders >/dev/null
 curl -fsS -H "Cookie: $cookie" http://127.0.0.1:3301/customers >/dev/null
+curl -fsS -H "Cookie: $cookie" http://127.0.0.1:3301/api/content >/dev/null
+curl -fsS -H "Cookie: $cookie" http://127.0.0.1:3301/api/categories >/dev/null
+curl -fsS -H "Cookie: $cookie" http://127.0.0.1:3301/api/analytics >/dev/null
+curl -fsS -H "Cookie: $cookie" "http://127.0.0.1:3301/api/export?kind=products" | grep -q '"slug","name"'
+test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3301/api/content)" = 401
+test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3301/api/export?kind=orders)" = 401
 test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3301/api/orders/not-real)" = 401
 test "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookie" -H 'Origin: https://wrong.example' -X POST http://127.0.0.1:3301/api/auth/logout)" = 403
 curl -fsS -H "Cookie: $cookie" -H 'Origin: https://admin.example.test' -X POST http://127.0.0.1:3301/api/auth/logout >/dev/null

@@ -7,6 +7,7 @@ function stock(v:unknown){if((typeof v!=="string"&&typeof v!=="number")||!/^\d{1
 function version(v:unknown){if(typeof v!=="string"||!Number.isFinite(Date.parse(v)))throw new CheckoutError("Reload the product before editing.",409);return new Date(v);}
 function name(v:unknown){if(typeof v!=="string"||!v.trim()||v.length>200)throw new CheckoutError("Invalid product name.");return v.trim();}
 function images(v:unknown):string[]{if(!Array.isArray(v)||v.length>30||v.some(x=>typeof x!=="string"||x.length>1000||(!x.startsWith("https://")&&!x.startsWith("/media/"))))throw new CheckoutError("Invalid image URLs.");return v;}
+function seoText(v:unknown,max:number){if(typeof v!=="string"||v.length>max||/[<>]/.test(v)||/100\s*%\s*original/i.test(v))throw new CheckoutError("Check SEO text length and wording.");return v.trim();}
 function description(v:unknown){if(typeof v!=="string"||v.length>10000)throw new CheckoutError("Invalid description.");return v;}
 function fail(e:unknown){return e instanceof CheckoutError?NextResponse.json({error:e.message},{status:e.status}):e instanceof Prisma.PrismaClientKnownRequestError&&e.code==="P2034"?NextResponse.json({error:"Stock or product changed. Reload before saving."},{status:409}):NextResponse.json({error:"Unable to save product."},{status:500});}
 export async function GET(req:NextRequest){
@@ -38,7 +39,8 @@ export async function PUT(req:NextRequest){
      if(result.count!==1)throw new CheckoutError("Shade stock changed. Reload before saving.",409);
    }
    if(b.categoryId!==undefined&&b.categoryId!==null&&(typeof b.categoryId!=="string"||!await tx.category.findUnique({where:{id:b.categoryId}})))bad("Unknown collection.");
-   const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{name:name(b.name),price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,description:description(b.description),...(b.categoryId!==undefined?{categoryId:b.categoryId}:{}),isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:images(b.images),...(p.variants.length?{}:{inventory:stock(b.inventory)})}});
+   const metadata=p.metadata&&typeof p.metadata==="object"&&!Array.isArray(p.metadata)?{...p.metadata}:{};if(b.seoTitle!==undefined)metadata.customSeoTitle=seoText(b.seoTitle,85);if(b.seoDescription!==undefined)metadata.customSeoDescription=seoText(b.seoDescription,160);
+   const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{name:name(b.name),price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,description:description(b.description),metadata:metadata as Prisma.InputJsonValue,...(b.categoryId!==undefined?{categoryId:b.categoryId}:{}),isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:images(b.images),...(p.variants.length?{}:{inventory:stock(b.inventory)})}});
    if(result.count!==1)throw new CheckoutError("Product or stock changed. Reload before saving.",409);
    await tx.adminAudit.create({data:{actor:actor.id,action:"PRODUCT_UPDATE",target:p.id,detail:{oldStock:p.inventory,newStock:p.variants.length?p.inventory:stock(b.inventory),shades:p.variants.map(v=>({id:v.id,before:v.inventory,after:stock(b.variants.find((x:{id:string})=>x.id===v.id).inventory)}))}}});
    return tx.product.findUniqueOrThrow({where:{id:p.id},include:{variants:true,category:true}});

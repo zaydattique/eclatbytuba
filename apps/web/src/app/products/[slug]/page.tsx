@@ -102,6 +102,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
       product.compareAtPrice != null ? Number(product.compareAtPrice) : null,
   };
 
+  const selectedShade=product.variants?.find(v=>v.isActive&&v.id===searchParams?.shade);
   const all = await getAllProducts(product.category?.slug);
   const related = all.filter((p) => p.id !== product.id).slice(0, 4);
   const stats = await getReviewStats(product.id);
@@ -201,7 +202,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
       </nav>
 
       <div className="grid grid-cols-1 gap-6 rounded-[28px] border border-[#EAD2DA] bg-[#FFFDF9] p-4 sm:p-7 lg:grid-cols-2 lg:gap-10">
-        <ProductGallery images={product.images || []} name={product.name} />
+        <ProductGallery images={[...new Set([...(selectedShade?.imageUrl?[selectedShade.imageUrl]:[]),...product.images])]} name={product.name} />
 
         <div className="flex flex-col justify-center">
           <p className="text-sm uppercase tracking-wider text-[#C45C7A]">
@@ -238,7 +239,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
           <div className="mt-5 rounded-[16px] border border-[#F0D6E0] bg-[#FFF0F5] p-4 text-sm text-[#2D2A2B]">
             <p className="font-medium">COD · Shipping Rs 250 · All Pakistan</p>
             <p className="mt-1 text-[#6B5E62]">Returns subject to our policy</p>
-            <p className="mt-1 text-[#6B5E62]">Verified buyer reviews only</p>
+            <Link href="/returns" className="mt-1 inline-block text-[#792845] underline">Returns information</Link>
           </div>
 
           <ProductAccordions

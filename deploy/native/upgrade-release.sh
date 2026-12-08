@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Switch ONLY Eclat services to an already verified CI artifact; no DB writes.
+# Switch ONLY Eclat services to a verified artifact. Additive migrations require explicit approval.
 set -Eeuo pipefail
-[[ $EUID == 0 && $# == 1 && $1 =~ ^[a-f0-9]{40}$ ]] || { echo 'Usage: root bash upgrade-release.sh FULL_SHA (from artifact directory)'; exit 1; }
+[[ $EUID == 0 && ( $# == 1 || ( $# == 2 && $2 == --apply-additive ) ) && $1 =~ ^[a-f0-9]{40}$ ]] || { echo 'Usage: root bash upgrade-release.sh FULL_SHA (from artifact directory)'; exit 1; }
 sha=$1
 base=/opt/eclatbytuba
 old=$(readlink -f "$base/current")
@@ -11,8 +11,25 @@ sha256sum -c SHA256SUMS
 [[ $(cat COMMIT) == "$sha" ]] || { echo 'Artifact mismatch'; exit 1; }
 if [[ ! -e "$new" ]]; then bash install-release.sh "$sha"; fi
 [[ -d "$new" && ! -L "$new" && -f "$new/apps/web/.next/BUILD_ID" && -f "$new/apps/admin/.next/BUILD_ID" ]] || { echo 'Invalid unpacked release'; exit 1; }
-# This upgrade does not permit schema changes. A separate reviewed migration run is required.
-diff -qr "$old/packages/db/prisma" "$new/packages/db/prisma" >/dev/null || { echo 'Database schema differs; upgrade aborted before changes'; exit 1; }
+# Only known additive migrations can be enabled, never modify an already shipped migration.
+migrate=0
+if ! diff -qr "$old/packages/db/prisma" "$new/packages/db/prisma" >/dev/null; then
+  [[ "${2:-}" == --apply-additive ]] || { echo 'Schema differs; explicit --apply-additive required'; exit 1; }
+  for m in "$old/packages/db/prisma/migrations"/*; do
+    [[ -d "$m" ]] || continue
+    diff -qr "$m" "$new/packages/db/prisma/migrations/$(basename "$m")" >/dev/null || { echo 'Existing migration changed'; exit 1; }
+  done
+  for m in "$new/packages/db/prisma/migrations"/*; do
+    [[ -d "$m" ]] || continue
+    [[ -d "$old/packages/db/prisma/migrations/$(basename "$m")" ]] && continue
+    case "$(basename "$m")" in
+      20261209000000_durable_analytics|20261209010000_admin_audit|20261209020000_marketing_outbox) ;;
+      *) echo 'Unknown migration; abort'; exit 1;;
+    esac
+    if grep -Eiq '\b(DROP|TRUNCATE|DELETE|UPDATE|RENAME)\b' "$m/migration.sql" && ! [[ "$(basename "$m")" == 20261209020000_marketing_outbox ]]; then echo 'Non-additive SQL; abort'; exit 1; fi
+  done
+  migrate=1
+fi
 exec 9>/run/lock/eclat-native-upgrade.lock
 flock -n 9 || { echo 'Another Eclat upgrade is running'; exit 1; }
 units=(eclat-web.service eclat-admin.service eclat-email.service eclat-email.timer)
@@ -47,6 +64,14 @@ done
 state=$(systemctl show -p ActiveState --value eclat-email.service)
 [[ "$state" != active && "$state" != activating && "$state" != deactivating ]]
 systemctl stop eclat-web.service eclat-admin.service
+if ((migrate)); then
+  umask 077
+  runuser -u postgres -- pg_dump -Fc eclatbytuba > "$backup/eclat-before-migration.dump"
+  test -s "$backup/eclat-before-migration.dump"
+  pg_restore --list "$backup/eclat-before-migration.dump" >/dev/null
+  systemd-run --wait --collect --pipe --property=User=eclat --property=EnvironmentFile=/etc/eclatbytuba/web.env --property=WorkingDirectory="$new/packages/db" "$(command -v node)" node_modules/prisma/build/index.js migrate deploy
+  echo "Additive migrations applied; database backup: $backup/eclat-before-migration.dump"
+fi
 switch "$new"
 nodebin=$(command -v node)
 for unit in "${units[@]}"; do sed "s|@NODE@|$nodebin|g" "$new/deploy/native/$unit" > "/etc/systemd/system/$unit"; done
@@ -61,4 +86,4 @@ done
 if ((timer)); then systemctl start eclat-email.timer; fi
 trap - ERR
 echo "Eclat release $sha active; previous release retained at $old"
-echo "Database, secrets, Nginx and other projects unchanged."
+echo "Secrets, Nginx and other projects unchanged. Additive schema migration applied only when explicitly requested."
