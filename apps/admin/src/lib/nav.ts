@@ -2,6 +2,7 @@ export const ADMIN_NAV = [
   { name: "Dashboard", href: "/" },
   { name: "Analytics", href: "/analytics" },
   { name: "Products", href: "/products" },
+  { name: "Inventory", href: "/inventory" },
   { name: "Media", href: "/media" },
   { name: "Reviews", href: "/reviews" },
   { name: "Categories", href: "/categories" },
