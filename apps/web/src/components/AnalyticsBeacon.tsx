@@ -44,6 +44,7 @@ export function trackEvent(
   extra?: { durationMs?: number; engaged?: boolean }
 ) {
   if (typeof window === "undefined") return;
+  try { if(localStorage.getItem("eclat_marketing_consent")!=="yes")return; } catch { return; }
   const sessionId = getSessionId();
   const payload = {
     type,
@@ -62,7 +63,9 @@ export function trackEvent(
     }
     // Meta
     if (typeof w.fbq === "function") {
-      w.fbq("trackCustom", type, props || {});
+      const map:Record<string,string>={view_item:"ViewContent",search:"Search",add_to_cart:"AddToCart",add_to_wishlist:"AddToWishlist",begin_checkout:"InitiateCheckout",purchase:"Purchase"};
+      const event=map[type];
+      if(event){const id=props?.variantId||props?.productId;const params={...(typeof props?.value==="number"?{value:props.value,currency:"PKR"}:{}),...(id?{content_ids:[String(id)],content_type:"product"}:{}),...(typeof props?.quantity==="number"?{num_items:props.quantity}:{})};if(type==="purchase"&&props?.orderId){const key="eclat_purchase_"+String(props.orderId);if(!sessionStorage.getItem(key)){w.fbq("track",event,params,{eventID:"purchase_"+String(props.orderId)});sessionStorage.setItem(key,"1")}}else w.fbq("track",event,params); }
     }
   } catch {}
   // First-party

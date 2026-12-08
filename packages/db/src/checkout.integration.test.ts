@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {prisma,createOrder} from "./index";
+import {prisma,createOrder,updateSettings,getPublicSettings} from "./index";
 async function main(){
   // This test changes inventory and creates orders: refuse every non-isolated DB.
   if(!process.env.DATABASE_URL?.includes("/eclat_test?")||process.env.CI!=="true")throw new Error("Isolated CI database required");
+  const editable={play:{enabled:true,tipText:"CI tip"},pixels:{metaPixelId:"123456789",gaId:"G-TEST1234"}};
+  await updateSettings(editable);
+  assert.equal((await getPublicSettings()).pixels.metaPixelId,"123456789");
+  assert.equal((await prisma.setting.findUniqueOrThrow({where:{key:"storefront-v1"}})).key,"storefront-v1");
+  await assert.rejects(()=>updateSettings({...editable,pixels:{...editable.pixels,metaPixelId:"invalid"}}));
   assert.equal(await prisma.product.count(),68);
   assert.equal(await prisma.category.count(),8);
   assert.equal(await prisma.productVariant.count({where:{product:{slug:"kiko-3d-hydra-lipgloss"}}}),6);
