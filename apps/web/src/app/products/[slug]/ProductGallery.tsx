@@ -11,6 +11,7 @@ export function ProductGallery({
 }) {
   const list = images?.length ? images : [];
   const [active, setActive] = useState(0);
+  const [failed,setFailed]=useState<string[]>([]);
   const src = list[active];
 
   return (
@@ -22,10 +23,11 @@ export function ProductGallery({
             "0 4px 20px rgba(196, 92, 122, 0.08), 0 1px 3px rgba(196, 92, 122, 0.04)",
         }}
       >
-        {src ? (
+        {src && !failed.includes(src) ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={src}
+            onError={()=>setFailed(v=>[...v,src])}
             alt={`${name} Pakistan — product photo ${active + 1}`}
             width={900}
             height={900}
@@ -34,7 +36,7 @@ export function ProductGallery({
           />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-[#6B5E62]">
-            Product photography pending
+            <svg aria-hidden="true" viewBox="0 0 80 80" className="h-24 w-24" fill="none" stroke="#A23C61" strokeWidth="1.8"><path d="M16 27h48l-5 43H21Z" fill="#F8DCE4"/><path d="M29 27v-7a11 11 0 0 1 22 0v7"/><path d="M40 42c-10-9-18 3 0 15 18-12 10-24 0-15Z" fill="#C45C7A" stroke="none"/></svg>
           </div>
         )}
         {list.length > 1 && (
@@ -74,10 +76,11 @@ export function ProductGallery({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={url}
+                loading="lazy"
                 alt={`${name} thumbnail ${i + 1}`}
                 width={64}
                 height={64}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             </button>
           ))}

@@ -68,9 +68,7 @@ const orgJsonLd = {
     "@type": "Country",
     name: "Pakistan",
   },
-  sameAs: [
-    // Fill real profiles when live — empty sameAs hurts less than fake URLs
-  ],
+  contactPoint:{"@type":"ContactPoint",telephone:siteConfig.whatsappDisplay,contactType:"customer service",areaServed:"PK"},
 };
 
 export default function RootLayout({

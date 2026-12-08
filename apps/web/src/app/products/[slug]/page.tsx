@@ -110,7 +110,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const selectedVariants=(product.variants||[]).filter(v=>v.isActive);
   const images=product.images.filter(i=>!!i).map(i=>new URL(i,siteConfig.url).toString());
   const offer=(price:number,inventory:number,url:string)=>({"@type":"Offer",price,priceCurrency:"PKR",availability:"https://schema.org/"+(checkoutEnabled&&inventory>0?"InStock":"OutOfStock"),url,seller:{"@type":"Organization",name:siteConfig.name},shippingDetails:{"@type":"OfferShippingDetails",shippingRate:{"@type":"MonetaryAmount",value:250,currency:"PKR"},shippingDestination:{"@type":"DefinedRegion",addressCountry:"PK"}}});
-  const baseProduct={name:product.name,description:answerFirst,...(images.length?{image:images}:{}),category:product.category?.name};
+  const baseProduct={...(typeof product.metadata?.brand==="string"&&product.metadata?.discoveryApproved===true?{brand:{"@type":"Brand",name:product.metadata.brand}}:{}),name:product.name,description:answerFirst,...(images.length?{image:images}:{}),category:product.category?.name};
   const graph: any[] = [
     {
       "@type": "BreadcrumbList",
@@ -235,7 +235,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             <AddToCartButton product={product} initialShade={typeof searchParams?.shade==="string"?searchParams.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={siteConfig.whatsapp} />
           </div>
 
-          <div className="mt-8 rounded-[16px] border border-[#F0D6E0] bg-[#FFF0F5] p-4 text-sm text-[#2D2A2B]">
+          <div className="mt-5 rounded-[16px] border border-[#F0D6E0] bg-[#FFF0F5] p-4 text-sm text-[#2D2A2B]">
             <p className="font-medium">COD · Shipping Rs 250 · All Pakistan</p>
             <p className="mt-1 text-[#6B5E62]">Returns subject to our policy</p>
             <p className="mt-1 text-[#6B5E62]">Verified buyer reviews only</p>
@@ -253,7 +253,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         {renderMarkdownish(longCopy)}
       </article></details>
 
-      <section className="mt-8 max-w-3xl" aria-labelledby="faq-heading">
+      <section className="mt-6 max-w-3xl" aria-labelledby="faq-heading">
         <h2 id="faq-heading" className="text-2xl font-semibold text-[#2D2A2B]">
           Frequently asked questions
         </h2>
@@ -307,7 +307,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         </section>
       )}
 
-      <p className="mt-12 text-xs text-[#6B5E62]">
+      <p className="mt-6 text-xs text-[#6B5E62]">
         Shopping information:
         · {siteConfig.name} ·{" "}
         <Link href="/shipping" className="underline hover:text-[#C45C7A]">
