@@ -72,7 +72,7 @@ export function ImageUpload({ value = [], onChange }: ImageUploadProps) {
           />
         </label>
       </div>
-      <div className="mt-2 flex gap-2"><input aria-label="Existing image URL" placeholder="Paste a media library URL" value={reuse} onChange={e=>setReuse(e.target.value)} className="min-w-0 flex-1 rounded border p-2 text-xs"/><button type="button" className="rounded border p-2 text-xs" onClick={()=>{try{const u=new URL(reuse,"https://eclatbytuba.store");if(u.origin!=="https://eclatbytuba.store"||!/^\\/media\\/(uploads|catalog)\\/[a-zA-Z0-9._-]+\\.(jpg|jpeg|png|webp)$/i.test(u.pathname)||u.search||u.hash)throw Error();onChange([...new Set([...value,u.href])]);setReuse("");setError("")}catch{setError("Use a local media library image URL.")}}}>Use image</button></div>
+      <div className="mt-2 flex gap-2"><input aria-label="Existing image URL" placeholder="Paste a media library URL" value={reuse} onChange={e=>setReuse(e.target.value)} className="min-w-0 flex-1 rounded border p-2 text-xs"/><button type="button" className="rounded border p-2 text-xs" onClick={()=>{try{const u=new URL(reuse,"https://eclatbytuba.store");if(u.origin!=="https://eclatbytuba.store"||!/^\x2fmedia\x2f(?:uploads|catalog)\x2f[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)$/i.test(u.pathname)||u.search||u.hash)throw Error();onChange([...new Set([...value,u.href])]);setReuse("");setError("")}catch{setError("Use a local media library image URL.")}}}>Use image</button></div>
       {error && <p className="mt-2 text-sm text-[#C45C5C]">{error}</p>}
     </div>
   );
