@@ -101,3 +101,5 @@ Native VPS deployment replaces Docker as preferred route for current small VPS. 
 Owner directed SpaceMail SMTP rather than Resend. Code and private config migration committed, real SMTP connection/receipt and new native package pending verification.
 
 SMTP CI checkout/container tests passed; native build failed on remote font fetch. Local font preparation fix committed, deployment remains pending new native CI.
+
+New brand integration committed; external ZIP installation and native CI verification pending. Owner requested COD enablement, but verified stock and SMTP receipt remain preconditions. No fabricated inventory or orders.

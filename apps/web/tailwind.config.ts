@@ -9,17 +9,17 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          primary: "#1a1a1a",
-          secondary: "#c9a86c",
-          accent: "#8b7355",
-          background: "#faf9f7",
-          muted: "#f5f3ef",
-          border: "#e8e4dc",
+          primary: "#2D2A2B",
+          secondary: "#C45C7A",
+          accent: "#A84A66",
+          background: "#FFF0F5",
+          muted: "#FFF8F4",
+          border: "#F0D6E0",
         },
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
-        serif: ["var(--font-playfair)", "Georgia", "serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        serif: ["Georgia", "Georgia", "serif"],
       },
     },
   },

@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Éclat by Tuba | Soft Gloss Beauty Pakistan | COD | Rs 250 Shipping",
   description:
-    "Soft gloss beauty for Pakistan — lip sets, Kiko, Rhode peptide & kits. Nationwide COD, shipping Rs 250. Verified reviews only.",
+    "Shop lip gloss, lip care, makeup kits and everyday beauty favourites in Pakistan. Cash on delivery and nationwide standard delivery.",
   alternates: { canonical: process.env.NEXT_PUBLIC_APP_URL || "https://eclatbytuba.store" },
 };
 
@@ -17,18 +17,19 @@ export default async function HomePage() {
 
   return (
     <main>
-      <section className="relative overflow-hidden px-5 py-10 md:py-16">
+      <section className="relative overflow-hidden px-4 pt-5 md:px-6 md:pt-8"><div className="mx-auto max-w-6xl overflow-hidden rounded-[24px] border border-[#F0D6E0] bg-[#FFF0F5]"><picture><source media="(max-width: 640px)" srcSet="/media/brand/hero-small.webp"/><img src="/media/brand/hero-desktop.webp" width="1600" height="533" alt="" fetchPriority="high" className="aspect-[3/1] h-auto w-full object-cover"/></picture></div></section>
+      <section className="relative overflow-hidden px-5 py-8 md:py-12">
         <div className="mx-auto grid max-w-6xl items-center gap-8 rounded-[28px] border border-[#F0D6E0] bg-[#FFFDF9] p-6 md:grid-cols-2 md:p-12">
           <div className="text-center md:text-left">
             <p className="mb-4 inline-flex rounded-full border border-[#F0D6E0] bg-[#FFF0F5] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#A84A66]">A little beauty boutique</p>
-            <h1 className="text-4xl font-bold leading-tight tracking-tight text-[#2D2A2B] md:text-6xl">Éclat’s Little <span className="text-[#A84A66]">Beauty World</span></h1>
-            <p className="mt-5 max-w-lg text-base leading-relaxed text-[#6B5E62]">Little treats, pretty shades and a shopping bag full of beauty. Discover lip glosses, makeup kits and everyday favourites.</p>
+            <h1 className="text-4xl font-bold leading-tight tracking-tight text-[#2D2A2B] md:text-6xl">Makeup & beauty in <span className="text-[#A84A66]">Pakistan</span></h1>
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-[#6B5E62]">Discover pretty lip glosses, makeup kits and everyday beauty favourites. A little boutique for your daily glam and gifting.</p>
             <div className="mt-7 flex flex-wrap justify-center gap-3 md:justify-start"><Link href="/products"><Button size="lg">Explore the boutique</Button></Link><Link href="/collections/lip-gloss"><Button variant="outline" size="lg">Find your shade</Button></Link></div>
             <p className="mt-5 text-xs text-[#6B5E62]">Cash on delivery · Pakistan · Standard shipping Rs 250</p>
           </div>
           <div className="relative mx-auto w-full max-w-[470px]">
             {/* Original decorative illustration, not a product photograph. */}
-            <img src="/beauty-world.svg" width="560" height="420" alt="" className="h-auto w-full" fetchPriority="high"/>
+            <img src="/beauty-world.svg" width="560" height="420" alt="" className="h-auto w-full" loading="lazy"/>
             <div className="absolute bottom-4 right-2 rotate-3 rounded-xl border border-[#F0D6E0] bg-white px-4 py-2 text-xs font-semibold text-[#A84A66] shadow-sm">Little beauty finds</div>
           </div>
         </div>

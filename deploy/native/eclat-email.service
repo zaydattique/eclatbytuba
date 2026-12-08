@@ -7,6 +7,7 @@ User=eclat
 Group=eclat
 WorkingDirectory=/opt/eclatbytuba/current/packages/db
 EnvironmentFile=/etc/eclatbytuba/email.env
+Environment=ECLAT_EMAIL_HEADER=/srv/eclatbytuba/media/public/brand/order-header.jpg
 Environment=NODE_OPTIONS=--max-old-space-size=128
 ExecStart=@NODE@ node_modules/tsx/dist/cli.mjs src/email-worker.ts
 MemoryMax=250M

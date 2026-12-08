@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   manifest: "/manifest.webmanifest",
+  icons: {icon:[{url:"/media/brand/favicon.ico"},{url:"/media/brand/icon-32.png",sizes:"32x32",type:"image/png"}],apple:"/media/brand/icon-180.png"},
   openGraph: {
     type: "website",
     locale: "en_PK",
@@ -29,10 +30,11 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     title: siteConfig.name,
     description: siteConfig.description,
-    images: [{ url: siteConfig.ogImage, width: 1200, height: 630, alt: siteConfig.name }],
+    images: [{ url: "/media/brand/og.jpg", width: 1200, height: 630, alt: siteConfig.name }],
   },
   twitter: {
     card: "summary_large_image",
+    images: ["/media/brand/og.jpg"],
     title: siteConfig.name,
     description: siteConfig.description,
   },
@@ -56,7 +58,7 @@ const orgJsonLd = {
   "@type": "Organization",
   name: siteConfig.name,
   url: siteConfig.url,
-  logo: `${siteConfig.url}/og.png`,
+  logo: `${siteConfig.url}/media/brand/logo.webp`,
   description: siteConfig.description,
   email: siteConfig.email,
   areaServed: {

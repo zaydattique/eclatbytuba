@@ -87,3 +87,5 @@ Owner VPS inspection: 1.9 GiB RAM, 3 GiB free disk, Node 20.20.2, existing Postg
 Switched transactional delivery from Resend to SpaceMail authenticated TLS SMTP, preserved outbox and existing owner/DB configuration, added private reconfiguration tool, checkout inbox/junk guidance, deterministic message IDs and conservative handling of ambiguous SMTP acceptance. CI mocked transport tests; actual mailbox receipt remains required. No marketing/warm-up messages sent.
 
 Native SMTP release failed in external Google font loader after checkout and container CI passed. Added pinned OFL-licensed Plus Jakarta Sans build preparation with exact Git blob verification, local next/font loading, admin noindex and readable public media umask. New CI required.
+
+Owner confirmed eclatbytuba.store and supplied old visual identity. Wired new owner-requested brand pack media paths into header, homepage, icons, Open Graph, and CID embedded order email; added isolated asset installer. Existing asset ZIP must be transferred and installed before public launch. Real email, stock and Core Web Vitals verification pending.

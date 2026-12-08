@@ -243,3 +243,5 @@ Independent VPS storefront and COD only. P0: DB, lock/migrations, stock/media ve
 
 ### Current VPS launch adaptation (2026-12-08)
 Use native CI-built artifact, existing PostgreSQL with separate database/role, and non-root systemd services on 3300/3301. Do not install Docker or compile on low-resource VPS. Require reviewed disk headroom, backup/restore, verified emails and inventory before enabling COD. Preserve all existing projects and DNS.
+
+Launch gate: install supplied Eclat brand assets, verify real SMTP customer/merchant receipt, confirm catalogue stock and prices, and complete HTTPS cutover; only then enable COD. Core Web Vitals must be measured after deployment.

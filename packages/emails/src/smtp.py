@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Transactional SMTP transport. No passwords or customer data in output."""
-import email.policy, email.utils, json, os, re, smtplib, ssl, sys
+import pathlib, email.policy, email.utils, json, os, re, smtplib, ssl, sys
 from email.message import EmailMessage
 def send(payload, env=os.environ, smtp_ssl=smtplib.SMTP_SSL, smtp_plain=smtplib.SMTP):
     stage="connect"
@@ -30,6 +30,13 @@ def send(payload, env=os.environ, smtp_ssl=smtplib.SMTP_SSL, smtp_plain=smtplib.
         if env.get("STORE_SUPPORT_EMAIL"):msg["Reply-To"]=env["STORE_SUPPORT_EMAIL"]
         msg.set_content(payload["text"])
         msg.add_alternative(payload["html"],subtype="html")
+        if env.get("ECLAT_EMAIL_HEADER"):
+            banner=pathlib.Path(env["ECLAT_EMAIL_HEADER"]).read_bytes()
+            if len(banner)>500000 or not banner.startswith(b"\xff\xd8"):return "SMTP_REJECTED"
+            msg.get_payload()[-1].add_related(banner,maintype="image",subtype="jpeg",cid="<eclat-brand-header>",disposition="inline")
+        else:
+            # CI and non-native clients: preserve accessible brand text and public image fallback.
+            msg.get_payload()[-1].set_content(payload["html"].replace("cid:eclat-brand-header","https://eclatbytuba.store/media/brand/order-header.jpg"),subtype="html")
         context=ssl.create_default_context()
         if port==465:
             server=smtp_ssl(host,port,timeout=12,context=context)
@@ -52,7 +59,7 @@ def send(payload, env=os.environ, smtp_ssl=smtplib.SMTP_SSL, smtp_plain=smtplib.
         return "SMTP_RETRY" if 400<=code<500 else "SMTP_REJECTED"
     except smtplib.SMTPResponseException as e:
         return "SMTP_RETRY" if 400<=e.smtp_code<500 else "SMTP_REJECTED"
-    except (ssl.SSLCertVerificationError,KeyError,ValueError,TypeError):
+    except (ssl.SSLCertVerificationError,KeyError,ValueError,TypeError,FileNotFoundError):
         return "SMTP_REJECTED"
     except (OSError,smtplib.SMTPException):
         return "SMTP_UNKNOWN" if stage=="data" else "SMTP_RETRY"
