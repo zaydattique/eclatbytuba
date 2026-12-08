@@ -6,11 +6,11 @@ import type {Product} from "@/lib/products";
 import {useState} from "react";
 import {useRouter} from "next/navigation";
 import {trackEvent} from "@/components/AnalyticsBeacon";
-export function AddToCartButton({product,sticky,checkoutEnabled=true,whatsapp}:{product:Product;sticky?:boolean;checkoutEnabled?:boolean;whatsapp?:string}){
+export function AddToCartButton({product,sticky,checkoutEnabled=true,whatsapp,initialShade}:{product:Product;sticky?:boolean;checkoutEnabled?:boolean;whatsapp?:string;initialShade?:string}){
  const {addItem}=useCart(),router=useRouter();
  const variants=product.variants?.filter(v=>v.isActive)||[];
  const requiresShade=!!product.variants?.length||!!product.metadata?.variants?.length;
- const [selected,setSelected]=useState(""),[added,setAdded]=useState(false);
+ const [selected,setSelected]=useState(variants.some(v=>v.id===initialShade)?initialShade||"":"");const [added,setAdded]=useState(false);
  const variant=variants.find(v=>v.id===selected);
  const price=variant?.price??Number(product.price);
  const inStock=requiresShade?variants.some(v=>v.inventory>0):product.inventory>0;

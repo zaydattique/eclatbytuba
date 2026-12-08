@@ -14,13 +14,12 @@ import {
   buildAnswerFirst,
   buildLongDescription,
   buildProductFaqs,
-  buildHowToSchema,
   productCanonical,
 } from "@/lib/seo";
 import type { Metadata } from "next";
 
 interface Props {
-  params: { slug: string };
+  params: { slug: string }; searchParams?: { shade?: string };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -92,7 +91,7 @@ function renderMarkdownish(text: string) {
   });
 }
 
-export default async function ProductDetailPage({ params }: Props) {
+export default async function ProductDetailPage({ params, searchParams }: Props) {
   const product = await getProductBySlug(params.slug);
   if (!product) notFound();
 
@@ -106,22 +105,12 @@ export default async function ProductDetailPage({ params }: Props) {
   const all = await getAllProducts(product.category?.slug);
   const related = all.filter((p) => p.id !== product.id).slice(0, 4);
   const stats = await getReviewStats(product.id);
-  const meta = product.metadata || {};
-  const variants = (meta.variants || []) as {
-    code: string;
-    name: string;
-    inventory?: number;
-  }[];
-  const lowStock = product.inventory > 0 && product.inventory <= 10;
-  const answerFirst = buildAnswerFirst(seoProduct);
-  const longCopy = buildLongDescription(seoProduct);
-  const faqs = buildProductFaqs(seoProduct);
-  const productUrl = productCanonical(product.slug);
-  const isLip =
-    (product.category?.slug || "").includes("lip") ||
-    /lip/i.test(product.slug) ||
-    (product.tags || []).some((t) => /lip/i.test(t));
-
+  const answerFirst=buildAnswerFirst(seoProduct),longCopy=buildLongDescription(seoProduct),faqs=buildProductFaqs(seoProduct),productUrl=productCanonical(product.slug);
+  const checkoutEnabled=process.env.COD_CHECKOUT_ENABLED==="true";
+  const selectedVariants=(product.variants||[]).filter(v=>v.isActive);
+  const images=product.images.filter(i=>!!i).map(i=>new URL(i,siteConfig.url).toString());
+  const offer=(price:number,inventory:number,url:string)=>({"@type":"Offer",price,priceCurrency:"PKR",availability:"https://schema.org/"+(checkoutEnabled&&inventory>0?"InStock":"OutOfStock"),url,seller:{"@type":"Organization",name:siteConfig.name},shippingDetails:{"@type":"OfferShippingDetails",shippingRate:{"@type":"MonetaryAmount",value:250,currency:"PKR"},shippingDestination:{"@type":"DefinedRegion",addressCountry:"PK"}}});
+  const baseProduct={name:product.name,description:answerFirst,...(images.length?{image:images}:{}),category:product.category?.name};
   const graph: any[] = [
     {
       "@type": "BreadcrumbList",
@@ -158,47 +147,7 @@ export default async function ProductDetailPage({ params }: Props) {
             ]),
       ],
     },
-    {
-      "@type": "Product",
-      name: product.name,
-      description: buildSeoDescription(seoProduct),
-      image: product.images.map(i=>new URL(i,siteConfig.url).toString()),
-      sku: product.slug,
-
-      category: product.category?.name,
-      offers: {
-        "@type": "Offer",
-        price: Number(product.price),
-        priceCurrency: "PKR",
-        availability:
-          (product.variants?.length ? product.variants.some(v=>v.isActive&&v.inventory>0) : product.inventory>0) && process.env.COD_CHECKOUT_ENABLED==="true"
-            ? "https://schema.org/InStock"
-            : "https://schema.org/OutOfStock",
-        url: productUrl,
-        seller: { "@type": "Organization", name: siteConfig.name },
-        shippingDetails: {
-          "@type": "OfferShippingDetails",
-          shippingRate: {
-            "@type": "MonetaryAmount",
-            value: "250",
-            currency: "PKR",
-          },
-          shippingDestination: {
-            "@type": "DefinedRegion",
-            addressCountry: "PK",
-          },
-        },
-      },
-      ...(stats.count > 0
-        ? {
-            aggregateRating: {
-              "@type": "AggregateRating",
-              ratingValue: stats.average.toFixed(1),
-              reviewCount: stats.count,
-            },
-          }
-        : {}),
-    },
+    selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product",...baseProduct,name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product",...baseProduct,sku:product.id,url:productUrl,offers:offer(Number(product.price),product.inventory,productUrl),...(stats.count>0?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{})},
     {
       "@type": "FAQPage",
       mainEntity: faqs.map((f) => ({
@@ -215,9 +164,6 @@ export default async function ProductDetailPage({ params }: Props) {
     },
   ];
 
-  if (isLip) {
-    graph.push(buildHowToSchema(seoProduct));
-  }
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -225,7 +171,7 @@ export default async function ProductDetailPage({ params }: Props) {
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12 pb-28 md:pb-12">
+    <main className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g,"\\u003c") }}
@@ -281,35 +227,17 @@ export default async function ProductDetailPage({ params }: Props) {
             
           </div>
 
-          {lowStock && (
-            <p className="mt-3 text-sm font-medium text-[#C49A3C]">
-              {product.inventory} in stock
-            </p>
-          )}
+          
 
-          {variants.length > 0 && (
-            <div className="mt-6">
-              <h2 className="text-sm font-semibold text-[#2D2A2B]">Shades</h2>
-              <ul className="mt-2 grid grid-cols-1 gap-1 text-sm text-[#6B5E62] sm:grid-cols-2">
-                {variants.map((v) => (
-                  <li
-                    key={v.code}
-                    className="rounded-[12px] border border-[#F0D6E0] px-2 py-1"
-                  >
-                    {v.code} {v.name}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          
 
           <div className="mt-6">
-            <AddToCartButton product={product} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={process.env.STORE_WHATSAPP_NUMBER} />
+            <AddToCartButton product={product} initialShade={typeof searchParams?.shade==="string"?searchParams.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={process.env.STORE_WHATSAPP_NUMBER} />
           </div>
 
           <div className="mt-8 rounded-[16px] border border-[#F0D6E0] bg-[#FFF0F5] p-4 text-sm text-[#2D2A2B]">
             <p className="font-medium">COD · Shipping Rs 250 · All Pakistan</p>
-            <p className="mt-1 text-[#6B5E62]">Easy 7-day returns on unused items</p>
+            <p className="mt-1 text-[#6B5E62]">Returns subject to our policy</p>
             <p className="mt-1 text-[#6B5E62]">Verified buyer reviews only</p>
           </div>
 
@@ -344,11 +272,11 @@ export default async function ProductDetailPage({ params }: Props) {
         </div>
       </section>
 
-      <section className="mt-10 rounded-2xl border border-[#EAD2DA] bg-white p-5"><h2 className="text-lg font-semibold">A little reading before you choose</h2><div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-[#792845]"><Link href="/guides">Beauty guides →</Link><Link href="/shipping">Delivery details →</Link><Link href="/returns">Returns →</Link><Link href="/contact">Ask us a question →</Link></div></section>
+      <section className="mt-10 rounded-2xl border border-[#EAD2DA] bg-white p-5"><h2 className="text-lg font-semibold">A little reading before you choose</h2><div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-[#792845]"><Link href={product.slug.includes("rhode")?"/guides/rhode-lip-peptide-pakistan":product.slug.includes("kiko")?"/guides/kiko-3d-hydra-pakistan":product.slug.includes("everyday-glam")?"/guides/everyday-glam-kit":"/guides"}>Beauty guides →</Link><Link href="/shipping">Delivery details →</Link><Link href="/returns">Returns →</Link><Link href="/contact">Ask us a question →</Link></div></section>
       <ReviewsSection productId={product.id} />
 
       {related.length > 0 && (
-        <section className="mt-20">
+        <section className="mt-10">
           <h2 className="mb-4 text-2xl font-semibold text-[#2D2A2B]">
             Complete the look
           </h2>
@@ -380,12 +308,7 @@ export default async function ProductDetailPage({ params }: Props) {
       )}
 
       <p className="mt-12 text-xs text-[#6B5E62]">
-        Last updated:{" "}
-        {new Date().toLocaleDateString("en-GB", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })}{" "}
+        Shopping information:
         · {siteConfig.name} ·{" "}
         <Link href="/shipping" className="underline hover:text-[#C45C7A]">
           Shipping & COD
