@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getAdminSettings,
   updateSettings,
-  type StoreSettings,
 } from "@eclat/db";
 import { requireAdminSession } from "@eclat/auth";
 
@@ -11,7 +10,7 @@ export async function GET(req: NextRequest) {
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return NextResponse.json(getAdminSettings());
+  return NextResponse.json(await getAdminSettings(), {headers:{"Cache-Control":"no-store"}});
 }
 
 export async function PUT(req: NextRequest) {
@@ -20,11 +19,11 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const body = (await req.json()) as Partial<StoreSettings>;
-    const updated = updateSettings(body);
+    const body = await req.json();
+    const updated = await updateSettings(body);
     return NextResponse.json(updated);
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Failed to update settings";
+    const message = e instanceof Error && e.message.startsWith("Invalid settings") ? e.message : "Failed to update settings";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

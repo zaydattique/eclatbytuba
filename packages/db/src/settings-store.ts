@@ -1,13 +1,4 @@
-/**
- * Store settings — payments + email + play element
- * In-memory; Prisma Setting model when DATABASE_URL is live.
- * Secrets never returned on public GET.
- *
- * Pakistan-first payments:
- * - COD, Bank Transfer, JazzCash, EasyPaisa enabled by default
- * - Generic "customGateway" slot for any PK third-party provider (PayFast, PayPro, etc.)
- * - Stripe kept as disabled placeholder only (not available for most PK merchants)
- */
+/** Persistent non-secret settings. Payment and email credentials are environment-only. */
 
 export type PaymentMethodId =
   | "cod"
@@ -92,7 +83,7 @@ const DEFAULTS: StoreSettings = {
   },
   play: {
     enabled: true,
-    tipText: "Try the Rhode Lip Peptide set — a Lahore favourite ✨",
+    tipText: "Discover a little beauty treat today ✨",
   },
   pixels: {
     metaPixelId: "",
@@ -100,80 +91,42 @@ const DEFAULTS: StoreSettings = {
   },
 };
 
-let store: StoreSettings = structuredClone(DEFAULTS);
 
-export function getSettings(): StoreSettings {
-  return structuredClone(store);
+type Editable = Pick<StoreSettings, "play" | "pixels">;
+function validated(value: unknown): Editable {
+  if (!value || typeof value !== "object") throw new Error("Invalid settings");
+  const v = value as Partial<Editable>;
+  if (!v.play || !v.pixels || typeof v.play.enabled !== "boolean" ||
+      typeof v.play.tipText !== "string" || v.play.tipText.length > 200 ||
+      typeof v.pixels.metaPixelId !== "string" || !/^(?:[0-9]{5,30})?$/.test(v.pixels.metaPixelId) ||
+      typeof v.pixels.gaId !== "string" || !/^(?:G-[A-Z0-9]{4,20})?$/.test(v.pixels.gaId)) {
+    throw new Error("Invalid settings: check tip length and tracking ID formats");
+  }
+  return {play:{enabled:v.play.enabled,tipText:v.play.tipText.trim()},
+    pixels:{metaPixelId:v.pixels.metaPixelId,gaId:v.pixels.gaId}};
 }
-
-/** Public-safe: no secret keys */
-export function getPublicSettings() {
-  const s = getSettings();
-  return {
-    payments: {
-      cod: { enabled: true },
-      bank: {
-        enabled: false,
-        accountName: s.payments.bank.accountName,
-        bankName: s.payments.bank.bankName,
-        accountNumber: s.payments.bank.accountNumber
-          ? `****${s.payments.bank.accountNumber.slice(-4)}`
-          : "",
-      },
-      jazzcash: { enabled: false },
-      easypaisa: { enabled: false },
-      customGateway: {
-        enabled: false,
-        providerName: s.payments.customGateway.providerName || "Online payment",
-        instructions: s.payments.customGateway.instructions,
-      },
-      stripe: {
-        enabled: false,
-        publishableKey: s.payments.stripe.publishableKey,
-      },
-    },
-    play: s.play,
-    pixels: {
-      metaPixelId:
-        s.pixels.metaPixelId || process.env.NEXT_PUBLIC_META_PIXEL_ID || "",
-      gaId: s.pixels.gaId || process.env.NEXT_PUBLIC_GA_ID || "",
-    },
-  };
+export async function getSettings(): Promise<StoreSettings> {
+  const { prisma } = await import("./index");
+  const row = await prisma.setting.findUnique({where:{key:"storefront-v1"}});
+  const editable = row ? validated(row.value) : {play:DEFAULTS.play,pixels:DEFAULTS.pixels};
+  return {...structuredClone(DEFAULTS),...editable};
 }
-
-export function updateSettings(partial: Partial<StoreSettings>): StoreSettings {
-  store = {
-    ...store,
-    ...partial,
-    payments: partial.payments
-      ? {
-          cod: { ...store.payments.cod, ...partial.payments.cod },
-          bank: { ...store.payments.bank, ...partial.payments.bank },
-          jazzcash: {
-            ...store.payments.jazzcash,
-            ...partial.payments.jazzcash,
-          },
-          easypaisa: {
-            ...store.payments.easypaisa,
-            ...partial.payments.easypaisa,
-          },
-          customGateway: {
-            ...store.payments.customGateway,
-            ...partial.payments.customGateway,
-          },
-          stripe: { ...store.payments.stripe, ...partial.payments.stripe },
-        }
-      : store.payments,
-    email: partial.email ? { ...store.email, ...partial.email } : store.email,
-    play: partial.play ? { ...store.play, ...partial.play } : store.play,
-    pixels: partial.pixels
-      ? { ...store.pixels, ...partial.pixels }
-      : store.pixels,
-  };
-  return getSettings();
+export async function getPublicSettings() {
+  const s = await getSettings();
+  return {payments:{cod:{enabled:true},bank:{enabled:false},jazzcash:{enabled:false},easypaisa:{enabled:false},
+    customGateway:{enabled:false},stripe:{enabled:false}},play:s.play,
+    pixels:{
+      metaPixelId:s.pixels.metaPixelId || (/^[0-9]{5,30}$/.test(process.env.NEXT_PUBLIC_META_PIXEL_ID || "") ? process.env.NEXT_PUBLIC_META_PIXEL_ID : "") || "",
+      gaId:s.pixels.gaId || (/^G-[A-Z0-9]{4,20}$/.test(process.env.NEXT_PUBLIC_GA_ID || "") ? process.env.NEXT_PUBLIC_GA_ID : "") || ""
+    }};
 }
-
-/** Full settings for admin (secrets included — never expose on public routes) */
-export function getAdminSettings(): StoreSettings {
-  return getSettings();
+export async function updateSettings(value: unknown) {
+  const editable = validated(value);
+  const { prisma } = await import("./index");
+  await prisma.setting.upsert({where:{key:"storefront-v1"},create:{key:"storefront-v1",value:editable},update:{value:editable}});
+  return editable;
+}
+export async function getAdminSettings(): Promise<Editable> {
+  const {play,pixels}=await getSettings();
+  return {play,pixels};
 }
