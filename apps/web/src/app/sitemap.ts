@@ -2,11 +2,13 @@ import { MetadataRoute } from "next";
 import { siteConfig } from "@eclat/config";
 import { getAllProducts, getCategories } from "@/lib/products";
 
+import {cities} from "@/lib/delivery-cities";
 export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteConfig.url;
 
   const staticPages: MetadataRoute.Sitemap = [
+    {url:base+"/delivery"}, {url:base+"/guides/rhode-vs-kiko"}, ...cities.map(c=>({url:base+"/delivery/"+c.slug})),
     { url: base, changeFrequency: "daily", priority: 1 },
     { url: `${base}/collections`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${base}/products`, changeFrequency: "daily", priority: 0.95 },
@@ -44,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  try {
+  {
     const [products, categories] = await Promise.all([
       getAllProducts(),
       getCategories(),
@@ -67,7 +69,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
 
     return [...staticPages, ...collectionPages, ...productPages];
-  } catch {
-    return staticPages;
   }
 }

@@ -4,7 +4,7 @@ import { siteConfig } from "@eclat/config";
 import { getAllProducts, getCategories } from "@/lib/products";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
+const metadata: Metadata = {
   title: `Shop Soft Gloss Beauty Pakistan | COD | ${siteConfig.name}`,
   description:
     "Shop lip sets, gloss, kits and more in Pakistan. Nationwide COD, flat shipping Rs 250. Soft-gloss beauty at Éclat by Tuba.",
@@ -15,8 +15,9 @@ interface Props {
   searchParams: { category?: string; q?: string; sort?: string };
 }
 
+export function generateMetadata({searchParams}:Props):Metadata{return {...metadata,...(searchParams.q||searchParams.sort||searchParams.category?{robots:{index:false,follow:true}}:{})}}
 export default async function ProductsPage({ searchParams }: Props) {
-  const category = searchParams.category;
+  const category = typeof searchParams.category==="string"?searchParams.category:undefined;
   // Prefer collections URLs — redirect-style hint via links below
   const [all, categories] = await Promise.all([
     getAllProducts(category),
@@ -25,14 +26,14 @@ export default async function ProductsPage({ searchParams }: Props) {
 
   const q=(typeof searchParams.q==="string"?searchParams.q:"").trim().slice(0,100); const products=all.filter(p=>!q||[p.name,p.slug,p.category?.name,...p.tags].join(" ").toLowerCase().includes(q.toLowerCase())); if(searchParams.sort==="price-low")products.sort((a,b)=>Number(a.price)-Number(b.price));if(searchParams.sort==="price-high")products.sort((a,b)=>Number(b.price)-Number(a.price));
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12">
+    <main className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
       <div className="mb-10">
         <h1 className="text-3xl font-semibold text-[#2D2A2B] md:text-4xl">
           Shop soft-gloss beauty in Pakistan
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-[#6B5E62]">
           {products.length} piece{products.length !== 1 ? "s" : ""} · COD · Shipping
-          Rs 250 nationwide. Browse by collection for cleaner category pages.
+          Rs 250 nationwide. Find your next beauty favourite.
         </p>
       </div>
 

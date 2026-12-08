@@ -61,6 +61,7 @@ export function Footer() {
                 <Link href="/guides" className="hover:text-[#C45C7A]">
                   All guides
                 </Link>
+              </li><li><Link href="/guides/rhode-vs-kiko">Rhode or Kiko?</Link>
               </li>
               <li>
                 <Link
@@ -102,6 +103,7 @@ export function Footer() {
                 <Link href="/shipping" className="hover:text-[#C45C7A]">
                   Shipping & COD
                 </Link>
+              </li><li><Link href="/delivery">Delivery by city</Link>
               </li>
               <li>
                 <Link href="/returns" className="hover:text-[#C45C7A]">

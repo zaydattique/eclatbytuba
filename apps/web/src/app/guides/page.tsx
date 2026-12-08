@@ -10,6 +10,8 @@ export const metadata: Metadata = {
 };
 
 const GUIDES = [
+ {href:"/guides/rhode-vs-kiko",title:"Rhode or Kiko? Find your lip look",blurb:"Compare prices, formats and delivery costs."},
+ {href:"/delivery",title:"Beauty delivery by city",blurb:"Useful address tips for Pakistan’s major cities."},
   {
     href: "/guides/rhode-lip-peptide-pakistan",
     title: "Rhode Lip Peptide in Pakistan",
