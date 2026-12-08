@@ -42,3 +42,5 @@ coverage
 recovered-media/
 backups/
 __pycache__/
+
+apps/*/src/app/fonts/

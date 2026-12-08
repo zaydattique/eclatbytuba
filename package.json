@@ -2,8 +2,8 @@
   "name": "eclat-by-tuba",
   "private": true,
   "scripts": {
-    "build": "pnpm db:generate && turbo build",
-    "dev": "turbo dev",
+    "build": "python3 scripts/prepare-fonts.py && pnpm db:generate && turbo build",
+    "dev": "python3 scripts/prepare-fonts.py && turbo dev",
     "lint": "turbo lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "db:generate": "turbo db:generate",

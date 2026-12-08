@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Sidebar } from "@/components/Sidebar";
 import { MainContent } from "@/components/MainContent";
 
-const plusJakarta = Plus_Jakarta_Sans({ subsets: ["latin"] });
+const plusJakarta = localFont({src:"./fonts/PlusJakartaSans.ttf",weight:"200 800",display:"swap"});
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,7 @@ export const metadata: Metadata = {
     template: "%s | Éclat Admin",
   },
   description: "Admin dashboard for Éclat by Tuba",
+  robots: {index:false,follow:false},
 };
 
 export default function RootLayout({

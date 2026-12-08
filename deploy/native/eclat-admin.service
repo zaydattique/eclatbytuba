@@ -19,6 +19,6 @@ PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=/opt/eclatbytuba/current/apps/admin/.next/cache /srv/eclatbytuba/media/public/uploads
-UMask=0027
+UMask=0022
 [Install]
 WantedBy=multi-user.target

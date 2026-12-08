@@ -99,3 +99,5 @@ Admin catalogue edit and variant inventory controls added; real stock entry and 
 Native VPS deployment replaces Docker as preferred route for current small VPS. CI native archive, native units and isolated bootstrap added; staging pending disk headroom, confirmed domains and successful tests.
 
 Owner directed SpaceMail SMTP rather than Resend. Code and private config migration committed, real SMTP connection/receipt and new native package pending verification.
+
+SMTP CI checkout/container tests passed; native build failed on remote font fetch. Local font preparation fix committed, deployment remains pending new native CI.

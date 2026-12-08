@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { siteConfig } from "@eclat/config";
 import { CartProvider } from "@/context/CartContext";
@@ -10,12 +10,7 @@ import { AnalyticsBeacon } from "@/components/AnalyticsBeacon";
 import { PixelScripts } from "@/components/PixelScripts";
 import { PlayElement } from "@/components/PlayElement";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sans",
-  display: "swap",
-});
+const plusJakarta = localFont({src:"./fonts/PlusJakartaSans.ttf",weight:"200 800",variable:"--font-sans",display:"swap"});
 
 export const dynamic = "force-dynamic";
 
