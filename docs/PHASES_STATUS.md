@@ -107,3 +107,5 @@ New brand integration committed; external ZIP installation and native CI verific
 SVG-led visual repair committed; CI and live mobile/desktop checks pending. Core Web Vitals field data, real product photos, SMTP and checkout activation remain unverified. No score/ranking guarantee.
 
 Phase 1 release repair committed. Prior CI failed on unescaped apostrophe; new CI not yet verified. VPS currently initial deployed release; upgrade must retain previous release and existing DB. Verified stock and real mail remain launch gates.
+
+Mobile shopping and priority guide enhancements committed, pending CI and device testing. Wishlist is local-device only, no account syncing. Location-specific pages remain to be researched and written with distinct useful content.

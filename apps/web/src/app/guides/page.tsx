@@ -13,12 +13,12 @@ const GUIDES = [
   {
     href: "/guides/rhode-lip-peptide-pakistan",
     title: "Rhode Lip Peptide in Pakistan",
-    blurb: "Price, COD, and how to order the 4-piece peptide deal.",
+    blurb: "Compare the individual lip tint and four-piece set.",
   },
   {
     href: "/guides/kiko-3d-hydra-pakistan",
     title: "Kiko 3D Hydra Lipgloss Pakistan",
-    blurb: "Six shades, Rs 1499, nationwide COD.",
+    blurb: "Six shade ideas, current price and delivery.",
   },
   {
     href: "/guides/lip-sets-under-2000",
@@ -39,8 +39,7 @@ export default function GuidesIndexPage() {
         Beauty guides for Pakistan
       </h1>
       <p className="mt-3 text-sm text-[#6B5E62]">
-        Answer-first guides for popular searches — COD, prices in PKR, and shipping
-        Rs 250.
+        A little inspiration for your next makeup look, from shade ideas to shopping tips.
       </p>
       <ul className="mt-10 space-y-4">
         {GUIDES.map((g) => (

@@ -249,3 +249,5 @@ Launch gate: install supplied Eclat brand assets, verify real SMTP customer/merc
 Owner-approved direction: decorative SVG and CSS instead of heavy bitmap covers; real product photos separately, lightweight responsive navigation and collection discovery; target Lighthouse 95–100 and good field LCP/INP/CLS, measure instead of promise. City content must contain independently useful delivery or buying information, not duplicate location-keyword pages.
 
 Phase 1 execution: fix build, verify CI, upgrade existing installation without rerunning seed, preserve rollback, inspect stock counts, activate COD after verified stock/email. WhatsApp CTA uses owner-provided E.164 number via STORE_WHATSAPP_NUMBER; otherwise contact link. No fake stock or simulated sales.
+
+Mobile discovery: persistent favourites, compact square product cards and short transform-only shopping feedback. Keep all decoration SVG/CSS, no forced prompts. Priority product guides use live catalogue pricing and actual shade names, link to relevant product and collection pages. Avoid false brand claims and repeated city doorway content.

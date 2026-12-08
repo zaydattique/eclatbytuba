@@ -24,7 +24,7 @@ export default async function HtmlSitemapPage() {
 
       <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">Main</h2>
       <ul className="mt-2 space-y-1 text-sm text-[#C45C7A]">
-        {["/", "/products", "/about", "/shipping", "/returns", "/contact", "/privacy", "/terms", "/guides"].map(
+        {["/", "/products", "/collections", "/about", "/shipping", "/returns", "/contact", "/privacy", "/terms", "/guides"].map(
           (p) => (
             <li key={p}>
               <Link href={p} className="underline">
