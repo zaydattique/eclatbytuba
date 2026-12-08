@@ -48,6 +48,11 @@ jobs:
         with:
           name: candidate-pnpm-lock
           path: pnpm-lock.yaml
+      - name: Export generated lockfile for repository commit
+        run: |
+          echo ECLAT_LOCK_BEGIN
+          base64 -w 100 pnpm-lock.yaml
+          echo ECLAT_LOCK_END
       - name: Validate and generate Prisma
         run: |
           pnpm --filter @eclat/db exec prisma validate
@@ -59,6 +64,11 @@ jobs:
         with:
           name: candidate-initial-migration
           path: initial-migration.sql
+      - name: Export migration for repository commit
+        run: |
+          echo ECLAT_MIGRATION_BEGIN
+          base64 -w 100 initial-migration.sql
+          echo ECLAT_MIGRATION_END
       - name: Seed isolated database
         run: |
           pnpm --filter @eclat/db exec prisma db push

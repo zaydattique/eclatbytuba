@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
-import type { NextRequest } from "next/server";
+type SessionRequest = { cookies: { get(name: string): {value: string} | undefined } };
+type HeaderRequest = { headers: { get(name: string): string | null } };
 
 /**
  * Auth — JWT sessions for admin.
@@ -13,7 +14,7 @@ function getSecretKey(): Uint8Array {
     process.env.AUTH_SECRET ||
     (process.env.NODE_ENV === "production" ? "" : "eclat-dev-secret-change-me");
 
-  if (!raw) {
+  if (!raw || (process.env.NODE_ENV === "production" && raw.length < 32)) {
     throw new Error(
       "AUTH_SECRET (or NEXTAUTH_SECRET) is required in production"
     );
@@ -45,7 +46,7 @@ export async function verifySessionToken(
   token: string
 ): Promise<SessionUser | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecretKey());
+    const { payload } = await jwtVerify(token, getSecretKey(), { algorithms: ["HS256"] });
     return {
       id: payload.id as string,
       email: payload.email as string,
@@ -90,7 +91,7 @@ export const SESSION_COOKIE = "eclat_session";
 
 /** Require admin session from request cookies (admin app same-origin) */
 export async function requireAdminSession(
-  req: NextRequest
+  req: SessionRequest
 ): Promise<SessionUser | null> {
   const token = req.cookies.get(SESSION_COOKIE)?.value;
   if (!token) return null;
@@ -105,7 +106,7 @@ export async function requireAdminSession(
  * Optional cross-app secret for web routes during dual-origin deploy.
  * Prefer admin-app API routes; use this only as defense-in-depth on web.
  */
-export function requireAdminApiSecret(req: NextRequest): boolean {
+export function requireAdminApiSecret(req: HeaderRequest): boolean {
   const secret = process.env.ADMIN_API_SECRET;
   if (!secret) return false;
   const header = req.headers.get("x-eclat-admin-secret");

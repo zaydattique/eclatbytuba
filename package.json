@@ -2,7 +2,7 @@
   "name": "eclat-by-tuba",
   "private": true,
   "scripts": {
-    "build": "turbo build",
+    "build": "pnpm db:generate && turbo build",
     "dev": "turbo dev",
     "lint": "turbo lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",

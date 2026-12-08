@@ -56,3 +56,6 @@ Added leased Resend email worker, separate customer/merchant templates and retry
 
 ## 2026-12-08 — media recovery and first boutique visual pass
 Reviewed Roma and Minahil source branches for paper layers, hand-drawn motifs, focus/interaction design (no personal content/assets copied). Added original beauty illustration and mobile-first homepage composition within locked palette/font; product cards still use saved product image references and no invented photography. Added offline-safe media recovery script with validation, originals, optimized WebP and per-URL manifest plus guarded DB application. Local DNS blocked CDN download, so actual image recovery and staging visuals remain pending. GitHub workflow added separately for verification.
+
+## 2026-12-08 — first GitHub Actions evidence
+Run 48037235474: dependency install, Prisma validate/generate, two catalogue seed passes, seven unit tests and PostgreSQL checkout integration assertions passed. Media job recovered 67/67 source URLs with 135 artifact files (67 originals, 67 WebP, manifest); Kiko has no archived source. Build/type check failed at undeclared next/server import in auth. Removed unnecessary Next type coupling; added app lint dependencies/config and moved Prisma generation to root build. Revalidation required. Media artifact not yet on VPS.

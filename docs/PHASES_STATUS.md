@@ -81,3 +81,5 @@ Prior marks are historical, not current verified acceptance. P0 recovery in prog
 P0 follow-up: outbox worker, templates, helper tests and shade seed/selection source added. Schedule worker on VPS after verifying email config. No live provider or browser tests yet. Stock still unverified; checkout stays disabled.
 
 Media: recovery script + manifest application implemented; local CDN DNS failure means zero confirmed downloads. Kiko has no saved images. First visual homepage pass implemented, not browser verified. No private birthday content copied.
+
+Evidence (run 48037235474): 7/7 helper tests pass; isolated PostgreSQL integration passes including concurrent same-key replay, manipulated amounts, invalid addresses, stock races and variant reservation. All 67 archived image URLs downloaded/decoded and optimized; Kiko only missing source. Install and Prisma generation pass. Type/build failed on auth Next type import; fix committed, rerun pending. Lock and migration generated as artifacts, not yet committed. No live verification.
