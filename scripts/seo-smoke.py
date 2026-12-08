@@ -47,7 +47,7 @@ for path in urls:
         assert len(page.canon)==1,path
     links.update(urllib.parse.urlsplit(h).path for h in page.links if h.startswith("/") and not h.startswith("//"))
 assert not (set(urls)-links- {"/"}),set(urls)-links
-for path in ["/feeds/products.jsonl","/delivery/not-a-city"]:
+for path in ["/feeds/products.jsonl","/feeds/google.xml","/delivery/not-a-city"]:
     try:get(path);raise AssertionError(path)
     except urllib.error.HTTPError as e:assert e.code==404,(path,e.code)
 print("SEO smoke passed: %s sitemap pages, %s catalogue entries, unique product titles and parseable JSON-LD"%(len(urls),len(catalog["products"])))

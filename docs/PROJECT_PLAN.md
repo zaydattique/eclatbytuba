@@ -257,3 +257,24 @@ Phase 3 SEO launch checklist: run CI HTTP crawl, verify all 68 product titles/sc
 Owner-confirmed support WhatsApp +92 328 4824079 is the public help/returns/order contact. Final upgrade: run editorial dry-run then apply-catalog-editorial --apply; it only updates archive-matching fields and does not overwrite manual edits, prices, stock or images. Initialize owner-confirmed 20 units per simple product separately if needed; variants need explicit per-shade allocation totaling 20. Verify real inbox delivery before enabling COD. Search ranking work: price-in-Pakistan intent, shade-specific links, comparison/total-delivered-cost guides, useful city addressing, accurate schema, real product photos and external editorial mentions; use Search Console query/impression data after indexing, not guessed search volumes. Google AI uses ordinary search quality and does not require llms.txt. OpenAI standard discovery feeds currently target US; Pakistan market approval required before enabling discovery export.
 
 Phase 4 continuation (owner's recovery roadmap): collection and product/shade edits, homepage/branding content, audit, CSV export, real analytics, order tracking/reviews, purchase CAPI and consented attribution. Additive DB migration requires explicit approved upgrade with PostgreSQL backup. Keep discounts/CSV imports, staff permissions, status notifications and actual marketing integrations on remaining checklist. Do not expose internal review flags in public copy. Prioritise Rhode, Kiko and Glam Kit, with useful shade/budget/gift guides linked to product and city pages, and Search Console post-launch measurement. Avoid low-quality doorway or scaled pages. Verify GSC ownership now; submit sitemap.xml and sitemap-images.xml once noindex is removed on final release.
+
+## Commercial-search launch priorities (owner direction)
+Primary KPI: organic purchases and qualified shopping sessions, not informational traffic. Assign one main URL per commercial intent. Product name + price / buy / COD intent → canonical product URL; product type + shopping intent → canonical collection; shade + price → preselected shade URL with parent canonical; delivered budget and distinct product combination → curated shopping guide; city + shopping/delivery intent → existing city page. Do not publish repeated brand-by-neighbourhood doorway pages.
+
+| Commercial query family | Primary destination |
+|---|---|
+| Rhode lip tint price in Pakistan; buy Rhode lip tint online | /products/rhode-lip-tint |
+| Rhode lip peptide set of 4 price Pakistan | /products/4-rhode-lip-peptide |
+| Kiko 3D Hydra lip gloss price Pakistan; Kiko COD | /products/kiko-3d-hydra-lipgloss |
+| Kiko 01 Clear, 05 Pearly Pink, 11 Golden Red, 12 Pearly Amaryllis Red, 17 Pearly Mauve, 21 Brun Rose + price Pakistan | /products/kiko-3d-hydra-lipgloss?shade=actual-variant-id (parent canonical) |
+| 8 piece makeup kit price Pakistan | /products/eclat-everyday-glam-kit |
+| buy lip gloss / lip tint online Pakistan | /collections/lip-gloss |
+| lip combo set / lipstick bundle Pakistan | /collections/lip-sets |
+| makeup kit / makeup bundle price Pakistan | /collections/cosmetic-kits |
+| lip liner and gloss combo Pakistan | /guides/lip-liner-gloss-combo-pakistan |
+| makeup kits under Rs 3000 delivered | /guides/makeup-kits-under-3000-pakistan |
+| lip sets under Rs 2000 | /guides/lip-sets-under-2000 |
+| buy makeup online Lahore / Karachi / Islamabad COD | /delivery/{city} |
+
+Long-tail modifiers for all 68 products: actual name, pack size, colour when known, PKR price, COD and real shipping. Search results evidence is qualitative, not keyword-volume/difficulty data. Initial local focus DHA/Gulberg Lahore, DHA/Clifton Karachi, central Islamabad sectors; validate demand and conversions from Search Console and actual city orders. No physical branches implied.
+Google Merchant Center supports eligible Pakistan free listings (https://support.google.com/merchants/answer/13693394?hl=en-ca). Prepared /feeds/google.xml (disabled unless GOOGLE_MERCHANT_FEED_ENABLED=true and COD enabled). Requires approved real product identity, new condition, local product photo, and actual GTIN or MPN for each item/shade. No invented identifiers, fake discounts or counterfeit listings. No products submitted. Configure verified courier timelines, domain ownership, return policy and eligible product identity in Merchant Center after launch. Use Search Console and actual order attribution to prioritize pages earning high-impression commercial queries; improve copy, availability, photography, relevant editorial references, and conversion. Never buy spam links or promise first-page ranking.
