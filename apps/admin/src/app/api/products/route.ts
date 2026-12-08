@@ -34,10 +34,11 @@ export async function PUT(req:NextRequest){
    if(!Array.isArray(b.variants)||b.variants.length!==p.variants.length||new Set(b.variants.map((v:{id:string})=>v.id)).size!==p.variants.length)bad("Reload the shade list.");
    for(const v of b.variants){
      const original=p.variants.find(x=>x.id===v.id);if(!original)bad("Unknown shade.");
-     const result=await tx.productVariant.updateMany({where:{id:v.id,productId:p.id,updatedAt:version(v.expectedUpdatedAt)},data:{inventory:stock(v.inventory),price:v.price===""||v.price===null?null:price(v.price)}});
+     const result=await tx.productVariant.updateMany({where:{id:v.id,productId:p.id,updatedAt:version(v.expectedUpdatedAt)},data:{inventory:stock(v.inventory),price:v.price===""||v.price===null?null:price(v.price),...(v.imageUrl!==undefined?{imageUrl:v.imageUrl?images([v.imageUrl])[0]:null}:{})}});
      if(result.count!==1)throw new CheckoutError("Shade stock changed. Reload before saving.",409);
    }
-   const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{name:name(b.name),price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,description:description(b.description),isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:images(b.images),...(p.variants.length?{}:{inventory:stock(b.inventory)})}});
+   if(b.categoryId!==undefined&&b.categoryId!==null&&(typeof b.categoryId!=="string"||!await tx.category.findUnique({where:{id:b.categoryId}})))bad("Unknown collection.");
+   const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{name:name(b.name),price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,description:description(b.description),...(b.categoryId!==undefined?{categoryId:b.categoryId}:{}),isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:images(b.images),...(p.variants.length?{}:{inventory:stock(b.inventory)})}});
    if(result.count!==1)throw new CheckoutError("Product or stock changed. Reload before saving.",409);
    return tx.product.findUniqueOrThrow({where:{id:p.id},include:{variants:true,category:true}});
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});

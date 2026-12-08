@@ -16,7 +16,8 @@ export default function EditProductPage() {
   const [error, setError] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [version,setVersion]=useState("");
-  const [variants,setVariants]=useState<{id:string;name:string;inventory:string;price:string;updatedAt:string}[]>([]);
+  const [variants,setVariants]=useState<{id:string;name:string;inventory:string;price:string;updatedAt:string;imageUrl:string}[]>([]);
+  const [categories,setCategories]=useState<{id:string;name:string}[]>([]);const [categoryId,setCategoryId]=useState("");
   const [form, setForm] = useState({
     name: "",
     slug: "",
@@ -53,9 +54,9 @@ export default function EditProductPage() {
           isActive: product.isActive ?? true,
           isFeatured: product.isFeatured ?? false,
         });
-        setImages(product.images || []);
+        setImages(product.images || []);setCategoryId(product.categoryId||"");const cats=await fetch("/api/categories");if(cats.ok&&!cancelled)setCategories(await cats.json());
         setVersion(product.updatedAt);
-        setVariants((product.variants||[]).map((v:any)=>({id:v.id,name:v.name,inventory:String(v.inventory),price:v.price==null?"":String(v.price),updatedAt:v.updatedAt})));
+        setVariants((product.variants||[]).map((v:any)=>({id:v.id,name:v.name,inventory:String(v.inventory),price:v.price==null?"":String(v.price),updatedAt:v.updatedAt,imageUrl:v.imageUrl||""})));
       } catch (e: any) {
         if (!cancelled) setError(e.message || "Failed to load");
       } finally {
@@ -79,7 +80,8 @@ export default function EditProductPage() {
         body: JSON.stringify({
           id,
           expectedUpdatedAt:version,
-          variants:variants.map(v=>({id:v.id,inventory:v.inventory,price:v.price,expectedUpdatedAt:v.updatedAt})),
+          variants:variants.map(v=>({id:v.id,inventory:v.inventory,price:v.price,imageUrl:v.imageUrl,expectedUpdatedAt:v.updatedAt})),
+          categoryId:categoryId||null,
           name: form.name,
           slug: form.slug,
           price: form.price,
@@ -163,6 +165,7 @@ export default function EditProductPage() {
               />
             </div>
           </div>
+          <label className="block text-sm">Collection<select value={categoryId} onChange={e=>setCategoryId(e.target.value)} className="mt-1 w-full rounded-xl border p-3"><option value="">None</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           {!variants.length&&<div>
             <label className="block text-sm font-medium text-[#2D2A2B]">Verified available stock</label>
             <Input
@@ -173,7 +176,7 @@ export default function EditProductPage() {
               onChange={(e) => setForm({ ...form, inventory: e.target.value })}
             />
           </div>}
-          {!!variants.length&&<fieldset className="space-y-3"><legend className="font-semibold">Shade stock and prices</legend><p className="text-xs">Enter verified units available for sale. Blank variant price uses the product price. Reload if an order changed stock while editing.</p>{variants.map(v=><div key={v.id} className="rounded-xl border p-3"><p className="mb-2 font-medium">{v.name}</p><div className="grid grid-cols-2 gap-2"><label className="text-sm">Stock<Input type="number" min="0" step="1" required value={v.inventory} onChange={e=>setVariants(prev=>prev.map(x=>x.id===v.id?{...x,inventory:e.target.value}:x))}/></label><label className="text-sm">Price (PKR)<Input type="number" min="0.01" step="0.01" value={v.price} onChange={e=>setVariants(prev=>prev.map(x=>x.id===v.id?{...x,price:e.target.value}:x))}/></label></div></div>)}</fieldset>}
+          {!!variants.length&&<fieldset className="space-y-3"><legend className="font-semibold">Shade stock and prices</legend><p className="text-xs">Enter verified units available for sale. Blank variant price uses the product price. Reload if an order changed stock while editing.</p>{variants.map(v=><div key={v.id} className="rounded-xl border p-3"><p className="mb-2 font-medium">{v.name}</p><div className="grid grid-cols-2 gap-2"><label className="text-sm">Stock<Input type="number" min="0" step="1" required value={v.inventory} onChange={e=>setVariants(prev=>prev.map(x=>x.id===v.id?{...x,inventory:e.target.value}:x))}/></label><label className="text-sm">Price (PKR)<Input type="number" min="0.01" step="0.01" value={v.price} onChange={e=>setVariants(prev=>prev.map(x=>x.id===v.id?{...x,price:e.target.value}:x))}/></label></div><p className="mt-3 text-sm">Shade photo</p><ImageUpload value={v.imageUrl?[v.imageUrl]:[]} onChange={urls=>setVariants(prev=>prev.map(x=>x.id===v.id?{...x,imageUrl:urls[0]||""}:x))}/></div>)}</fieldset>}
           <div>
             <label className="block text-sm font-medium text-[#2D2A2B]">Description</label>
             <textarea
