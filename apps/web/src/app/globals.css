@@ -13,3 +13,11 @@
 
 @layer base { a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline: 2px solid #792845; outline-offset: 3px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } *,*::before,*::after {animation-duration:0.01ms!important;transition-duration:0.01ms!important;} }
+
+/* Tiny transform-only interactions; no repeated or layout-changing animation. */
+body {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cpath d='M28 22v12m-6-6h12M145 132v10m-5-5h10' stroke='%23EBC6D2' stroke-opacity='.45' stroke-width='1.5'/%3E%3Ccircle cx='113' cy='43' r='2' fill='%23EBC6D2' fill-opacity='.5'/%3E%3C/svg%3E");}
+.eclat-tap{transition:transform 160ms ease,background-color 160ms ease}.eclat-tap:active{transform:scale(.97)}
+@keyframes eclat-pop{0%{transform:scale(.82);opacity:.6}65%{transform:scale(1.1);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes eclat-arrive{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+.eclat-count,.eclat-mascot{animation:eclat-pop 380ms ease-out both}.eclat-toast{animation:eclat-arrive 220ms ease-out both}
+@media(prefers-reduced-motion:reduce){.eclat-tap,.eclat-count,.eclat-mascot,.eclat-toast{animation:none!important;transition:none!important;transform:none!important}}

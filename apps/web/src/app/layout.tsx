@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import localFont from "next/font/local";
 import "./globals.css";
 import { siteConfig } from "@eclat/config";
+import {WishlistProvider} from "@/context/WishlistContext";
+import {ShoppingFeedback} from "@/components/ShoppingFeedback";
 import { CartProvider } from "@/context/CartContext";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -85,14 +87,14 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g,"\\u003c") }}
         />
         <PixelScripts />
-        <CartProvider>
+        <CartProvider><WishlistProvider>
           <Header />
           <div id="main-content">{children}</div>
           <Footer />
           <Suspense fallback={null}>
             <AnalyticsBeacon />
           </Suspense>
-        </CartProvider>
+        <ShoppingFeedback/></WishlistProvider></CartProvider>
       </body>
     </html>
   );

@@ -19,7 +19,7 @@ export function AddToCartButton({product,sticky,checkoutEnabled=true,whatsapp}:{
    if(unavailable)return;
    addItem({productId:product.id,variantId:variant?.id,name:product.name+(variant?" / "+variant.name:""),price,imageUrl:variant?.imageUrl||product.images[0]||null,slug:product.slug});
    try{trackEvent("add_to_cart",{productId:product.id,variantId:variant?.id,value:price,currency:"PKR",quantity:1});}catch{}
-   setAdded(true);if(buy)router.push("/checkout");
+   setAdded(true);if(buy)router.push("/checkout");else window.dispatchEvent(new CustomEvent("eclat-shopping-feedback",{detail:"bag"}));
  }
  if(sticky)return null;
  const label=!inStock?"Out of stock":!checkoutEnabled?"Online ordering temporarily paused":requiresShade&&!variant?"Choose your shade":added?"Added to your bag":"Add to bag";

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ProductCard } from "@eclat/ui";
+import {ProductCard} from "@/components/StoreProductCard";
 import { siteConfig } from "@eclat/config";
 import { getAllProducts, getCategories } from "@/lib/products";
 import type { Metadata } from "next";
@@ -66,10 +66,9 @@ export default async function ProductsPage({ searchParams }: Props) {
       {products.length === 0 ? (
         <p className="py-20 text-center text-[#6B5E62]">No products found.</p>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
           {products.map((product) => (
-            <ProductCard
-              key={product.id}
+            <ProductCard key={product.id} productId={product.id}
               name={product.name}
               price={product.price}
               compareAtPrice={null}

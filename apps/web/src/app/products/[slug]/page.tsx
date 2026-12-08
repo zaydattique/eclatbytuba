@@ -6,7 +6,7 @@ import { AddToCartButton } from "./AddToCartButton";
 import { ProductGallery } from "./ProductGallery";
 import { ProductAccordions } from "./ProductAccordions";
 import { ReviewsSection } from "./ReviewsSection";
-import { ProductCard } from "@eclat/ui";
+import {ProductCard,FavouriteButton} from "@/components/StoreProductCard";
 import { siteConfig } from "@eclat/config";
 import {
   buildSeoTitle,
@@ -261,9 +261,9 @@ export default async function ProductDetailPage({ params }: Props) {
           <p className="text-sm uppercase tracking-wider text-[#C45C7A]">
             {product.category?.name}
           </p>
-          <h1 className="mt-2 text-3xl font-semibold text-[#2D2A2B] md:text-4xl">
+          <div className="flex items-start justify-between gap-2"><h1 className="mt-2 text-3xl font-semibold text-[#2D2A2B] md:text-4xl">
             {product.name}
-          </h1>
+          </h1><FavouriteButton slug={product.slug} productId={product.id} price={Number(product.price)}/></div>
 
           <p className="mt-3 text-sm leading-relaxed text-[#2D2A2B]">{answerFirst}</p>
 
@@ -364,10 +364,9 @@ export default async function ProductDetailPage({ params }: Props) {
               </Link>
             )}
           </p>
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
             {related.map((p) => (
-              <ProductCard
-                key={p.id}
+              <ProductCard key={p.id} productId={p.id}
                 name={p.name}
                 price={p.price}
                 compareAtPrice={null}

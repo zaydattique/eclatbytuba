@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {BeautyArt} from "@/components/BeautyArt";
 import { notFound } from "next/navigation";
-import { ProductCard } from "@eclat/ui";
+import {ProductCard} from "@/components/StoreProductCard";
 import { siteConfig } from "@eclat/config";
 import { getAllProducts, getCategories } from "@/lib/products";
 import { collectionCanonical } from "@/lib/seo";
@@ -110,10 +110,9 @@ export default async function CollectionPage({ params }: Props) {
       {products.length === 0 ? (
         <p className="mt-16 text-center text-[#6B5E62]">No products in this collection yet.</p>
       ) : (
-        <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
           {products.map((product) => (
-            <ProductCard
-              key={product.id}
+            <ProductCard key={product.id} productId={product.id}
               name={product.name}
               price={product.price}
               compareAtPrice={null}
