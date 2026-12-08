@@ -1,3 +1,4 @@
+import {getStoreContent} from "@eclat/db";
 import { siteConfig } from "@eclat/config";
 import type { Metadata } from "next";
 
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteConfig.url}/terms` },
 };
 
-export default function TermsPage() {
+export default async function TermsPage(){const content=await getStoreContent();
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="text-3xl font-semibold text-[#2D2A2B]">Terms of service</h1>
@@ -26,6 +27,6 @@ export default function TermsPage() {
         See our Returns page for the 7-day unused-item policy and hygiene limits
         on opened cosmetics.
       </p>
-    </main>
+    {content.termsNote&&<section className="mt-5 rounded-xl border bg-white p-4 text-sm whitespace-pre-wrap">{content.termsNote}</section>}</main>
   );
 }

@@ -30,7 +30,7 @@ export default async function ProductsPage({
           <h1 className="text-2xl font-semibold text-[#2D2A2B]">Products</h1>
           <p className="mt-1 text-sm text-[#6B5E62]">{products.length} products</p>
         </div>
-        <div className="flex flex-wrap gap-2"><a href="/api/export?kind=products" className="rounded-xl border bg-white px-4 py-3 text-sm">Export CSV</a><Link href="/products/new">
+        <div className="flex flex-wrap gap-2"><Link href="/products/import" className="rounded-xl border bg-white px-4 py-3 text-sm">Import CSV</Link><a href="/api/export?kind=products" className="rounded-xl border bg-white px-4 py-3 text-sm">Export CSV</a><Link href="/products/new">
           <Button>Add Product</Button>
         </Link></div>
       </div>

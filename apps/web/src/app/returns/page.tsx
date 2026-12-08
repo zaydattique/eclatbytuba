@@ -1,3 +1,4 @@
+import {getStoreContent} from "@eclat/db";
 import Link from "next/link";
 import {WhatsAppLink} from "@/components/WhatsAppLink";
 import { siteConfig } from "@eclat/config";
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteConfig.url}/returns` },
 };
 
-export default function ReturnsPage() {
+export default async function ReturnsPage(){const content=await getStoreContent();
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="text-3xl font-semibold text-[#2D2A2B]">Returns policy</h1>
@@ -37,6 +38,6 @@ export default function ReturnsPage() {
         </Link>
         .
       </p>
-    </main>
+    {content.returnsNote&&<section className="mt-5 rounded-xl border bg-white p-4 text-sm whitespace-pre-wrap">{content.returnsNote}</section>}</main>
   );
 }

@@ -1,3 +1,4 @@
+import {getStoreContent} from "@eclat/db";
 import {WhatsAppLink} from "@/components/WhatsAppLink";
 import { siteConfig } from "@eclat/config";
 import type { Metadata } from "next";
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteConfig.url}/contact` },
 };
 
-export default function ContactPage() {
+export default async function ContactPage(){const content=await getStoreContent();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -45,6 +46,6 @@ export default function ContactPage() {
           <strong>Service area:</strong> All Pakistan · COD · Shipping Rs 250
         </li>
       </ul>
-    </main>
+    {content.contactNote&&<section className="mt-5 rounded-xl border bg-white p-4 text-sm whitespace-pre-wrap">{content.contactNote}</section>}</main>
   );
 }

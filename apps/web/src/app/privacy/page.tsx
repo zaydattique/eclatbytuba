@@ -1,3 +1,4 @@
+import {getStoreContent} from "@eclat/db";
 import { siteConfig } from "@eclat/config";
 import type { Metadata } from "next";
 
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteConfig.url}/privacy` },
 };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage(){const content=await getStoreContent();
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="text-3xl font-semibold text-[#2D2A2B]">Privacy policy</h1>
@@ -30,6 +31,6 @@ export default function PrivacyPage() {
           {siteConfig.email||"eclatbytuba@gmail.com"}
         </a>
       </p>
-    </main>
+    {content.privacyNote&&<section className="mt-5 rounded-xl border bg-white p-4 text-sm whitespace-pre-wrap">{content.privacyNote}</section>}</main>
   );
 }

@@ -90,7 +90,7 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g,"\\u003c") }}
         />
         <CartProvider><WishlistProvider>
-          <Header announcement={content.announcement} logoUrl={content.logoUrl}/>
+          <Header announcement={content.announcement} logoUrl={content.logoUrl} navLabels={{shop:content.shopLabel,collections:content.collectionLabel,guides:content.guideLabel}}/>
           <div id="main-content">{children}</div>
           <Footer introduction={content.footerText}/>
           <PixelScripts />
