@@ -240,3 +240,6 @@ Full catalog purchasable; owner manages from phone.
 
 ## Launch priority override (2026-12-08)
 Independent VPS storefront and COD only. P0: DB, lock/migrations, stock/media verification, transactional checkout, durable customer/merchant emails, responsive boutique, consent-aware Meta and staging tests. P1: durable CMS, analytics, SEO and fulfilment. P2: optional gateways and automation. Existing phase numbers remain historical; no launch before evidence. No Shopify access required. Preserve source/slugs; no invented authenticity or discounts. No DNS cutover before staging and owner approval.
+
+### Current VPS launch adaptation (2026-12-08)
+Use native CI-built artifact, existing PostgreSQL with separate database/role, and non-root systemd services on 3300/3301. Do not install Docker or compile on low-resource VPS. Require reviewed disk headroom, backup/restore, verified emails and inventory before enabling COD. Preserve all existing projects and DNS.

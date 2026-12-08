@@ -43,7 +43,7 @@ export default async function ProductsPage({
       </form>
 
       <div
-        className="mt-6 overflow-hidden rounded-[24px] border border-[#F0D6E0] bg-white"
+        className="mt-6 overflow-x-auto rounded-[24px] border border-[#F0D6E0] bg-white"
         style={{
           boxShadow:
             "0 4px 20px rgba(196, 92, 122, 0.08), 0 1px 3px rgba(196, 92, 122, 0.04)",
@@ -88,7 +88,7 @@ export default async function ProductsPage({
                   PKR {Number(product.price).toLocaleString()}
                 </td>
                 <td className="whitespace-nowrap px-6 py-4 text-sm">
-                  {product.variants.length?product.variants.reduce((n,v)=>n+v.inventory,0):product.inventory}
+                  {product.variants.length?product.variants.reduce((n:number,v:{inventory:number})=>n+v.inventory,0):product.inventory}
                   {!product.variants.length && product.inventory != null && product.inventory <= 10 && product.inventory > 0 && (
                     <span className="ml-2 text-xs text-[#C49A3C]">low</span>
                   )}

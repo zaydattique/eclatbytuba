@@ -112,3 +112,47 @@ jobs:
       - name: Stop isolated CI containers
         if: always()
         run: docker compose --project-name eclatbytuba --env-file .env.vps.local -f compose.vps.yml down --remove-orphans
+  native-release:
+    needs: build-and-checkout
+    if: github.event_name == 'push' && github.ref == 'refs/heads/p0-launch-recovery'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_APP_URL: https://eclatbytuba.store
+      NEXT_PUBLIC_ADMIN_URL: https://admin.eclatbytuba.store
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Package native runtime with relative workspace symlinks
+        run: |
+          test -f apps/web/.next/BUILD_ID
+          test -f apps/admin/.next/BUILD_ID
+          test -f packages/db/node_modules/prisma/build/index.js
+          test -f packages/db/node_modules/tsx/dist/cli.mjs
+          mkdir -p "$RUNNER_TEMP/native-release"
+          dest="$RUNNER_TEMP/native-release"
+          tar --exclude='*/.next/cache' --exclude='*/.turbo' --exclude='*.tsbuildinfo' --exclude='*/.env*' -czf "$dest/eclat-native.tar.gz" apps packages node_modules package.json pnpm-workspace.yaml pnpm-lock.yaml deploy
+          printf '%s\n' "$GITHUB_SHA" > "$dest/COMMIT"
+          python3 - "$dest" <<'PY'
+          import pathlib,tarfile,sys
+          p=pathlib.Path(sys.argv[1])
+          with tarfile.open(p/"eclat-native.tar.gz") as a:
+              size=sum(m.size for m in a if m.isfile())
+          (p/"UNPACKED_BYTES").write_text(str(size)+"\n")
+          print("Archive bytes:",(p/"eclat-native.tar.gz").stat().st_size,"Unpacked file bytes:",size)
+          PY
+          cp deploy/native/{bootstrap.py,install-release.sh,README.md} "$dest/"
+          (cd "$dest"; sha256sum eclat-native.tar.gz COMMIT UNPACKED_BYTES bootstrap.py install-release.sh README.md > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eclat-native-release
+          path: ${{ runner.temp }}/native-release/
+          retention-days: 14

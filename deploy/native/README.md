@@ -1,0 +1,17 @@
+# Native VPS deployment (low-resource Ubuntu)
+Preferred for threezero-main: no Docker, no building or package installation on the server. Dedicated loopback ports 3300/3301, existing local PostgreSQL, dedicated OS account and DB, separate systemd units, root-only secrets. Never run global package upgrades, prune, reboot or touch existing PM2/Nginx services.
+
+## Preconditions
+Verify x86_64 Ubuntu 24.04, accessible system Node 20 binary, PostgreSQL peer admin, no collision on dedicated names/ports, disk headroom. The CI artifact is built on Ubuntu 24.04 / Node 20; inspect compressed and unpacked sizes before transferring. Installer refuses if less than unpacked bytes + 2 GiB remain. More disk recommended (at least 5 GiB free before staging). Node 20 is an interim compatibility choice; plan separately tested migration to a supported Node LTS.
+
+Download the native-release artifact from a successful matching GitHub Actions run on a trusted workstation with GitHub access. It contains eclat-native.tar.gz, SHA256SUMS, COMMIT, UNPACKED_BYTES and reviewed installer/bootstrap copies. Transfer only these to an owner-controlled directory using the existing SSH connection. Never copy a developer .env or token.
+
+1. Review the scripts, run python3 bootstrap.py as root once (creates dedicated role/database and OS user). Input owner password privately and real merchant/support inboxes. Keep existing DNS unchanged.
+2. Run bash install-release.sh <exact COMMIT>. It verifies archive, checks capacity, migrates and seeds fresh DB, then starts web/admin. No production checkout or email worker enabled. If interrupted inspect the dedicated state rather than rerunning blindly.
+3. Verify systemctl status eclat-web eclat-admin and curl -fsS http://127.0.0.1:3300/api/health; curl -fsS http://127.0.0.1:3301/login. Use SSH tunnels for loopback access, and HTTPS for secure login. Nginx configuration under deploy/nginx is review-only. Use confirmed domain, no DNS or vhost replacement without approval.
+4. Restore recovered catalog media into /srv/eclatbytuba/media/public/catalog after photo review, originals/manifest in private storage. For actual database media migration use guarded script under packages/db/src/apply-recovered-media.ts, dry run first; run with systemd-run under eclat and web.env, give temporary reviewed manifest read-only access, remove after use. Nginx must serve /media/ with no directory listing.
+5. Verify Resend DNS domain and set private email.env with actual restricted sending key. To test, use systemd-run --wait --collect --pipe --property=User=eclat --property=EnvironmentFile=/etc/eclatbytuba/email.env --property=WorkingDirectory=/opt/eclatbytuba/current/packages/db /usr/bin/node node_modules/tsx/dist/cli.mjs src/email-smoke.ts (adjust exact node path from service). Confirm both synthetic emails received. Then systemctl enable --now eclat-email.timer. Provider acceptance is not delivery evidence.
+6. Verify admin login over TLS, physical inventory/price/shipping, mobile order tests and mail receipt before enabling checkout. Back up dedicated DB and media and test restore to separate DB. Do not enable checkout merely because health returns OK.
+7. Preserve previous release and DB backup before future changes. Existing active release never automatically replaced by installer. Memory limits are provisional; inspect journal and measured usage before launch.
+
+No real VPS deployment or mail delivery has been performed by CI. No existing service is restarted by these scripts.

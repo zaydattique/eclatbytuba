@@ -79,3 +79,6 @@ Added full delivery/address and item details, outbox acceptance/attempt visibili
 
 ### Admin catalogue fixes
 Product edit now uses authenticated same-origin admin API, preserves original slugs, exposes existing shade stocks/prices, validates price/stock inputs and uses optimistic timestamp checks in serializable transactions to avoid overwriting recent reservations. Owner must input verified stock; no mass stock assumptions. Verification pending.
+
+## 2026-12-08 — native VPS adaptation
+Owner VPS inspection: 1.9 GiB RAM, 3 GiB free disk, Node 20.20.2, existing PostgreSQL/Nginx and PM2, no Docker. Added CI native release, separate systemd services, one-time owner/DB bootstrap and disk safety check; no production commands executed. Corrected product list TypeScript error (implicit any). Native artifact and deployment still require verification and disk capacity.

@@ -2,6 +2,8 @@
 const nextConfig = {
   transpilePackages: ["@eclat/ui","@eclat/config","@eclat/db","@eclat/auth","@eclat/emails"],
   images: {
+    // Recovered catalogue WebP files are already resized; serve them directly from Nginx.
+    unoptimized: true,
     remotePatterns: [
       { protocol: "https", hostname: "cdn.shopify.com" },
       ...(process.env.NEXT_PUBLIC_APP_URL ? [{protocol:"https",hostname:new URL(process.env.NEXT_PUBLIC_APP_URL).hostname,pathname:"/media/**"}] : []),

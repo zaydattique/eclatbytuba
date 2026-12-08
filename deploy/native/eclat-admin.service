@@ -1,0 +1,22 @@
+[Unit]
+Description=Eclat admin
+After=network.target postgresql.service
+[Service]
+Type=simple
+User=eclat
+Group=eclat
+WorkingDirectory=/opt/eclatbytuba/current/apps/admin
+EnvironmentFile=/etc/eclatbytuba/admin.env
+Environment=NODE_OPTIONS=--max-old-space-size=256
+ExecStart=@NODE@ node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3301
+Restart=on-failure
+RestartSec=5
+MemoryMax=400M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/eclatbytuba/current/apps/admin/.next/cache /srv/eclatbytuba/media/public/uploads
+UMask=0027
+[Install]
+WantedBy=multi-user.target

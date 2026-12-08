@@ -95,3 +95,5 @@ Owner login: secure bootstrap and admin UI changes committed, CI verification pe
 Owner hash/auth/session helper tests and existing CI passed (48039487317). Added Compose deployment, persistent media, HTTPS/Nginx examples, real Resend smoke test and container smoke job. VPS access, SSL, live mail and stock remain outstanding. No production changes.
 
 Admin catalogue edit and variant inventory controls added; real stock entry and browser validation pending. Admin fulfilment transitions, COD receipt and email queue display added; CI pending.
+
+Native VPS deployment replaces Docker as preferred route for current small VPS. CI native archive, native units and isolated bootstrap added; staging pending disk headroom, confirmed domains and successful tests.
