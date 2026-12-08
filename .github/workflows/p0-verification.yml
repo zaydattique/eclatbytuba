@@ -1,0 +1,96 @@
+name: P0 isolated verification
+on:
+  push:
+    branches: [p0-launch-recovery]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-checkout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: eclat_test
+          POSTGRES_USER: eclat_test
+          POSTGRES_PASSWORD: eclat_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U eclat_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://eclat_test:eclat_test@localhost:5432/eclat_test?schema=public
+      AUTH_SECRET: isolated-ci-only-secret-not-for-production-1234567890
+      ADMIN_EMAIL: ci@example.test
+      ADMIN_PASSWORD: isolated-ci-only-password
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_ADMIN_URL: http://localhost:3001
+      COD_CHECKOUT_ENABLED: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies and produce lockfile
+        run: pnpm install --no-frozen-lockfile
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-pnpm-lock
+          path: pnpm-lock.yaml
+      - name: Validate and generate Prisma
+        run: |
+          pnpm --filter @eclat/db exec prisma validate
+          pnpm --filter @eclat/db exec prisma generate
+      - name: Generate fresh-database migration candidate
+        run: pnpm --filter @eclat/db exec prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > initial-migration.sql
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-initial-migration
+          path: initial-migration.sql
+      - name: Seed isolated database
+        run: |
+          pnpm --filter @eclat/db exec prisma db push
+          pnpm db:seed
+          pnpm db:seed
+      - name: Checkout unit and database tests
+        run: |
+          pnpm --filter @eclat/db test:checkout
+          pnpm --filter @eclat/db exec tsx src/checkout.integration.test.ts
+      - name: Type checks
+        run: |
+          pnpm --filter @eclat/db exec tsc --noEmit
+          pnpm --filter @eclat/web exec tsc --noEmit
+          pnpm --filter @eclat/admin exec tsc --noEmit
+      - name: Lint
+        run: pnpm lint
+      - name: Build
+        if: always()
+        run: pnpm build
+  media-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install Pillow==11.3.0
+      - run: python scripts/recover-catalog-media.py --output recovered-media
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-media-recovery
+          path: recovered-media/
+          retention-days: 14
