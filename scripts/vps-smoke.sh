@@ -11,6 +11,7 @@ for i in {1..45}; do
 done
 curl -fsS http://127.0.0.1:3300/api/health >/dev/null
 curl -fsS http://127.0.0.1:3300/ >/dev/null
+python3 scripts/seo-smoke.py http://127.0.0.1:3300
 test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3301/api/settings)" = 401
 login=http://127.0.0.1:3301/api/auth/login
 payload='{"email":"owner@example.test","password":"isolated-ci-password-long"}'

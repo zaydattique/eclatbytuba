@@ -45,7 +45,7 @@ export async function getCategories() {
 function normalize(p: any): Product {
   return {
     id: p.id,
-    name: String(p.name).replace(/\s*\(100% Original\)\s*Imported/i,"").trim(),
+    name: p.slug==="4-rhode-lip-peptide"?"Rhode Lip Peptide Set of 4":String(p.name).replace(/\s*\(100% Original\)\s*Imported/gi,"").replace(/\b100%\s+original\b/gi,"").trim(),
     slug: p.slug,
     description: p.slug==="4-rhode-lip-peptide"?"Four-piece lip peptide set.":p.description,
     fullDescription: p.fullDescription,
