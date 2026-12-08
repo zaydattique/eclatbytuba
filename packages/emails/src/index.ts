@@ -1,3 +1,5 @@
+import {spawn} from "node:child_process";
+import {resolve} from "node:path";
 type Item={name:string;sku:string|null;quantity:number;price:unknown;total:unknown};
 type Order={orderNumber:string;email:string;phone:string|null;shippingAddress:unknown;items:Item[];subtotal:unknown;shippingCost:unknown;total:unknown;discount:unknown};
 const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
@@ -15,12 +17,25 @@ export function buildOrderEmail(order:Order,merchant:boolean){
   const html="<div style='background:#FFF0F5;padding:20px;font-family:Arial,sans-serif;color:#2D2A2B'><div style='max-width:560px;margin:auto;background:white;border-radius:24px;padding:24px;border:1px solid #F0D6E0'><p style='color:#C45C7A;letter-spacing:2px'>ÉCLAT BY TUBA</p><h1 style='color:#A84A66;font-size:25px'>"+title+"</h1><p>Order <strong>"+esc(order.orderNumber)+"</strong></p><p>Cash on delivery · Payment pending</p><table width='100%' cellspacing='0'>"+rows+"</table>"+lines.map(l=>"<p style='margin:10px 0'>"+esc(l)+"</p>").join("")+"<hr style='border:0;border-top:1px solid #F0D6E0'><h2 style='font-size:18px'>Delivery details</h2><p>"+address.map(esc).join("<br>")+"</p><p>"+contact.map(esc).join("<br>")+"</p>"+(process.env.STORE_SUPPORT_EMAIL?"<p>Support: "+esc(process.env.STORE_SUPPORT_EMAIL)+"</p>":"")+"<p style='color:#6B5E62'>"+(merchant?"Please verify and confirm before dispatch.":"Thank you for shopping with our little beauty boutique.")+"</p></div></div>";
   return {subject,html,text};
 }
-export async function sendQueuedOrderEmail(order:Order,kind:string,jobId:string){
-  if(!["CUSTOMER_CONFIRMATION","MERCHANT_NOTIFICATION"].includes(kind))throw new Error("Invalid email kind");
-  const merchant=kind==="MERCHANT_NOTIFICATION",to=merchant?process.env.MERCHANT_ORDER_EMAIL:order.email;
-  const key=process.env.RESEND_API_KEY,from=process.env.EMAIL_FROM;
-  if(!key||!from||!to)throw new Error("Email configuration incomplete");
-  const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"eclat/"+jobId},body:JSON.stringify({from,to,...(process.env.STORE_SUPPORT_EMAIL?{reply_to:process.env.STORE_SUPPORT_EMAIL}:{}),...buildOrderEmail(order,merchant)}),signal:AbortSignal.timeout(15000)});
-  if(!res.ok)throw new Error("Email provider HTTP "+res.status);
-  const data=await res.json();if(typeof data.id!=="string")throw new Error("Missing provider message ID");return data.id as string;
+export function smtpConfigured(){
+ return Boolean(process.env.SMTP_USER&&process.env.SMTP_PASSWORD&&process.env.MERCHANT_ORDER_EMAIL&&process.env.EMAIL_FROM);
+}
+export async function sendQueuedOrderEmail(order:Order,kind:string,jobId:string):Promise<string>{
+ if(!["CUSTOMER_CONFIRMATION","MERCHANT_NOTIFICATION"].includes(kind)||!smtpConfigured())throw new Error("SMTP_REJECTED");
+ const merchant=kind==="MERCHANT_NOTIFICATION",to=merchant?process.env.MERCHANT_ORDER_EMAIL:order.email;
+ if(!to)throw new Error("SMTP_REJECTED");
+ const payload=JSON.stringify({to,jobId,...buildOrderEmail(order,merchant)});
+ return new Promise((resolveResult,reject)=>{
+   const child=spawn("/usr/bin/python3",[resolve(__dirname,"smtp.py")],{stdio:["pipe","pipe","ignore"],timeout:50000});
+   let output="";
+   child.stdout.on("data",chunk=>{if(output.length<1024)output+=String(chunk)});
+   child.stdin.on("error",()=>{});
+   child.on("error",()=>reject(new Error("SMTP_UNKNOWN")));
+   child.on("close",code=>{
+     const v=output.trim();
+     if(code===0&&/^<eclat\.[A-Za-z0-9_-]+@[A-Za-z0-9.-]+>$/.test(v))resolveResult(v);
+     else reject(new Error(["SMTP_RETRY","SMTP_REJECTED","SMTP_UNKNOWN"].includes(v)?v:"SMTP_UNKNOWN"));
+   });
+   child.stdin.end(payload);
+ });
 }

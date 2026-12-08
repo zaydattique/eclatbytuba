@@ -79,7 +79,10 @@ services:
     command: ["sh","-c","while true; do pnpm --filter @eclat/db email:work || true; sleep 15; done"]
     environment:
       DATABASE_URL: ${DATABASE_URL:?Configure database URL}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      SMTP_HOST: mail.spacemail.com
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
       MERCHANT_ORDER_EMAIL: ${MERCHANT_ORDER_EMAIL:-}
       STORE_SUPPORT_EMAIL: ${STORE_SUPPORT_EMAIL:-}

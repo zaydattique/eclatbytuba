@@ -97,3 +97,5 @@ Owner hash/auth/session helper tests and existing CI passed (48039487317). Added
 Admin catalogue edit and variant inventory controls added; real stock entry and browser validation pending. Admin fulfilment transitions, COD receipt and email queue display added; CI pending.
 
 Native VPS deployment replaces Docker as preferred route for current small VPS. CI native archive, native units and isolated bootstrap added; staging pending disk headroom, confirmed domains and successful tests.
+
+Owner directed SpaceMail SMTP rather than Resend. Code and private config migration committed, real SMTP connection/receipt and new native package pending verification.

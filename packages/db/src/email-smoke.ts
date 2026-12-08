@@ -9,6 +9,6 @@ async function main(){
     const providerId=await sendQueuedOrderEmail(order,kind,id+"-"+kind);
     console.log(kind+" accepted by provider: "+providerId);
   }
-  console.log("Check both messages in the merchant inbox; API acceptance is not delivery confirmation.");
+  console.log("Check both messages in the merchant inbox; SMTP acceptance is not inbox delivery confirmation.");
 }
-main().catch(()=>{console.error("Email test failed. Check verified sender, API key and merchant recipient.");process.exitCode=1});
+main().catch(()=>{console.error("Email test failed. Check SMTP mailbox credentials, TLS connectivity and merchant recipient.");process.exitCode=1});

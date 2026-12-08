@@ -55,6 +55,8 @@ jobs:
       - name: Verify owner authentication
         run: |
           pnpm --filter @eclat/db exec tsx ../../scripts/auth-check.ts
+      - name: SMTP transport tests
+        run: python3 -m unittest discover -s packages/emails/src -p "test_smtp.py"
       - name: Checkout unit and database tests
         run: |
           pnpm --filter @eclat/db test:checkout
@@ -149,8 +151,8 @@ jobs:
           (p/"UNPACKED_BYTES").write_text(str(size)+"\n")
           print("Archive bytes:",(p/"eclat-native.tar.gz").stat().st_size,"Unpacked file bytes:",size)
           PY
-          cp deploy/native/{bootstrap.py,install-release.sh,README.md} "$dest/"
-          (cd "$dest"; sha256sum eclat-native.tar.gz COMMIT UNPACKED_BYTES bootstrap.py install-release.sh README.md > SHA256SUMS)
+          cp deploy/native/{bootstrap.py,configure-smtp.py,install-release.sh,README.md} "$dest/"
+          (cd "$dest"; sha256sum eclat-native.tar.gz COMMIT UNPACKED_BYTES bootstrap.py configure-smtp.py install-release.sh README.md > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: eclat-native-release

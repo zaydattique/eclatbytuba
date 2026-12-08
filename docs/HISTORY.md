@@ -82,3 +82,6 @@ Product edit now uses authenticated same-origin admin API, preserves original sl
 
 ## 2026-12-08 — native VPS adaptation
 Owner VPS inspection: 1.9 GiB RAM, 3 GiB free disk, Node 20.20.2, existing PostgreSQL/Nginx and PM2, no Docker. Added CI native release, separate systemd services, one-time owner/DB bootstrap and disk safety check; no production commands executed. Corrected product list TypeScript error (implicit any). Native artifact and deployment still require verification and disk capacity.
+
+## 2026-12-08 — owner-directed SpaceMail SMTP
+Switched transactional delivery from Resend to SpaceMail authenticated TLS SMTP, preserved outbox and existing owner/DB configuration, added private reconfiguration tool, checkout inbox/junk guidance, deterministic message IDs and conservative handling of ambiguous SMTP acceptance. CI mocked transport tests; actual mailbox receipt remains required. No marketing/warm-up messages sent.

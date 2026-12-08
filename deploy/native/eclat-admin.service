@@ -7,6 +7,8 @@ User=eclat
 Group=eclat
 WorkingDirectory=/opt/eclatbytuba/current/apps/admin
 EnvironmentFile=/etc/eclatbytuba/admin.env
+Environment=NEXT_PUBLIC_APP_URL=https://eclatbytuba.store
+Environment=NEXT_PUBLIC_ADMIN_URL=https://admin.eclatbytuba.store
 Environment=NODE_OPTIONS=--max-old-space-size=256
 ExecStart=@NODE@ node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3301
 Restart=on-failure

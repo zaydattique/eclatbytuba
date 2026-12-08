@@ -26,9 +26,8 @@ def main():
     if not 16<=len(password)<=128 or password!=getpass.getpass("Repeat password: "):raise SystemExit("Password mismatch or length invalid")
     merchant=email("Merchant notification inbox: ")
     support=email("Customer support / reply-to inbox: ")
-    sender=email("Verified Resend sender [orders@eclatbytuba.store]: ","orders@eclatbytuba.store")
-    key=getpass.getpass("Resend sending API key (blank for staging): ").strip()
-    if key and not re.fullmatch(r"re_[A-Za-z0-9_-]+",key):raise SystemExit("Invalid API key")
+    sender=email("SpaceMail sending mailbox [zayd@threezero.agency]: ","zayd@threezero.agency")
+    key="" # configure password separately using configure-smtp.py
     salt=secrets.token_bytes(16); hashed="pbkdf2-sha256$600000$"+salt.hex()+"$"+hashlib.pbkdf2_hmac("sha256",password.encode(),salt,600000).hex()
     pgpass=secrets.token_hex(32)
     url="postgresql://eclat_app:"+pgpass+"@127.0.0.1:5432/eclatbytuba?schema=public"
@@ -36,7 +35,7 @@ def main():
     root.mkdir(mode=0o700)
     write(root/"web.env",{**common,"COD_CHECKOUT_ENABLED":"false","STORE_SUPPORT_EMAIL":support})
     write(root/"admin.env",{**common,"AUTH_SECRET":secrets.token_hex(48),"ADMIN_EMAIL":admin,"ADMIN_PASSWORD_HASH":hashed,"ECLAT_MEDIA_DIR":"/srv/eclatbytuba/media/public"})
-    write(root/"email.env",{**common,"RESEND_API_KEY":key,"EMAIL_FROM":"Éclat by Tuba <"+sender+">","MERCHANT_ORDER_EMAIL":merchant,"STORE_SUPPORT_EMAIL":support})
+    write(root/"email.env",{**common,"SMTP_HOST":"mail.spacemail.com","SMTP_PORT":"465","SMTP_USER":sender,"SMTP_PASSWORD":key,"EMAIL_FROM":"Éclat by Tuba <"+sender+">","MERCHANT_ORDER_EMAIL":merchant,"STORE_SUPPORT_EMAIL":support})
     pg("CREATE ROLE eclat_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD '"+pgpass+"';\nCREATE DATABASE eclatbytuba OWNER eclat_app;\nREVOKE CONNECT ON DATABASE eclatbytuba FROM PUBLIC;\n")
     subprocess.run(["useradd","--system","--user-group","--home-dir","/srv/eclatbytuba","--shell","/usr/sbin/nologin","eclat"],check=True)
     for d in ["/opt/eclatbytuba/releases","/srv/eclatbytuba/media/public/catalog","/srv/eclatbytuba/media/public/uploads"]:
