@@ -83,3 +83,8 @@ P0 follow-up: outbox worker, templates, helper tests and shade seed/selection so
 Media: recovery script + manifest application implemented; local CDN DNS failure means zero confirmed downloads. Kiko has no saved images. First visual homepage pass implemented, not browser verified. No private birthday content copied.
 
 Evidence (run 48037235474): 7/7 helper tests pass; isolated PostgreSQL integration passes including concurrent same-key replay, manipulated amounts, invalid addresses, stock races and variant reservation. All 67 archived image URLs downloaded/decoded and optimized; Kiko only missing source. Install and Prisma generation pass. Type/build failed on auth Next type import; fix committed, rerun pending. Lock and migration generated as artifacts, not yet committed. No live verification.
+
+### 2026-12-08 — P0 verification evidence
+- CI run 48037609797: install, Prisma, isolated PostgreSQL seed, 7 checkout unit tests, database integration tests, types, lint and production build passed; media recovery 67/67 URLs (originals plus WebP, Kiko has no archived source).
+- Committed CI-generated pnpm lock and initial PostgreSQL migration; switched CI to frozen install and migrate deploy. New migration-path verification pending. Fresh database only; existing databases require inspected baseline, backup and explicit approval.
+- Not production-ready: no browser E2E, VPS deployment, live email, verified inventory, full CMS, durable settings/analytics or Meta CAPI verification. Checkout remains disabled by default.

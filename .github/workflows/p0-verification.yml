@@ -41,37 +41,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies and produce lockfile
-        run: pnpm install --no-frozen-lockfile
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: candidate-pnpm-lock
-          path: pnpm-lock.yaml
-      - name: Export generated lockfile for repository commit
-        run: |
-          echo ECLAT_LOCK_BEGIN
-          base64 -w 100 pnpm-lock.yaml
-          echo ECLAT_LOCK_END
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
       - name: Validate and generate Prisma
         run: |
           pnpm --filter @eclat/db exec prisma validate
           pnpm --filter @eclat/db exec prisma generate
-      - name: Generate fresh-database migration candidate
-        run: pnpm --filter @eclat/db exec prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > initial-migration.sql
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: candidate-initial-migration
-          path: initial-migration.sql
-      - name: Export migration for repository commit
-        run: |
-          echo ECLAT_MIGRATION_BEGIN
-          base64 -w 100 initial-migration.sql
-          echo ECLAT_MIGRATION_END
       - name: Seed isolated database
         run: |
-          pnpm --filter @eclat/db exec prisma db push
+          pnpm --filter @eclat/db exec prisma migrate deploy
           pnpm db:seed
           pnpm db:seed
       - name: Checkout unit and database tests

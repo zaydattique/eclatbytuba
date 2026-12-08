@@ -9,7 +9,8 @@
     "db:generate": "turbo db:generate",
     "db:push": "turbo db:push",
     "db:studio": "turbo db:studio",
-    "db:seed": "pnpm --filter @eclat/db db:seed"
+    "db:seed": "pnpm --filter @eclat/db db:seed",
+    "db:migrate": "pnpm --filter @eclat/db exec prisma migrate deploy"
   },
   "devDependencies": {
     "prettier": "^3.3.3",

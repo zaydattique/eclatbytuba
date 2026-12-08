@@ -59,3 +59,8 @@ Reviewed Roma and Minahil source branches for paper layers, hand-drawn motifs, f
 
 ## 2026-12-08 — first GitHub Actions evidence
 Run 48037235474: dependency install, Prisma validate/generate, two catalogue seed passes, seven unit tests and PostgreSQL checkout integration assertions passed. Media job recovered 67/67 source URLs with 135 artifact files (67 originals, 67 WebP, manifest); Kiko has no archived source. Build/type check failed at undeclared next/server import in auth. Removed unnecessary Next type coupling; added app lint dependencies/config and moved Prisma generation to root build. Revalidation required. Media artifact not yet on VPS.
+
+### 2026-12-08 — P0 verification evidence
+- CI run 48037609797: install, Prisma, isolated PostgreSQL seed, 7 checkout unit tests, database integration tests, types, lint and production build passed; media recovery 67/67 URLs (originals plus WebP, Kiko has no archived source).
+- Committed CI-generated pnpm lock and initial PostgreSQL migration; switched CI to frozen install and migrate deploy. New migration-path verification pending. Fresh database only; existing databases require inspected baseline, backup and explicit approval.
+- Not production-ready: no browser E2E, VPS deployment, live email, verified inventory, full CMS, durable settings/analytics or Meta CAPI verification. Checkout remains disabled by default.
