@@ -40,6 +40,9 @@ async function main(){
   await assert.rejects(()=>updateOrderStatus(a.id,"CANCELLED"));
   await Promise.all([updateOrderStatus(shade.id,"CANCELLED"),updateOrderStatus(shade.id,"CANCELLED")]);
   assert.equal((await prisma.productVariant.findUniqueOrThrow({where:{id:v.variants[0].id}})).inventory,1);
+  assert.equal(await prisma.emailJob.count({where:{orderId:a.id}}),5);
+  await prisma.discountCode.create({data:{code:"CI10",kind:"PERCENT",amount:10,maxUses:1,active:true}});
+  const discounted=await createOrder({...input,idempotencyKey:randomUUID(),discountCode:"CI10",items:[{productId:v.id,variantId:v.variants[0].id,quantity:1}]});assert.equal(Number(discounted.total),1600);assert.equal(Number(discounted.discount),150);assert.equal((await prisma.discountCode.findUniqueOrThrow({where:{code:"CI10"}})).used,1);await assert.rejects(()=>createOrder({...input,idempotencyKey:randomUUID(),discountCode:"CI10"}));
   console.log("Database checkout and fulfilment assertions passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>prisma.$disconnect());

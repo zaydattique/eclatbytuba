@@ -1,0 +1,5 @@
+ALTER TABLE "orders" ADD COLUMN "discountCode" TEXT;
+CREATE TABLE "discount_codes" ("code" TEXT NOT NULL,"kind" TEXT NOT NULL,"amount" INTEGER NOT NULL,"minimumMinor" INTEGER NOT NULL DEFAULT 0,"maxUses" INTEGER NOT NULL,"used" INTEGER NOT NULL DEFAULT 0,"active" BOOLEAN NOT NULL DEFAULT false,"expiresAt" TIMESTAMP(3),"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL,CONSTRAINT "discount_codes_pkey" PRIMARY KEY ("code"));
+CREATE TABLE "return_cases" ("id" TEXT NOT NULL,"orderId" TEXT NOT NULL,"reason" TEXT NOT NULL,"status" TEXT NOT NULL DEFAULT 'REQUESTED',"refundReference" TEXT,"restocked" BOOLEAN NOT NULL DEFAULT false,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL,CONSTRAINT "return_cases_pkey" PRIMARY KEY ("id"));
+CREATE UNIQUE INDEX "return_cases_orderId_key" ON "return_cases"("orderId");
+ALTER TABLE "return_cases" ADD CONSTRAINT "return_cases_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "orders"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

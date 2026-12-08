@@ -1,3 +1,4 @@
+import {ReturnForm} from "./ReturnForm";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Badge } from "@eclat/ui";
@@ -37,6 +38,7 @@ export default async function OrderDetailPage({ params }: Props) {
 
   const jobs=await prisma.emailJob.findMany({where:{orderId:order.id},select:{id:true,kind:true,status:true,attempts:true,sentAt:true,lastError:true},orderBy:{createdAt:"asc"}});
   const marketingJobs=await prisma.marketingJob.findMany({where:{orderId:order.id},select:{status:true,attempts:true,sentAt:true,lastError:true,eventName:true}});
+  const returnCase=await prisma.returnCase.findUnique({where:{orderId:order.id}});
   const timeline=await prisma.adminAudit.findMany({where:{target:order.id,action:"ORDER_UPDATE"},orderBy:{createdAt:"desc"},take:50});
   const o = order as any;
   const addr = o.shippingAddress || {};
@@ -161,7 +163,8 @@ export default async function OrderDetailPage({ params }: Props) {
 
           <div className={cardClass} style={cardStyle}>
             <h2 className="font-medium text-[#2D2A2B]">Update order</h2>
-            <OrderStatusForm key={o.status+o.paymentStatus}
+            {(o.status==="DELIVERED"||returnCase)&&<ReturnForm id={o.id} status={returnCase?.status||null}/>}
+              <OrderStatusForm key={o.status+o.paymentStatus}
               paymentStatus={o.paymentStatus}
               orderId={o.id}
               currentStatus={o.status}

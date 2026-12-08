@@ -180,6 +180,8 @@ model Order {
   emailJobs       EmailJob[]
   attribution     Json?
   marketingJobs   MarketingJob[]
+  discountCode    String?
+  returnCase      ReturnCase?
   userId          String?
   email           String
   phone           String?
@@ -347,4 +349,30 @@ model MarketingJob {
   @@unique([orderId,eventName])
   @@index([status,nextAttempt])
   @@map("marketing_jobs")
+}
+
+model DiscountCode {
+  code String @id
+  kind String
+  amount Int
+  minimumMinor Int @default(0)
+  maxUses Int
+  used Int @default(0)
+  active Boolean @default(false)
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@map("discount_codes")
+}
+model ReturnCase {
+  id String @id @default(cuid())
+  orderId String @unique
+  reason String
+  status String @default("REQUESTED")
+  refundReference String?
+  restocked Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  order Order @relation(fields:[orderId],references:[id],onDelete:Restrict)
+  @@map("return_cases")
 }
