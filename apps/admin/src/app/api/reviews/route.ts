@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAllReviews, moderateReview } from "@eclat/db";
-import { requireAdminSession } from "@eclat/auth";
+import {requireAdminSession} from "@/lib/access";
 
 export async function GET(req: NextRequest) {
   const user = await requireAdminSession(req);

@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {prisma,getProducts,getProductById,createProduct,CheckoutError,Prisma} from "@eclat/db";
-import {requireAdminSession} from "@eclat/auth";
+import {requireAdminSession} from "@/lib/access";
 const bad=(message:string)=>{throw new CheckoutError(message);};
 function price(v:unknown){if((typeof v!=="string"&&typeof v!=="number")||String(v).trim()===""||!/^\d{1,8}(?:\.\d{1,2})?$/.test(String(v))||Number(v)<=0)throw new CheckoutError("Enter a valid PKR price.");return Number(v);}
 function stock(v:unknown){if((typeof v!=="string"&&typeof v!=="number")||!/^\d{1,6}$/.test(String(v)))throw new CheckoutError("Enter verified stock as a nonnegative whole number.");return Number(v);}

@@ -3,7 +3,7 @@ import {
   getAdminSettings,
   updateSettings,
 } from "@eclat/db";
-import { requireAdminSession } from "@eclat/auth";
+import {requireAdminSession} from "@/lib/access";
 
 export async function GET(req: NextRequest) {
   const user = await requireAdminSession(req);

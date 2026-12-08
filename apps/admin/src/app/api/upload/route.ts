@@ -3,7 +3,7 @@ import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import {randomUUID} from "node:crypto";
 import { validateImageFile } from "@eclat/ui";
-import { requireAdminSession } from "@eclat/auth";
+import {requireAdminSession} from "@/lib/access";
 import { rateLimit, RATE_LIMITS, clientKey } from "@eclat/config";
 
 /**

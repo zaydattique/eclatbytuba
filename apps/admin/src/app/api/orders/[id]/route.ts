@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getOrderById, updateOrderStatus, CheckoutError } from "@eclat/db";
-import { requireAdminSession } from "@eclat/auth";
+import {requireAdminSession} from "@/lib/access";
 
 export async function GET(
   req: NextRequest,
