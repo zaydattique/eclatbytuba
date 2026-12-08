@@ -22,8 +22,10 @@ resend=getpass.getpass("Resend sending API key (leave blank for staging): ").str
 if resend and not re.fullmatch(r"re_[A-Za-z0-9_-]+",resend):raise SystemExit("Invalid Resend key format")
 domain=input("Store domain [eclatbytuba.store]: ").strip() or "eclatbytuba.store"
 if not re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}",domain):raise SystemExit("Invalid domain")
+admin_domain=input("Admin hostname [admin."+domain+"]: ").strip() or "admin."+domain
+if not re.fullmatch(r"[a-z0-9.-]+\\.[a-z]{2,}",admin_domain):raise SystemExit("Invalid admin hostname")
 pg=secrets.token_hex(32)
-config={"POSTGRES_PASSWORD":pg,"DATABASE_URL":"postgresql://eclat:"+pg+"@db:5432/eclat?schema=public","AUTH_SECRET":secrets.token_hex(48),"ADMIN_EMAIL":admin,"ADMIN_PASSWORD_HASH":password_hash(p),"NEXT_PUBLIC_APP_URL":"https://"+domain,"NEXT_PUBLIC_ADMIN_URL":"https://admin."+domain,"EMAIL_FROM":"Éclat by Tuba <"+sender+">","MERCHANT_ORDER_EMAIL":merchant,"STORE_SUPPORT_EMAIL":support,"RESEND_API_KEY":resend,"COD_CHECKOUT_ENABLED":"false","WEB_PORT":"3300","ADMIN_PORT":"3301"}
+config={"POSTGRES_PASSWORD":pg,"DATABASE_URL":"postgresql://eclat:"+pg+"@db:5432/eclat?schema=public","AUTH_SECRET":secrets.token_hex(48),"ADMIN_EMAIL":admin,"ADMIN_PASSWORD_HASH":password_hash(p),"NEXT_PUBLIC_APP_URL":"https://"+domain,"NEXT_PUBLIC_ADMIN_URL":"https://"+admin_domain,"EMAIL_FROM":"Éclat by Tuba <"+sender+">","MERCHANT_ORDER_EMAIL":merchant,"STORE_SUPPORT_EMAIL":support,"RESEND_API_KEY":resend,"COD_CHECKOUT_ENABLED":"false","WEB_PORT":"3300","ADMIN_PORT":"3301"}
 fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
 with os.fdopen(fd,"w",encoding="utf-8") as f:
     for k,v in config.items():f.write(k+"="+safe(v)+"\n")

@@ -85,3 +85,30 @@ jobs:
           name: catalog-media-recovery
           path: recovered-media/
           retention-days: 14
+  vps-container-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare isolated synthetic environment
+        run: |
+          sudo install -d -m 0755 /srv/eclatbytuba/media/public/catalog /srv/eclatbytuba/media/public/uploads
+          sudo chown 1000:1000 /srv/eclatbytuba/media/public/uploads
+          python3 - <<'PY'
+          import hashlib, pathlib, secrets
+          password="isolated-ci-password-long"
+          salt=secrets.token_bytes(16)
+          h="pbkdf2-sha256$600000$"+salt.hex()+"$"+hashlib.pbkdf2_hmac("sha256",password.encode(),salt,600000).hex()
+          pg=secrets.token_hex(32)
+          cfg={"POSTGRES_PASSWORD":pg,"DATABASE_URL":"postgresql://eclat:"+pg+"@db:5432/eclat?schema=public","AUTH_SECRET":secrets.token_hex(48),"ADMIN_EMAIL":"owner@example.test","ADMIN_PASSWORD_HASH":h,"NEXT_PUBLIC_APP_URL":"https://example.test","NEXT_PUBLIC_ADMIN_URL":"https://admin.example.test","COD_CHECKOUT_ENABLED":"false","WEB_PORT":"3300","ADMIN_PORT":"3301"}
+          p=pathlib.Path(".env.vps.local")
+          p.write_text("".join(k+"='"+v+"'\n" for k,v in cfg.items()))
+          p.chmod(0o600)
+          PY
+      - name: Build and start dedicated containers
+        run: bash deploy/eclatctl stage
+      - name: Test storefront and protected admin endpoints
+        run: bash scripts/vps-smoke.sh
+      - name: Stop isolated CI containers
+        if: always()
+        run: docker compose --project-name eclatbytuba --env-file .env.vps.local -f compose.vps.yml down --remove-orphans

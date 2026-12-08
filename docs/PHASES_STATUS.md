@@ -90,3 +90,6 @@ Evidence (run 48037235474): 7/7 helper tests pass; isolated PostgreSQL integrati
 - Not production-ready: no browser E2E, VPS deployment, live email, verified inventory, full CMS, durable settings/analytics or Meta CAPI verification. Checkout remains disabled by default.
 
 Owner login: secure bootstrap and admin UI changes committed, CI verification pending; actual owner credentials must be created on VPS.
+
+### VPS deployment progress
+Owner hash/auth/session helper tests and existing CI passed (48039487317). Added Compose deployment, persistent media, HTTPS/Nginx examples, real Resend smoke test and container smoke job. VPS access, SSL, live mail and stock remain outstanding. No production changes.

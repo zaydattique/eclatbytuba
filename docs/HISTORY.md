@@ -70,3 +70,6 @@ Owner bootstrap uses PBKDF2 password hash, 12-hour issuer/audience-bound JWT, sa
 
 ## 2026-12-08 — VPS staging and transactional email configuration
 Added isolated Docker Compose services, loopback ports, Nginx examples, health endpoint, persistent media directory, private bootstrap, explicit email smoke test, outbox worker service and local backup command. No VPS changes or real sends performed. Runbook requires verified domain, credentials, inventory and staging acceptance. Docker deployment not yet exercised.
+
+### Verification additions
+Run 48039487317 passed owner authentication helper tests and full existing verification. Added CI container staging smoke tests for health, protected order API, login, CSRF, session cookie and storefront independent of stopped admin. Results pending.

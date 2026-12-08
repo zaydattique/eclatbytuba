@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 d=(docker compose --project-name eclatbytuba --env-file .env.vps.local -f compose.vps.yml)
 case "${1:-}" in
   stage)
+    grep -Fxq "COD_CHECKOUT_ENABLED='false'" .env.vps.local || { echo "Staging requires checkout closed." >&2; exit 1; }
     docker compose version >/dev/null
     [[ -d /srv/eclatbytuba/media/public/uploads && -d /srv/eclatbytuba/media/public/catalog ]] || { echo 'Create dedicated media directories first; see deploy/README.md'; exit 1; }
     "${d[@]}" build web

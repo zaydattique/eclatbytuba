@@ -1,6 +1,7 @@
 FROM node:22-bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/* && corepack enable && corepack prepare pnpm@9.12.0 --activate
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/* && npm install -g pnpm@9.12.0
 WORKDIR /app
+RUN chown node:node /app
 COPY --chown=node:node . .
 USER node
 ENV NEXT_TELEMETRY_DISABLED=1

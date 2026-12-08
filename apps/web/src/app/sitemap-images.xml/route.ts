@@ -1,6 +1,7 @@
 import { siteConfig } from "@eclat/config";
 import { getAllProducts } from "@/lib/products";
 
+export const dynamic = "force-dynamic";
 export async function GET() {
   const base = siteConfig.url;
   let urls = "";
@@ -13,7 +14,7 @@ export async function GET() {
   <url>
     <loc>${base}/products/${p.slug}</loc>
     <image:image>
-      <image:loc>${escapeXml(img)}</image:loc>
+      <image:loc>${escapeXml(new URL(img,base).toString())}</image:loc>
       <image:title>${escapeXml(p.name)} Pakistan</image:title>
       <image:caption>${escapeXml(p.name)} — COD, shipping Rs 250</image:caption>
     </image:image>
