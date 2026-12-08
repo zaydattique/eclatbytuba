@@ -1,3 +1,4 @@
+import {buyingGuides} from "@/lib/buying-guides";
 import Link from "next/link";
 import {cities} from "@/lib/delivery-cities";
 import { siteConfig } from "@eclat/config";
@@ -49,6 +50,7 @@ export default async function HtmlSitemapPage() {
 
       <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">Guides</h2>
       <ul className="mt-2 space-y-1 text-sm text-[#C45C7A]">
+        {buyingGuides.map(g=><li key={g.slug}><Link href={"/guides/"+g.slug} className="underline">{g.title}</Link></li>)}
         <li>
           <Link href="/guides/rhode-lip-peptide-pakistan" className="underline">
             Rhode Lip Peptide Pakistan

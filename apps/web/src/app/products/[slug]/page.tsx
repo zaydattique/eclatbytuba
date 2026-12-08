@@ -272,7 +272,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         </div>
       </section>
 
-      <section className="mt-10 rounded-2xl border border-[#EAD2DA] bg-white p-5"><h2 className="text-lg font-semibold">A little reading before you choose</h2><div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-[#792845]"><Link href={product.slug.includes("rhode")?"/guides/rhode-lip-peptide-pakistan":product.slug.includes("kiko")?"/guides/kiko-3d-hydra-pakistan":product.slug.includes("everyday-glam")?"/guides/everyday-glam-kit":"/guides"}>Beauty guides →</Link><Link href="/shipping">Delivery details →</Link><Link href="/returns">Returns →</Link><Link href="/contact">Ask us a question →</Link></div></section>
+      <section className="mt-10 rounded-2xl border border-[#EAD2DA] bg-white p-5"><h2 className="text-lg font-semibold">A little reading before you choose</h2><div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-[#792845]"><Link href={product.slug.includes("rhode")?"/guides/rhode-lip-peptide-pakistan":product.slug.includes("kiko")?"/guides/kiko-3d-hydra-pakistan":product.slug.includes("everyday-glam")?"/guides/everyday-glam-kit":"/guides"}>Beauty guides →</Link>{product.slug.includes("kiko")&&<Link href="/guides/kiko-brun-rose-vs-pearly-mauve">Compare gloss shades →</Link>}{product.slug.includes("rhode")&&<Link href="/guides/rhode-lip-tint-vs-peptide-set">Compare lip sets →</Link>}<Link href="/delivery">Delivery by city →</Link><Link href="/shipping">Delivery details →</Link><Link href="/returns">Returns →</Link><Link href="/contact">Ask us a question →</Link></div></section>
       <ReviewsSection productId={product.id} />
 
       {related.length > 0 && (

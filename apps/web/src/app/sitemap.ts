@@ -1,3 +1,4 @@
+import {buyingGuides} from "@/lib/buying-guides";
 import { MetadataRoute } from "next";
 import { siteConfig } from "@eclat/config";
 import { getAllProducts, getCategories } from "@/lib/products";
@@ -8,6 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteConfig.url;
 
   const staticPages: MetadataRoute.Sitemap = [
+ ...buyingGuides.map(g=>({url:base+"/guides/"+g.slug})),
     {url:base+"/delivery"}, {url:base+"/guides/rhode-vs-kiko"}, ...cities.map(c=>({url:base+"/delivery/"+c.slug})),
     { url: base, changeFrequency: "daily", priority: 1 },
     { url: `${base}/collections`, changeFrequency: "weekly", priority: 0.9 },

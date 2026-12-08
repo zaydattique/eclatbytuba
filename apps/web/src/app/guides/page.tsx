@@ -1,3 +1,4 @@
+import {buyingGuides} from "@/lib/buying-guides";
 import Link from "next/link";
 import { siteConfig } from "@eclat/config";
 import type { Metadata } from "next";
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 const GUIDES = [
+ ...buyingGuides.map(g=>({href:"/guides/"+g.slug,title:g.title,blurb:g.desc})),
  {href:"/guides/rhode-vs-kiko",title:"Rhode or Kiko? Find your lip look",blurb:"Compare prices, formats and delivery costs."},
  {href:"/delivery",title:"Beauty delivery by city",blurb:"Useful address tips for Pakistan’s major cities."},
   {
