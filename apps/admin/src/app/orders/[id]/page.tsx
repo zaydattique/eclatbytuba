@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@eclat/ui";
 import {prisma} from "@eclat/db";
 import { getOrderById } from "@/lib/data";
+import {EmailRetry} from "./EmailRetry";
 import { OrderStatusForm } from "./OrderStatusForm";
 
 interface Props {
@@ -34,7 +35,8 @@ export default async function OrderDetailPage({ params }: Props) {
     notFound();
   }
 
-  const jobs=await prisma.emailJob.findMany({where:{orderId:order.id},select:{kind:true,status:true,attempts:true,sentAt:true,lastError:true},orderBy:{createdAt:"asc"}});
+  const jobs=await prisma.emailJob.findMany({where:{orderId:order.id},select:{id:true,kind:true,status:true,attempts:true,sentAt:true,lastError:true},orderBy:{createdAt:"asc"}});
+  const timeline=await prisma.adminAudit.findMany({where:{target:order.id,action:"ORDER_UPDATE"},orderBy:{createdAt:"desc"},take:50});
   const o = order as any;
   const addr = o.shippingAddress || {};
   const badgeVariant = statusVariant[o.status] || "default";
@@ -86,7 +88,7 @@ export default async function OrderDetailPage({ params }: Props) {
             </div>
           </div>
 
-          <div className={cardClass} style={cardStyle}>
+          <div className={cardClass}><h2 className="font-medium">Order timeline</h2><p className="mt-2 text-sm">Order received · {o.createdAt.toLocaleString("en-PK",{timeZone:"Asia/Karachi"})}</p>{timeline.map(e=><div key={e.id} className="mt-2 border-t pt-2 text-sm"><p>{String((e.detail as any)?.from)} → {String((e.detail as any)?.to)}</p><p className="text-xs">{e.createdAt.toLocaleString("en-PK",{timeZone:"Asia/Karachi"})}</p></div>)}</div><div className={cardClass} style={cardStyle}>
             <h2 className="font-medium text-[#2D2A2B]">Payment</h2>
             <div className="mt-4 space-y-2 text-sm">
               {(o.payments || []).map((p: any) => (
@@ -126,7 +128,7 @@ export default async function OrderDetailPage({ params }: Props) {
         </div>
 
         <div className="space-y-6">
-          <div className={cardClass}><h2 className="font-medium">Transactional emails</h2><p className="mt-2 text-xs text-[#6B5E62]">SENT means accepted by provider, not confirmed inbox delivery.</p>{jobs.length?jobs.map(j=><div key={j.kind} className="mt-3 border-t pt-2 text-sm"><p>{j.kind==="CUSTOMER_CONFIRMATION"?"Customer confirmation":"Merchant notification"}</p><p>{j.status} · {j.attempts} attempts</p>{j.sentAt&&<p>{j.sentAt.toLocaleString("en-PK")}</p>}{j.lastError&&<p>{j.lastError}</p>}</div>):<p className="mt-2 text-sm">No queued emails.</p>}</div>
+          <div className={cardClass}><h2 className="font-medium">Transactional emails</h2><p className="mt-2 text-xs text-[#6B5E62]">SENT means accepted by provider, not confirmed inbox delivery.</p>{jobs.length?jobs.map(j=><div key={j.kind} className="mt-3 border-t pt-2 text-sm"><p>{j.kind==="CUSTOMER_CONFIRMATION"?"Customer confirmation":"Merchant notification"}</p><p>{j.status} · {j.attempts} attempts</p>{j.sentAt&&<p>{j.sentAt.toLocaleString("en-PK")}</p>}{j.lastError&&<p>{j.lastError}</p>}{j.status==="FAILED"&&j.lastError&&!j.lastError.includes("outcome unknown")&&<EmailRetry id={j.id}/>}</div>):<p className="mt-2 text-sm">No queued emails.</p>}</div>
           <div className={cardClass} style={cardStyle}>
             <h2 className="font-medium text-[#2D2A2B]">Customer</h2>
             <div className="mt-3 space-y-1 text-sm text-[#6B5E62]">

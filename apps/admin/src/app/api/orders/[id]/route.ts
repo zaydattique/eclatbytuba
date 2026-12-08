@@ -39,6 +39,7 @@ export async function PATCH(
       notes: body.notes,
       trackingNumber: body.trackingNumber,
       markCollected: body.markCollected===true,
+      actorId:user.id,
     });
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });

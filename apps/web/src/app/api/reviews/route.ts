@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if(typeof body.orderId!=="string"||typeof body.authorEmail!=="string"||typeof body.productId!=="string"||!Number.isInteger(Number(body.rating))||Number(body.rating)<1||Number(body.rating)>5||[["authorName",100],["title",150],["body",2000]].some(([k,n])=>body[k]!==undefined&&(typeof body[k]!=="string"||body[k].length>n)))return NextResponse.json({error:"Check your review details."},{status:400});
+    if(typeof body.orderId!=="string"||typeof body.authorEmail!=="string"||typeof body.productId!=="string"||!Number.isInteger(Number(body.rating))||Number(body.rating)<1||Number(body.rating)>5||([["authorName",100],["title",150],["body",2000]] as const).some(([k,n])=>body[k]!==undefined&&(typeof body[k]!=="string"||body[k].length>n)))return NextResponse.json({error:"Check your review details."},{status:400});
     const order=await prisma.order.findFirst({where:{orderNumber:body.orderId.trim().toUpperCase(),email:body.authorEmail.trim().toLowerCase(),status:"DELIVERED"},select:{id:true}});if(!order)return NextResponse.json({error:"No eligible matching order."},{status:400});
     await createReview({
       productId: body.productId,

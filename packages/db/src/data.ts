@@ -211,7 +211,7 @@ const orderTransitions: Record<string, string[]> = {
   PENDING:["CONFIRMED","CANCELLED"], CONFIRMED:["PROCESSING","CANCELLED"],
   PROCESSING:["SHIPPED","CANCELLED"], SHIPPED:["DELIVERED"], DELIVERED:[], CANCELLED:[], REFUNDED:[]
 };
-export async function updateOrderStatus(id:string,status:string,opts?:{notes?:string|null;trackingNumber?:string|null;markCollected?:boolean}){
+export async function updateOrderStatus(id:string,status:string,opts?:{notes?:string|null;trackingNumber?:string|null;markCollected?:boolean;actorId?:string}){
   if(typeof status!=="string"||!Object.hasOwn(orderTransitions,status))throw new CheckoutError("Invalid order status.");
   if(opts?.notes!=null&&(typeof opts.notes!=="string"||opts.notes.length>2000||opts.notes.split("\n").some(l=>l.startsWith("TRACKING:"))))throw new CheckoutError("Invalid notes.");
   if(opts?.trackingNumber!=null&&(typeof opts.trackingNumber!=="string"||!/^[A-Za-z0-9 -]{0,80}$/.test(opts.trackingNumber)))throw new CheckoutError("Invalid tracking number.");
@@ -243,6 +243,7 @@ export async function updateOrderStatus(id:string,status:string,opts?:{notes?:st
           ...(status==="DELIVERED"&&!old.deliveredAt?{deliveredAt:now}:{}),
           ...(collecting?{paymentStatus:"PAID",paidAt:now}:{}),
           ...(cancelling?{paymentStatus:"FAILED"}:{})},include:{items:true,payments:true}});
+        if(opts?.actorId)await tx.adminAudit.create({data:{actor:opts.actorId,action:"ORDER_UPDATE",target:id,detail:{from:old.status,to:updated.status,paymentBefore:old.paymentStatus,paymentAfter:updated.paymentStatus}}});
         return {...updated,...parseNotesField(updated.notes)};
       },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
     }catch(e){

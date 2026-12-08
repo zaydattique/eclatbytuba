@@ -315,3 +315,15 @@ model AnalyticsEvent {
   @@index([type,createdAt])
   @@map("analytics_events")
 }
+
+model AdminAudit {
+  id String @id @default(cuid())
+  actor String
+  action String
+  target String
+  detail Json?
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+  @@index([target,createdAt])
+  @@map("admin_audit")
+}

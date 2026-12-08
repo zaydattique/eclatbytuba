@@ -23,7 +23,7 @@ export async function POST(req:NextRequest){
  }catch(e){return fail(e);}
 }
 export async function PUT(req:NextRequest){
- if(!await requireAdminSession(req))return NextResponse.json({error:"Unauthorized"},{status:401});
+ const actor=await requireAdminSession(req);if(!actor)return NextResponse.json({error:"Unauthorized"},{status:401});
  try{
  const b=await req.json();if(typeof b.id!=="string")bad("Product ID required.");
  const expected=version(b.expectedUpdatedAt);
@@ -40,6 +40,7 @@ export async function PUT(req:NextRequest){
    if(b.categoryId!==undefined&&b.categoryId!==null&&(typeof b.categoryId!=="string"||!await tx.category.findUnique({where:{id:b.categoryId}})))bad("Unknown collection.");
    const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{name:name(b.name),price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,description:description(b.description),...(b.categoryId!==undefined?{categoryId:b.categoryId}:{}),isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:images(b.images),...(p.variants.length?{}:{inventory:stock(b.inventory)})}});
    if(result.count!==1)throw new CheckoutError("Product or stock changed. Reload before saving.",409);
+   await tx.adminAudit.create({data:{actor:actor.id,action:"PRODUCT_UPDATE",target:p.id,detail:{oldStock:p.inventory,newStock:p.variants.length?p.inventory:stock(b.inventory),shades:p.variants.map(v=>({id:v.id,before:v.inventory,after:stock(b.variants.find((x:{id:string})=>x.id===v.id).inventory)}))}}});
    return tx.product.findUniqueOrThrow({where:{id:p.id},include:{variants:true,category:true}});
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
  return NextResponse.json({product});
