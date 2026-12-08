@@ -64,3 +64,5 @@ export {getStoreContent,saveStoreContent} from "./content-store";
 
 export {normalizeCode,discountAmount} from "./discounts";
 export {manageReturn} from "./returns";
+
+export {buildBrowsingEvent} from "./marketing";

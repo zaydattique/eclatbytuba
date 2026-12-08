@@ -389,3 +389,19 @@ model StaffAccount {
   updatedAt DateTime @updatedAt
   @@map("staff_accounts")
 }
+
+model MarketingEvent {
+  id String @id
+  eventName String
+  datasetId String
+  payload Json
+  status String @default("PENDING")
+  attempts Int @default(0)
+  nextAttempt DateTime @default(now())
+  lockedUntil DateTime?
+  sentAt DateTime?
+  lastError String?
+  createdAt DateTime @default(now())
+  @@index([status,nextAttempt])
+  @@map("marketing_events")
+}

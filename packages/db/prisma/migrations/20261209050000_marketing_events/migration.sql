@@ -1,0 +1,2 @@
+CREATE TABLE "marketing_events" ("id" TEXT NOT NULL,"eventName" TEXT NOT NULL,"datasetId" TEXT NOT NULL,"payload" JSONB NOT NULL,"status" TEXT NOT NULL DEFAULT 'PENDING',"attempts" INTEGER NOT NULL DEFAULT 0,"nextAttempt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"lockedUntil" TIMESTAMP(3),"sentAt" TIMESTAMP(3),"lastError" TEXT,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,CONSTRAINT "marketing_events_pkey" PRIMARY KEY ("id"));
+CREATE INDEX "marketing_events_status_nextAttempt_idx" ON "marketing_events"("status","nextAttempt");

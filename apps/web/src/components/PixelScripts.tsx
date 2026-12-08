@@ -2,6 +2,7 @@
 
 import {useEffect,useState} from "react";
 import Script from "next/script";
+import {flushMeta,trackPage} from "./AnalyticsBeacon";
 import {captureMarketingTouch} from "@/lib/marketing-touch";
 
 /** Env-gated GA4 + Meta Pixel — no scripts if IDs empty. */
@@ -10,8 +11,9 @@ export function PixelScripts() {
   const [loaded,setLoaded]=useState(false);
   const [ids,setIds]=useState({gaId:"",metaPixelId:""});
   useEffect(()=>{try{setChoice(localStorage.getItem("eclat_marketing_consent"))}catch{}setLoaded(true)},[]);
-  useEffect(()=>{if(choice!=="yes")return;captureMarketingTouch();let active=true;fetch("/api/settings",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{if(active)setIds({gaId:/^G-[A-Z0-9]{4,20}$/.test(d.pixels?.gaId)?d.pixels.gaId:"",metaPixelId:/^[0-9]{5,30}$/.test(d.pixels?.metaPixelId)?d.pixels.metaPixelId:""})}).catch(()=>{});return()=>{active=false}},[choice]);
+  useEffect(()=>{if(choice!=="yes")return;captureMarketingTouch();trackPage();let active=true;fetch("/api/settings",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{if(active)setIds({gaId:/^G-[A-Z0-9]{4,20}$/.test(d.pixels?.gaId)?d.pixels.gaId:"",metaPixelId:/^[0-9]{5,30}$/.test(d.pixels?.metaPixelId)?d.pixels.metaPixelId:""})}).catch(()=>{});return()=>{active=false}},[choice]);
   function choose(value:string){try{localStorage.setItem("eclat_marketing_consent",value);if(value==="no"){sessionStorage.removeItem("eclat_marketing_touch");for(const name of ["_fbp","_fbc","_ga"])document.cookie=name+"=; Max-Age=0; path=/";}}catch{}if(choice==="yes"&&value==="no"){window.location.reload();return;}setChoice(value)}
+  useEffect(()=>{const ready=()=>flushMeta();window.addEventListener("eclat-meta-ready",ready);return()=>window.removeEventListener("eclat-meta-ready",ready)},[]);
   const gaId=choice==="yes"?ids.gaId:"";
   const metaId=choice==="yes"?ids.metaPixelId:"";
 
@@ -47,7 +49,7 @@ export function PixelScripts() {
             s.parentNode.insertBefore(t,s)}(window, document,'script',
             'https://connect.facebook.net/en_US/fbevents.js');
             fbq('init', '${metaId}');
-            fbq('track', 'PageView');
+            window.dispatchEvent(new Event('eclat-meta-ready'));
           `}
         </Script>
       ) : null}

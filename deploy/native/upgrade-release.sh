@@ -23,7 +23,7 @@ if ! diff -qr "$old/packages/db/prisma" "$new/packages/db/prisma" >/dev/null; th
     [[ -d "$m" ]] || continue
     [[ -d "$old/packages/db/prisma/migrations/$(basename "$m")" ]] && continue
     case "$(basename "$m")" in
-      20261209000000_durable_analytics|20261209010000_admin_audit|20261209020000_marketing_outbox|20261209030000_discount_returns|20261209040000_staff_accounts) ;;
+      20261209000000_durable_analytics|20261209010000_admin_audit|20261209020000_marketing_outbox|20261209030000_discount_returns|20261209040000_staff_accounts|20261209050000_marketing_events) ;;
       *) echo 'Unknown migration; abort'; exit 1;;
     esac
     if grep -Eiq '(^|;)[[:space:]]*(DROP|TRUNCATE|DELETE|UPDATE|RENAME)\b' "$m/migration.sql"; then echo 'Non-additive SQL; abort'; exit 1; fi
