@@ -3,7 +3,7 @@ import {WhatsAppLink} from "./WhatsAppLink";
 import { Bow } from "./BeautyArt";
 import { siteConfig } from "@eclat/config";
 
-export function Footer() {
+export function Footer({introduction}:{introduction:string}) {
   return (
     <footer className="border-t border-[#F0D6E0] bg-white">
       <div className="border-b border-[#F0D6E0] bg-[#FFF0F5] px-6 py-3 text-center text-sm text-[#2D2A2B]">
@@ -14,7 +14,7 @@ export function Footer() {
           <div>
             <Bow className="mb-2 w-14"/><h3 className="text-lg font-semibold text-[#792845]">{siteConfig.name}</h3>
             <p className="mt-2 text-sm text-[#6B5E62]">
-              Little beauty finds, clear prices and Pakistan-wide delivery.
+              {introduction}
             </p>
           </div>
           <div>

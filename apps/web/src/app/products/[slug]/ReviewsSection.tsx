@@ -85,7 +85,7 @@ export function ReviewsSection({ productId }: { productId: string }) {
                 {stats.count !== 1 ? "s" : ""}
               </>
             ) : (
-              "No reviews yet — be the first verified buyer"
+              "Be the first to share your experience"
             )}
           </p>
         </div>
@@ -106,12 +106,12 @@ export function ReviewsSection({ productId }: { productId: string }) {
           }}
         >
           <p className="text-xs text-[#6B5E62]">
-            Only verified purchases can review. Use the <strong>order ID</strong> from your
+            Only verified purchases can review. Use the <strong>order number</strong> from your
             confirmation and the <strong>same email</strong> used at checkout.
           </p>
           <Input
             required
-            placeholder="Order ID (e.g. o…)"
+            placeholder="Order number (EBT-…)"
             value={form.orderId}
             onChange={(e) => setForm({ ...form, orderId: e.target.value })}
           />
@@ -155,7 +155,7 @@ export function ReviewsSection({ productId }: { productId: string }) {
           />
           {err && <p className="text-sm text-[#C45C5C]">{err}</p>}
           <Button type="submit" disabled={loading}>
-            {loading ? "Submitting…" : "Submit for verification"}
+            {loading ? "Submitting…" : "Submit review"}
           </Button>
         </form>
       )}

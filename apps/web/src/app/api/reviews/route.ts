@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getProductReviews,
   getReviewStats,
-  createReview,
+  createReview,prisma,
 } from "@eclat/db";
 import { rateLimit, RATE_LIMITS, clientKey } from "@eclat/config";
 import { requireAdminApiSecret } from "@eclat/auth";
@@ -65,26 +65,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const review = await createReview({
+    if(typeof body.orderId!=="string"||typeof body.authorEmail!=="string"||typeof body.productId!=="string"||!Number.isInteger(Number(body.rating))||Number(body.rating)<1||Number(body.rating)>5||[["authorName",100],["title",150],["body",2000]].some(([k,n])=>body[k]!==undefined&&(typeof body[k]!=="string"||body[k].length>n)))return NextResponse.json({error:"Check your review details."},{status:400});
+    const order=await prisma.order.findFirst({where:{orderNumber:body.orderId.trim().toUpperCase(),email:body.authorEmail.trim().toLowerCase(),status:"DELIVERED"},select:{id:true}});if(!order)return NextResponse.json({error:"No eligible matching order."},{status:400});
+    await createReview({
       productId: body.productId,
-      orderId: body.orderId,
+      orderId: order.id,
       authorEmail: body.authorEmail,
       authorName: body.authorName,
       rating: Number(body.rating),
       title: body.title,
       body: body.body,
-      imageUrl: body.imageUrl,
+
     });
 
     return NextResponse.json(
       {
-        review,
-        message: "Review submitted. It will appear after admin approval.",
+        message: "Thank you for sharing your experience!",
       },
       { status: 201 }
     );
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Failed to submit review";
+    const message = "Unable to submit this review. Check your order details."
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

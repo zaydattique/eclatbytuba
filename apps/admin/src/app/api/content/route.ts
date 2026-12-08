@@ -1,0 +1,3 @@
+import {NextRequest,NextResponse} from "next/server";import {requireAdminSession} from "@eclat/auth";import {getStoreContent,saveStoreContent} from "@eclat/db";
+export async function GET(req:NextRequest){if(!await requireAdminSession(req))return NextResponse.json({error:"Unauthorized"},{status:401});return NextResponse.json(await getStoreContent(),{headers:{"Cache-Control":"no-store"}})}
+export async function PUT(req:NextRequest){if(!await requireAdminSession(req))return NextResponse.json({error:"Unauthorized"},{status:401});try{return NextResponse.json(await saveStoreContent(await req.json()))}catch{return NextResponse.json({error:"Check content lengths and image selection."},{status:400})}}

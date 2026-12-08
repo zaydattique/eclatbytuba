@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import localFont from "next/font/local";
 import "./globals.css";
+import {getStoreContent} from "@eclat/db";
 import { siteConfig } from "@eclat/config";
 import {WishlistProvider} from "@/context/WishlistContext";
 import {ShoppingFeedback} from "@/components/ShoppingFeedback";
@@ -15,7 +16,7 @@ const plusJakarta = localFont({src:"./fonts/PlusJakartaSans.ttf",weight:"200 800
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
     default: `${siteConfig.name} | Soft Gloss Beauty Pakistan`,
@@ -50,6 +51,7 @@ export const metadata: Metadata = {
   },
 };
 
+export async function generateMetadata():Promise<Metadata>{const c=await getStoreContent();return {...baseMetadata,icons:{icon:c.faviconUrl||"/brand-mark.svg"}}}
 export const viewport: Viewport = {
   themeColor: "#C45C7A",
   width: "device-width",
@@ -71,11 +73,12 @@ const orgJsonLd = {
   contactPoint:{"@type":"ContactPoint",telephone:siteConfig.whatsappDisplay,contactType:"customer service",areaServed:"PK"},
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const content=await getStoreContent();
   return (
     <html lang="en-PK">
       <body
@@ -87,9 +90,9 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g,"\\u003c") }}
         />
         <CartProvider><WishlistProvider>
-          <Header />
+          <Header announcement={content.announcement} logoUrl={content.logoUrl}/>
           <div id="main-content">{children}</div>
-          <Footer />
+          <Footer introduction={content.footerText}/>
           <PixelScripts />
           <Suspense fallback={null}>
             <AnalyticsBeacon />

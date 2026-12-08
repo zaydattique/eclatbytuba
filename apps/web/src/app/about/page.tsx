@@ -1,3 +1,4 @@
+import {getStoreContent} from "@eclat/db";
 import Link from "next/link";
 import { siteConfig } from "@eclat/config";
 import type { Metadata } from "next";
@@ -9,7 +10,8 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteConfig.url}/about` },
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const content=await getStoreContent();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "AboutPage",
@@ -34,9 +36,7 @@ export default function AboutPage() {
         About {siteConfig.name}
       </h1>
       <p className="mt-4 text-sm leading-relaxed text-[#6B5E62]">
-        {siteConfig.name} is a soft-gloss beauty store built for Pakistan.
-        We focus on lips, kits, and everyday glam — clear PKR pricing, cash on
-        delivery nationwide, and flat shipping of Rs 250.
+        {content.aboutText}
       </p>
       <h2 className="mt-10 text-xl font-semibold text-[#2D2A2B]">What we stand for</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#6B5E62]">

@@ -288,7 +288,7 @@ export async function createReview(input: {
   imageUrl?: string;
 }) {
   const email = input.authorEmail.trim().toLowerCase();
-  if (input.rating < 1 || input.rating > 5) throw new Error("Rating must be 1–5");
+  if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) throw new Error("Rating must be 1–5");
 
   const order = await getOrderById(input.orderId);
   if (!order) throw new Error("Order not found");
