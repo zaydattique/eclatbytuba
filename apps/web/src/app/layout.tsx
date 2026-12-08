@@ -23,6 +23,8 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   manifest: "/manifest.webmanifest",
+  alternates: { types: {"application/json":"/catalogue.json"} },
+  ...(process.env.GOOGLE_SITE_VERIFICATION?{verification:{google:process.env.GOOGLE_SITE_VERIFICATION}}:{}),
   icons: {icon:"/brand-mark.svg"},
   openGraph: {
     type: "website",

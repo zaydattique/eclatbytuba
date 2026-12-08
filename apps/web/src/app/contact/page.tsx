@@ -14,7 +14,7 @@ export default function ContactPage() {
     "@type": "Organization",
     name: siteConfig.name,
     url: siteConfig.url,
-    email: "hello@eclatbytuba.com",
+    email: siteConfig.email || "eclatbytuba@gmail.com",
     areaServed: "PK",
   };
 
@@ -32,8 +32,8 @@ export default function ContactPage() {
       <ul className="mt-8 space-y-3 text-sm text-[#2D2A2B]">
         <li>
           <strong>Email:</strong>{" "}
-          <a href="mailto:hello@eclatbytuba.com" className="text-[#C45C7A] underline">
-            hello@eclatbytuba.com
+          <a href={"mailto:"+(siteConfig.email||"eclatbytuba@gmail.com")} className="text-[#C45C7A] underline">
+            {siteConfig.email||"eclatbytuba@gmail.com"}
           </a>
         </li>
         <li>

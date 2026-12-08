@@ -5,13 +5,13 @@
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFF0F5",
-  "theme_color": "#C45C7A",
+  "theme_color": "#792845",
   "lang": "en-PK",
   "icons": [
     {
-      "src": "/og.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "/brand-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]

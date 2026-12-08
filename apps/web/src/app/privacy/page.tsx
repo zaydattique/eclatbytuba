@@ -26,8 +26,8 @@ export default function PrivacyPage() {
       <h2 className="mt-8 text-lg font-semibold text-[#2D2A2B]">Contact</h2>
       <p className="mt-3 text-sm text-[#6B5E62]">
         Questions:{" "}
-        <a href="mailto:hello@eclatbytuba.com" className="text-[#C45C7A] underline">
-          hello@eclatbytuba.com
+        <a href={"mailto:"+(siteConfig.email||"eclatbytuba@gmail.com")} className="text-[#C45C7A] underline">
+          {siteConfig.email||"eclatbytuba@gmail.com"}
         </a>
       </p>
     </main>
