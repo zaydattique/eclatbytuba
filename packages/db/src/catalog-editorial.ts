@@ -1,7 +1,7 @@
 import catalogSeed from "./catalog-seed";
 // Individually written from the retained catalogue; no fabricated efficacy or authenticity claims.
 export const editorial:Record<string,string>={
-  "eclat-everyday-glam-kit": "An eight-piece makeup bundle for building a compact everyday beauty routine. Choose this kit when you want to shop several makeup essentials together.",
+  "eclat-everyday-glam-kit": "An eight-piece makeup deal for building a compact everyday beauty routine. Choose this deal when you want to shop several makeup essentials together.",
   "18-color-mini-capsule-lipstick-pack": "Eighteen miniature lipsticks in one capsule pack, offering a collection of lip colours in a compact format.",
   "6-shade-lipstick-set-with-case": "Six lipstick shades supplied with a travel case. A convenient way to keep different lip colours together.",
   "press-on-nail-tips-set-multicolor-pack": "A multicolour selection of press-on nail tips with over 20 colour options. Choose a colour to match your outfit.",
@@ -15,13 +15,13 @@ export const editorial:Record<string,string>={
   "3-in-1-lip-tint-gloss-lipstick-set-red-edition": "A red-themed lip trio containing tint, gloss and lipstick. Wear each format alone or pair compatible products for your chosen finish.",
   "9-piece-lip-essentials-bundle-lipstick-gloss-liner": "A nine-piece lip essentials bundle combining lipstick, gloss and liner for experimenting with lip colour and definition.",
   "mocallure-12-shade-matte-liquid-lipstick-set": "Twelve shades of matte liquid lipstick in one Mocallure set. Choose different colours for everyday and evening looks.",
-  "pink-beauty-kit": "A pink-themed makeup kit for shoppers who enjoy a coordinated beauty colour palette.",
+  "pink-beauty-kit": "A pink-themed makeup deal for shoppers who enjoy a coordinated beauty colour palette.",
   "5-trendy-nail-paints-bundle-eclat-nail-deal": "A five-piece nail paint bundle for rotating manicure colours throughout the week.",
-  "mini-glam-bundle": "A compact makeup bundle featuring lip and eye products, suited to putting together a smaller beauty bag.",
+  "mini-glam-bundle": "A compact makeup deal featuring lip and eye products, suited to putting together a smaller beauty bag.",
   "luxe-marble-finish-vanity-makeup-organizer-tray": "A marble-finish vanity organiser tray for arranging makeup and beauty accessories on your dressing table.",
   "givenchy-matte-lipstick-nude": "A nude lipstick in a chrome-style case with a velvet matte finish. Pair a neutral lip colour with your everyday makeup.",
-  "the-ultimate-makeup-bundle": "A seventeen-piece makeup bundle for building a larger beauty collection in one purchase.",
-  "brown-beauty-kit": "A brown-themed makeup kit for putting together a coordinated warm or neutral colour story.",
+  "the-ultimate-makeup-bundle": "A seventeen-piece makeup deal for building a larger beauty collection in one purchase.",
+  "brown-beauty-kit": "A brown-themed makeup deal for putting together a coordinated warm or neutral colour story.",
   "4d-max-volume-mascara": "A mascara for defining lashes and creating a more pronounced eye makeup look.",
   "miss-betty-you-love-chain-lip-gloss": "A Miss Betty lip gloss with a decorative chain accessory, combining a glossy lip product and a playful packaging detail.",
   "kiss-beauty-charm-eyeliner": "A liquid eyeliner with a decorative charm, for creating lines and definition around the eyes.",
@@ -85,17 +85,17 @@ export const correctedCategories:Record<string,string>={
 
 // Individual purchase-decision guidance, not laboratory or authenticity claims.
 export const shoppingNotes:Record<string,string>={
-  "eclat-everyday-glam-kit": "Start by checking which eight pieces you actually need. If you already have base makeup, compare this kit with the Mini Glam Bundle rather than buying duplicates. Confirm any complexion shades before ordering.",
+  "eclat-everyday-glam-kit": "Start by checking which eight pieces you actually need. If you already have base makeup, compare this deal with the Mini Glam Bundle rather than buying duplicates. Confirm any complexion shades before ordering.",
   "18-color-mini-capsule-lipstick-pack": "Choose the capsule pack for trying several lip colours in a small format, rather than buying eighteen full-size lipsticks. Check the package for individual size and colour names.",
   "6-shade-lipstick-set-with-case": "The included case distinguishes this set from loose lipstick packs. Compare the six colours with your existing lip collection and check how the case closes before travelling.",
   "press-on-nail-tips-set-multicolor-pack": "Check tip widths against your natural nails before choosing a colour. Adhesive, sizing and removal method should be checked on the actual pack; do not assume glue is included.",
   "3-piece-lip-gloss-liner-oil-set": "Use the liner for definition and choose gloss or oil for the finishing step. This trio is suited to someone who wants three different lip formats rather than several lipstick colours.",
   "anylady-eyeshadow-blush-lip-gloss-palette": "This combines three makeup steps in a single palette. Compare the eye and cheek colours before choosing it instead of a separate lip set or standalone eyeshadow palette.",
   "5-shade-long-lasting-lipstick-set": "Compare this five-colour selection with the four-piece Hey Girl pack and six-shade case set. Wear time varies with application and eating; check the packaging rather than assuming a fixed duration.",
-  "3-givenchy-rouge-grain-lipstick-set": "Compare the three-piece format with the individual nude lipstick. Check the actual packaging and product identity before purchase; the set name alone does not establish authenticity.",
+  "3-givenchy-rouge-grain-lipstick-set": "Compare the three-piece format with the individual nude lipstick. Check the actual packaging and packaging and shade names before purchase.",
   "5-shade-nude-nail-polish-set": "Five neutral colours offer more choice than the four-piece nude pack. For a coordinated manicure, select one shade or alternate complementary neutral colours.",
   "6-piece-lip-tint-gloss-lipstick-bundle": "This six-piece option combines multiple lip formats. Choose it if you want to experiment with layering, rather than a set consisting entirely of matte lipstick.",
-  "4-rhode-lip-peptide": "Compare the four-piece price with the individual lip tint price, including one delivery charge. Check the actual set packaging for the exact shade names, volumes and product identity before buying.",
+  "4-rhode-lip-peptide": "Compare the four-piece price with the individual lip tint price, including one delivery charge. Check the actual set packaging for the exact shade names, volumes before buying.",
   "3-in-1-lip-tint-gloss-lipstick-set-red-edition": "The red theme is the distinction from the other multi-format lip bundles. Use the tint, gloss or lipstick separately, or pair products if their textures work together.",
   "9-piece-lip-essentials-bundle-lipstick-gloss-liner": "A larger selection than the three-piece gloss, liner and oil trio. Check which liner and lipstick colours you would use regularly before choosing this nine-piece option.",
   "mocallure-12-shade-matte-liquid-lipstick-set": "Choose this pack if you prefer a collection of liquid matte colours rather than mixed lip formats. Check individual colour names on the package and allow the product to set according to its directions.",
@@ -103,9 +103,9 @@ export const shoppingNotes:Record<string,string>={
   "5-trendy-nail-paints-bundle-eclat-nail-deal": "This five-colour selection is an alternative to the explicitly nude sets. Check the actual polish colours before buying; choose a clear top coat separately if needed.",
   "mini-glam-bundle": "A smaller lip-and-eye bundle can be a practical choice if you already own foundation and powder. Compare its actual pieces with the eight-piece Everyday Glam Kit.",
   "luxe-marble-finish-vanity-makeup-organizer-tray": "Measure the space available on your dressing table and the bases of your bottles before ordering. The marble finish describes the appearance, not necessarily the material.",
-  "givenchy-matte-lipstick-nude": "A single neutral lipstick is useful if you do not need a multi-colour set. Compare with the three-piece Rouge Grain listing, and confirm the exact packaging and shade.",
+  "givenchy-matte-lipstick-nude": "A single neutral lipstick is useful if you do not need a multi-colour set. Compare with the three-piece Rouge Grain listing, and confirm the shade and packaging.",
   "the-ultimate-makeup-bundle": "The seventeen-piece option is for shoppers comparing larger bundles. Check each included item and complexion shade before choosing it over the smaller eight-piece kit.",
-  "brown-beauty-kit": "Choose the brown colour theme for a coordinated neutral makeup selection. Compare with the pink kit and ask for the exact current contents if a particular item matters.",
+  "brown-beauty-kit": "Choose the brown colour theme for a coordinated neutral makeup selection. Compare with the pink deal and ask for the exact current contents if a particular item matters.",
   "4d-max-volume-mascara": "Choose mascara when you want lash definition without a separate false-lash application step. Follow the wand and removal instructions, and avoid sharing eye makeup.",
   "miss-betty-you-love-chain-lip-gloss": "The decorative chain is the packaging distinction. Check the actual colour and attachment before choosing it as a small gift or a single gloss purchase.",
   "kiss-beauty-charm-eyeliner": "The charm detail distinguishes the packaging from plain liquid liners. Check the tip shape and colour before buying if you prefer a particular eyeliner application method.",
@@ -117,7 +117,7 @@ export const shoppingNotes:Record<string,string>={
   "lip-balm": "A balm is a separate lip-care step, not the same as a tinted gloss. Check ingredients and directions on the packaging, particularly if you have known sensitivities.",
   "makeup-brush": "Match the brush shape to your intended application rather than treating one brush as suitable for every step. Wash and dry reusable tools according to their material and directions.",
   "miss-rose-primer": "Primer goes before foundation in a typical base routine. Confirm the particular primer type on the packaging, and choose a texture that works with your existing base products.",
-  "huda-beauty-lipstick": "Choose a single lip colour if you already have a liner and do not need a bundle. Confirm exact shade and product identity from the actual packaging before ordering.",
+  "huda-beauty-lipstick": "Choose a single lip colour if you already have a liner and do not need a bundle. Confirm exact shade from the actual packaging before ordering.",
   "lareen-eyeshades": "Choose a palette based on the colours you would use together, not only the number of pans. Check the actual palette for matte and shimmer finishes.",
   "mtk-perfection-6-in-1-dry-eyeliner-kit": "The dry eyeliner format differs from liquid liners. Check the included applicator and package directions before choosing it for a particular line or colour look.",
   "mocallure-eyeshades": "Compare this dedicated eye palette with Mocallure's book-style face-and-eye option. Choose the eye-only format when you already own cheek and base products.",
@@ -129,7 +129,7 @@ export const shoppingNotes:Record<string,string>={
   "beauty-blender-sponge-box-pack-of-2": "The boxed two-piece format makes it possible to keep a separate applicator for different makeup steps. Check the actual sponge shapes and care instructions.",
   "nail-polish-nude-pack-of-4": "Four nude shades are a compact neutral nail collection. Compare with the five-shade nude set if you want an additional colour; use the actual shade photos when choosing.",
   "st-london-eye-lashes": "Check lash length, band style and whether adhesive is included. Choose a lash shape that suits your preferred eye look, and follow safe fitting and removal directions.",
-  "rhode-lip-tint": "Choose the individual tint when you want one lip product rather than a four-piece set. Verify exact shade, size and identity from the actual packaging; compare both delivered totals.",
+  "rhode-lip-tint": "Choose the individual tint when you want one lip product rather than a four-piece set. Verify exact shade, size from the actual packaging; compare both delivered totals.",
   "hudamoji-glitter": "Loose glitter can be used for an accent only where the package specifically permits. Do not assume every glitter is safe near the eyes; check the label before application.",
   "she-glam-foundation": "Match foundation to your complexion and undertone. Compare the foundation with the skin tint if you prefer a simpler base routine; confirm the exact product and shade first.",
   "she-glam-tint": "A skin tint is a different base format from foundation. Check its shade and actual coverage description on the packaging before choosing between the two.",
@@ -152,7 +152,7 @@ export const shoppingNotes:Record<string,string>={
   "msyaho-highlighter-blusher": "The combined cheek-colour and highlighter format is an alternative to purchasing two separate products. Choose the actual shades to coordinate with your lip and eye look.",
   "makeup-sponge-beauty-blender-pack-of-2": "Two sponges let you separate base and blending steps. Compare with the boxed two-sponge pack based on the actual shapes and sizes shown.",
   "anylady-glam-18-color-eyeshadow-palette": "An eighteen-colour eye palette is useful when you want to combine several shades. Check the actual pans for colour and finish, and compare with the smaller all-in-one palette.",
-  "kiko-3d-hydra-lipgloss": "Compare 01 Clear with 05 Pearly Pink for layering or a pink look; compare 17 Pearly Mauve with 21 Brun Rose for muted colour combinations. Choose the exact available shade and verify product identity and volume from its packaging."
+  "kiko-3d-hydra-lipgloss": "Compare 01 Clear with 05 Pearly Pink for layering or a pink look; compare 17 Pearly Mauve with 21 Brun Rose for muted colour combinations. Choose the exact available shade and check the volume on its packaging."
 };
 
 const archivedDescriptions=new Map(catalogSeed.products.map(p=>[p.slug,p.description]));
