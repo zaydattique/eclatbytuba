@@ -32,6 +32,7 @@ const baseMetadata: Metadata = {
     locale: "en_PK",
     url: siteConfig.url,
     siteName: siteConfig.name,
+    images:[{url:"/brand-icon.webp",alt:siteConfig.name}],
     title: siteConfig.name,
     description: siteConfig.description,
   },
@@ -59,10 +60,13 @@ export const viewport: Viewport = {
 
 const orgJsonLd = {
   "@context": "https://schema.org",
-  "@type": "Organization",
+  "@type": "OnlineStore",
+  "@id": siteConfig.url+"/#store",
   name: siteConfig.name,
   url: siteConfig.url,
-  logo: `${siteConfig.url}/brand-logo.webp`,
+  logo: `${siteConfig.url}/brand-icon.webp`,
+  currenciesAccepted:"PKR",
+  paymentAccepted:"Cash on delivery",
   description: siteConfig.description,
   email: siteConfig.email,
   areaServed: {
@@ -86,7 +90,7 @@ export default async function RootLayout({
       >
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g,"\\u003c") }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify({...orgJsonLd,logo:new URL(content.logoUrl||"/brand-icon.webp",siteConfig.url).href}).replace(/</g,"\\u003c") }}
         />
         <CartProvider><WishlistProvider>
           <Header announcement={content.announcement} logoUrl={content.logoUrl} navLabels={{shop:content.shopLabel,collections:content.collectionLabel,guides:content.guideLabel}} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"}/>
