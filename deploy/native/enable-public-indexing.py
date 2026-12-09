@@ -23,7 +23,9 @@ def candidate_files():
         if not path.is_file() or not path.is_relative_to("/etc/nginx"):continue
         s=path.read_text()
         # Conservative: only dedicated storefront config files, not shared admin or other sites.
-        names=[n for group in re.findall(r"(?m)^\s*server_name\s+([^;]+);",s) for n in group.split()]
+        groups=re.findall(r"(?m)^\s*server_name\s+([^;]+);",s)
+        if len(groups)!=len(re.findall(r"(?m)^\s*server\s*\{",s)):continue
+        names=[n for group in groups for n in group.split()]
         if HOST not in names or any(n not in {HOST,"www."+HOST} for n in names):continue
         matches=list(HEADER.finditer(s))
         if len(matches)!=1:continue
@@ -68,7 +70,7 @@ def main():
         else:raise RuntimeError("Public indexing/admin protection verification failed")
         # Check storefront health without submitting an order or touching data.
         run("curl","-fsS","--max-time","10","https://"+HOST+"/api/health")
-    except Exception:
+    except BaseException:
         replace(path,source,stat.S_IMODE(info.st_mode),info.st_uid,info.st_gid)
         run("nginx","-t");run("systemctl","reload","nginx")
         raise
