@@ -50,3 +50,8 @@ html{scrollbar-gutter:stable}
 
 /* Defer paint/layout of below-fold discovery sections, not their crawlable content. */
 .eclat-below-fold{content-visibility:auto;contain-intrinsic-size:auto 110px}
+
+.eclat-loader-bow{transform-origin:50% 50%;animation:eclat-loader-sway 1.35s ease-in-out infinite}.eclat-loader-spark{animation:eclat-loader-shine 1.35s ease-in-out infinite}
+@keyframes eclat-loader-sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes eclat-loader-shine{0%,100%{opacity:.35}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.eclat-loader-bow,.eclat-loader-spark{animation:none!important}}
