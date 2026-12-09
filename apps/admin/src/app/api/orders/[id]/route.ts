@@ -4,14 +4,14 @@ import {requireAdminSession} from "@/lib/access";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await requireAdminSession(req);
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const order = await getOrderById(params.id);
+    const order = await getOrderById((await params).id);
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
@@ -24,7 +24,7 @@ export async function GET(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await requireAdminSession(req);
   if (!user) {
@@ -35,7 +35,7 @@ export async function PATCH(
     if (!body.status) {
       return NextResponse.json({ error: "status is required" }, { status: 400 });
     }
-    const order = await updateOrderStatus(params.id, body.status, {
+    const order = await updateOrderStatus((await params).id, body.status, {
       notes: body.notes,
       trackingNumber: body.trackingNumber,
       markCollected: body.markCollected===true,

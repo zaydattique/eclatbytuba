@@ -19,11 +19,11 @@ import {
 import type { Metadata } from "next";
 
 interface Props {
-  params: { slug: string }; searchParams?: { shade?: string };
+  params: Promise<{ slug: string }>; searchParams: Promise<{ shade?: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = await getProductBySlug(params.slug);
+  const product = await getProductBySlug((await params).slug);
   if (!product) return { title: "Product" };
   const seoProduct = {
     ...product,
@@ -92,7 +92,7 @@ function renderMarkdownish(text: string) {
 }
 
 export default async function ProductDetailPage({ params, searchParams }: Props) {
-  const product = await getProductBySlug(params.slug);
+  const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
 
   const seoProduct = {
@@ -102,7 +102,8 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
       product.compareAtPrice != null ? Number(product.compareAtPrice) : null,
   };
 
-  const selectedShade=product.variants?.find(v=>v.isActive&&v.id===searchParams?.shade);
+  const query=await searchParams;
+  const selectedShade=product.variants?.find(v=>v.isActive&&v.id===query?.shade);
   const all = await getAllProducts(product.category?.slug);
   const related = all.filter((p) => p.id !== product.id).slice(0, 4);
   const stats = await getReviewStats(product.id);
@@ -234,7 +235,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
 
           {selectedShade&&<p className="mt-2 text-sm font-semibold text-[#792845]">Selected shade: {selectedShade.name}</p>}
           <div className="mt-3">
-            <AddToCartButton product={product} initialShade={typeof searchParams?.shade==="string"?searchParams.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={siteConfig.whatsapp} />
+            <AddToCartButton product={product} initialShade={typeof query?.shade==="string"?query.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={siteConfig.whatsapp} />
           </div>
 
           <div className="mt-3 rounded-xl border border-[#F0D6E0] bg-[#FFF0F5] p-3 text-sm text-[#2D2A2B]">

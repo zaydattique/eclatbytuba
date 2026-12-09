@@ -12,11 +12,12 @@ const metadata: Metadata = {
 };
 
 interface Props {
-  searchParams: { category?: string; q?: string; sort?: string };
+  searchParams: Promise<{ category?: string; q?: string; sort?: string }>;
 }
 
-export function generateMetadata({searchParams}:Props):Metadata{return {...metadata,...(searchParams.q||searchParams.sort||searchParams.category?{robots:{index:false,follow:true}}:{})}}
-export default async function ProductsPage({ searchParams }: Props) {
+export async function generateMetadata({searchParams:pending}:Props):Promise<Metadata>{const searchParams=await pending;return {...metadata,...(searchParams.q||searchParams.sort||searchParams.category?{robots:{index:false,follow:true}}:{})}}
+export default async function ProductsPage({ searchParams:pending }: Props) {
+  const searchParams=await pending;
   const category = typeof searchParams.category==="string"?searchParams.category:undefined;
   // Prefer collections URLs — redirect-style hint via links below
   const [all, categories] = await Promise.all([

@@ -9,7 +9,7 @@ import {EmailRetry} from "./EmailRetry";
 import { OrderStatusForm } from "./OrderStatusForm";
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 const statusVariant: Record<
@@ -32,7 +32,7 @@ const cardStyle = {
 };
 
 export default async function OrderDetailPage({ params }: Props) {await requirePage("/orders");
-  const order = await getOrderById(params.id);
+  const order = await getOrderById((await params).id);
   if (!order) {
     notFound();
   }

@@ -3,10 +3,10 @@ import { getProductBySlug } from "@eclat/db";
 
 export async function GET(
   _req: NextRequest,
-  { params }: { params: { slug: string } }
+  { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
-    const product = await getProductBySlug(params.slug);
+    const product = await getProductBySlug((await params).slug);
     if (!product || !product.isActive) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }

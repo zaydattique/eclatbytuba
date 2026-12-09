@@ -8,14 +8,15 @@ import { collectionCanonical,commercialCollections } from "@/lib/seo";
 import type { Metadata } from "next";
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const {slug}=await params;
   const categories = await getCategories();
-  const cat = (categories as any[]).find((c) => c.slug === params.slug);
+  const cat = (categories as any[]).find((c) => c.slug === slug);
   if (!cat) return { title: "Collection" };
-  const title = `${cat.name} Pakistan | COD | Shipping Rs 250 | ${siteConfig.name}`;
+  const title = commercialCollections[cat.slug]?.title||`${cat.name} Online in Pakistan`;
   const description = (commercialCollections[cat.slug]?.intro||cat.description||`Shop ${cat.name} in Pakistan.`).slice(0,160);
   const canonical = collectionCanonical(cat.slug);
   return {
@@ -27,8 +28,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CollectionPage({ params }: Props) {
+  const {slug}=await params;
   const categories = await getCategories();
-  const cat = (categories as any[]).find((c) => c.slug === params.slug);
+  const cat = (categories as any[]).find((c) => c.slug === slug);
   if (!cat) notFound();
 
   const products = await getAllProducts(cat.slug);
@@ -75,13 +77,13 @@ export default async function CollectionPage({ params }: Props) {
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
+    <main className="mx-auto max-w-6xl px-3 py-3 sm:px-6 sm:py-5">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g,"\\u003c") }}
       />
 
-      <nav className="mb-6 text-xs text-[#6B5E62]">
+      <nav className="mb-2 text-xs text-[#6B5E62]">
         <Link href="/" className="hover:text-[#C45C7A]">
           Home
         </Link>
@@ -93,7 +95,7 @@ export default async function CollectionPage({ params }: Props) {
         <span className="text-[#2D2A2B]">{cat.name}</span>
       </nav>
 
-      <div className="flex items-center justify-between gap-4 rounded-[24px] border border-[#EAD2DA] bg-[#FFF8F3] p-5"><div><h1 className="text-3xl font-semibold text-[#2D2A2B] md:text-4xl">
+      <div className="flex items-center justify-between gap-2 rounded-[20px] border border-[#EAD2DA] bg-[#FFF8F3] p-3"><div><h1 className="text-xl font-semibold text-[#2D2A2B] md:text-3xl">
         {commercial?.title||cat.name+" in Pakistan"}
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#6B5E62]">
@@ -103,13 +105,13 @@ export default async function CollectionPage({ params }: Props) {
         COD · Shipping Rs 250 · All Pakistan
       </p>
 
-      </div><BeautyArt kind={cat.slug} className="h-24 w-24 shrink-0 sm:h-40 sm:w-40"/></div>
+      </div><BeautyArt kind={cat.slug} className="h-20 w-20 shrink-0 sm:h-24 sm:w-24"/></div>
       <Link href="/collections" className="mt-4 inline-block text-sm font-semibold text-[#792845] underline">Explore all collections</Link>
       <div className="mt-3 flex flex-wrap gap-2">{commercial?.links.map(([href,label])=><Link key={href} href={href} className="rounded-full border border-[#EAD2DA] bg-white px-3 py-2 text-xs font-semibold text-[#792845]">{label}</Link>)}</div>
       {products.length === 0 ? (
         <p className="mt-16 text-center text-[#6B5E62]">No products in this collection yet.</p>
       ) : (
-        <div className="mt-10 grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
           {products.map((product) => (
             <ProductCard key={product.id} productId={product.id}
               name={product.name}
@@ -123,7 +125,7 @@ export default async function CollectionPage({ params }: Props) {
         </div>
       )}
 
-      <section className="mt-16 max-w-2xl rounded-[20px] border border-[#F0D6E0] bg-white p-6">
+      <section className="mt-4 max-w-2xl rounded-xl border border-[#F0D6E0] bg-white p-3">
         <h2 className="text-lg font-semibold text-[#2D2A2B]">
           Why shop {cat.name} from {siteConfig.name}?
         </h2>
