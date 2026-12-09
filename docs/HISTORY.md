@@ -144,3 +144,7 @@ Verified b311b2c CI build/security/container/checkout, 122-page SEO crawl and fo
 
 ## 2026-12-10 — final regression and mobile remediation
 756055d isolated reports: all ten accessibility/SEO/best-practices scores 100; desktop performance 100; mobile home 84, Rhode 99, Kiko 100, Everyday 97, lip gloss collection 98. Container regression failed on hard-coded production canonical in staging test (staging URL example.test). Compare shared page canonical to the actual configured /products canonical; retain noindex. Reduced duplicate home cards and deferred below-fold rendering; verified old indexed Shopify eye URLs mapped to /collections/eyes. Added share payload, selection and recent-history browser coverage. Indexing helper additionally checks private route headers; execute only after new release is active. Fresh final CI and live results pending.
+
+
+## 2026-12-10 — post-launch error and loading experience
+Owner output confirms 16059c8 active, health OK and isolated backup restore passed (zero persisted media files). Public indexing helper refused mixed storefront/admin vhost; admin protection must remain. Added compact illustrated 404, generic route/root error boundaries and animated bow status for actual shopping requests only, respecting reduced motion. No forced splash or artificial delay. Added true HTTP 404 regression checks; final CI pending. Existing live release remains unchanged by repository edits.
