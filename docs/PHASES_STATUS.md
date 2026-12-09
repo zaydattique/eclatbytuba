@@ -129,3 +129,5 @@ Actual owner VPS backup and isolated restoration passed (68 products, no orders,
 Stock initialization successfully applied by owner (COMMIT, 1,460 units). Main merged. Live VPS remains old release until security/runtime fixes and deployment. Preview screenshot artifact available from 48251330463; no claim of live design changes.
 
 Owner-requested visual correction committed directly to main and synced recovery branch: SVG-only homepage, compact cards, expanded navigation, actual brand assets, compact product details and separate validated address fields. New CI pending. Old live release still active; COD must not be activated before secure release and real checkout/email validation.
+
+Phase 5 dependency remediation: isolated lock resolution audit passed (48257269111, zero findings). Next 15.5.29 maintenance support is temporary through Jan 31 2027. Full frozen-lockfile CI, actual secure artifact, Node patch verification and production checkout/mail test remain required. Production stock not touched.
