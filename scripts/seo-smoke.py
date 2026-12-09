@@ -76,6 +76,12 @@ for path in urls:
                 target=urllib.parse.urlsplit(o["url"]);assert target.path+"?"+target.query in page.links,(path,"variant not crawlable")
     links.update(urllib.parse.urlsplit(h).path for h in page.links if h.startswith("/") and not h.startswith("//"))
 assert not (set(urls)-links- {"/"}),set(urls)-links
+for missing in ["/eclat-ci-page-not-found","/products/eclat-ci-missing-product","/collections/eclat-ci-missing-collection"]:
+    try:get(missing);raise AssertionError(("expected 404",missing))
+    except urllib.error.HTTPError as e:
+        assert e.code==404,(missing,e.code)
+        body=e.read().decode();assert "Oops, a little lost?" in body,(missing,"custom 404 missing")
+        assert not any(x in body for x in ["PrismaClientKnownRequestError","DATABASE_URL=","/root/eclat-deploy/"]),(missing,"internal detail exposed")
 for path in ["/feeds/products.jsonl","/feeds/google.xml","/delivery/not-a-city"]:
     try:get(path);raise AssertionError(path)
     except urllib.error.HTTPError as e:assert e.code==404,(path,e.code)
