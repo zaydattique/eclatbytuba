@@ -56,6 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const productPages: MetadataRoute.Sitemap = products.map((p) => ({
       url: `${base}/products/${p.slug}`,
+      ...(p.updatedAt?{lastModified:p.updatedAt}:{}),
       
       changeFrequency: "weekly" as const,
       priority: p.isFeatured ? 0.9 : 0.75,
