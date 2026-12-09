@@ -48,12 +48,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const addItem = (item: Omit<CartItem, "quantity" | "id"> & { quantity?: number }) => {
     setItems((prev) => {
       const existing = prev.find(
-        (i) => i.productId === item.productId && i.variantId === item.variantId
+        (i) => i.productId === item.productId && (i.variantId||null) === (item.variantId||null)
       );
       if (existing) {
         return prev.map((i) =>
           i.id === existing.id
-            ? { ...i, quantity: Math.min(20,i.quantity + (item.quantity || 1)) }
+            ? { ...i, price:item.price,name:item.name,imageUrl:item.imageUrl, quantity: Math.min(20,i.quantity + (item.quantity || 1)) }
             : i
         );
       }
