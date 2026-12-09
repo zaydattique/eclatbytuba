@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {prisma,getProducts,getProductById,createProduct,CheckoutError,Prisma} from "@eclat/db";
 import {requireAdminSession} from "@/lib/access";
-const bad=(message:string)=>{throw new CheckoutError(message);};
+const bad=(message:string):never=>{throw new CheckoutError(message);};
 function price(v:unknown){if((typeof v!=="string"&&typeof v!=="number")||String(v).trim()===""||!/^\d{1,8}(?:\.\d{1,2})?$/.test(String(v))||Number(v)<=0)throw new CheckoutError("Enter a valid PKR price.");return Number(v);}
 function stock(v:unknown){if((typeof v!=="string"&&typeof v!=="number")||!/^\d{1,6}$/.test(String(v)))throw new CheckoutError("Enter verified stock as a nonnegative whole number.");return Number(v);}
 function version(v:unknown){if(typeof v!=="string"||!Number.isFinite(Date.parse(v)))throw new CheckoutError("Reload the product before editing.",409);return new Date(v);}
@@ -55,13 +55,14 @@ export async function PUT(req:NextRequest){
      const ids:Record<string,{gtin:string;mpn:string}>={};
      let base={gtin:"",mpn:""};
      if(d.approved){
+       if(p.variants.length&&!active.length)bad("No active shade to approve.");
        if(!String(d.brand).trim()||!verifiedPhoto(nextImages[0])||active.some(v=>!verifiedPhoto(b.variants.find((x:{id:string})=>x.id===v.id)?.imageUrl??v.imageUrl)))bad("A verified brand and local product photos, including each active shade, are required.");
        if(d.merchantApproved){
          if(active.length){for(const v of active){const value=identifier(record(d.identifiers)?d.identifiers[v.id]:null);if(!value.gtin&&!value.mpn)bad("Enter a verified GTIN or MPN for every active shade.");ids[v.id]=value;}}
          else {base=identifier(d.base);if(!base.gtin&&!base.mpn)bad("Enter a verified GTIN or MPN.");}
        }
      }
-     metadata.brand=String(d.brand).trim();metadata.discoveryApproved=d.approved;metadata.merchant={approved:d.merchantApproved,condition:"new",...base,variants:ids} as Prisma.InputJsonObject;
+     metadata.brand=String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={approved:d.merchantApproved===true,condition:"new",...base,variants:ids} as Prisma.InputJsonObject;
    }
    const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{name:nextName,price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,description:description(b.description),metadata:metadata as Prisma.InputJsonValue,...(b.categoryId!==undefined?{categoryId:b.categoryId}:{}),isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:nextImages,...(p.variants.length?{}:{inventory:stock(b.inventory)})}});
    if(result.count!==1)throw new CheckoutError("Product or stock changed. Reload before saving.",409);
