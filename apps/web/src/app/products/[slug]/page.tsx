@@ -203,7 +203,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
       </nav>
 
       <div className="grid grid-cols-1 items-start gap-3 rounded-[20px] border border-[#EAD2DA] bg-[#FFFDF9] p-3 sm:p-4 md:grid-cols-[minmax(0,380px)_1fr] md:gap-5">
-        <ProductGallery images={[...new Set([...(selectedShade?.imageUrl?[selectedShade.imageUrl]:[]),...product.images])]} name={product.name} />
+        <ProductGallery images={[...new Set([...(selectedShade?.imageUrl?[selectedShade.imageUrl]:[]),...product.images,...selectedVariants.flatMap(v=>v.imageUrl?[v.imageUrl]:[])])]} name={product.name} />
 
         <div className="flex min-w-0 flex-col justify-start">
           <p className="text-sm uppercase tracking-wider text-[#C45C7A]">
@@ -222,18 +222,18 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             </p>
           )}
 
-          <div className="mt-2 flex items-center gap-3">
+          {!selectedVariants.length&&<div className="mt-2 flex items-center gap-3">
             <span className="text-xl font-semibold text-[#2D2A2B]">
               PKR {Number(selectedShade?.price??product.price).toLocaleString("en-PK")}
             </span>
             
-          </div>
+          </div>}
 
           
 
           
 
-          {selectedShade&&<p className="mt-2 text-sm font-semibold text-[#792845]">Selected shade: {selectedShade.name}</p>}
+          
           <div className="mt-3">
             <AddToCartButton product={product} initialShade={typeof query?.shade==="string"?query.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={siteConfig.whatsapp} />
           </div>
