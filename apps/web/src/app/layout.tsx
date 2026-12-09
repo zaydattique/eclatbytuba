@@ -48,6 +48,7 @@ const baseMetadata: Metadata = {
   },
   other: {
     "apple-mobile-web-app-capable": "yes",
+    ...(process.env.BING_SITE_VERIFICATION?{"msvalidate.01":process.env.BING_SITE_VERIFICATION}:{}),
   },
 };
 
@@ -67,6 +68,7 @@ const orgJsonLd = {
   logo: `${siteConfig.url}/brand-icon.webp`,
   currenciesAccepted:"PKR",
   paymentAccepted:"Cash on delivery",
+  hasMerchantReturnPolicy:{"@type":"MerchantReturnPolicy",applicableCountry:"PK",returnPolicyCategory:"https://schema.org/MerchantReturnFiniteReturnWindow",merchantReturnDays:7,merchantReturnLink:siteConfig.url+"/returns"},
   description: siteConfig.description,
   email: siteConfig.email,
   areaServed: {
