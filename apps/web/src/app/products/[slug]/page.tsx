@@ -63,14 +63,14 @@ function renderMarkdownish(text: string) {
   return text.split("\n").map((line, i) => {
     if (line.startsWith("## ")) {
       return (
-        <h2 key={i} className="mt-8 text-xl font-semibold text-[#2D2A2B]">
+        <h2 key={i} className="mt-3 text-base font-semibold text-[#2D2A2B]">
           {line.replace(/^## /, "")}
         </h2>
       );
     }
     if (line.startsWith("### ")) {
       return (
-        <h3 key={i} className="mt-6 text-base font-semibold text-[#2D2A2B]">
+        <h3 key={i} className="mt-2 text-sm font-semibold text-[#2D2A2B]">
           {line.replace(/^### /, "")}
         </h3>
       );
@@ -82,9 +82,9 @@ function renderMarkdownish(text: string) {
         </li>
       );
     }
-    if (!line.trim()) return <br key={i} />;
+    if (!line.trim()) return null;
     return (
-      <p key={i} className="mt-2 text-sm leading-relaxed text-[#6B5E62]">
+      <p key={i} className="text-sm leading-relaxed text-[#6B5E62]">
         {line.replace(/\*\*(.*?)\*\*/g, "$1")}
       </p>
     );
@@ -107,7 +107,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const all = await getAllProducts(product.category?.slug);
   const related = all.filter((p) => p.id !== product.id).slice(0, 4);
   const stats = await getReviewStats(product.id);
-  const answerFirst=buildAnswerFirst(seoProduct),longCopy=buildLongDescription(seoProduct),faqs=buildProductFaqs(seoProduct),productUrl=productCanonical(product.slug);
+  const answerFirst=buildAnswerFirst(seoProduct),longCopy=buildLongDescription(seoProduct),faqs=buildProductFaqs(seoProduct).filter(f=>f.question==="Which shades can I choose?"||f.question==="How many pieces are in the set?"),productUrl=productCanonical(product.slug);
   const checkoutEnabled=process.env.COD_CHECKOUT_ENABLED==="true";
   const selectedVariants=(product.variants||[]).filter(v=>v.isActive);
   const images=product.images.filter(i=>!!i).map(i=>new URL(i,siteConfig.url).toString());
@@ -150,14 +150,14 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
       ],
     },
     selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product",...baseProduct,name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product",...baseProduct,sku:product.id,url:productUrl,offers:offer(Number(product.price),product.inventory,productUrl),...(stats.count>0?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{})},
-    {
+    ...(faqs.length?[{
       "@type": "FAQPage",
       mainEntity: faqs.map((f) => ({
         "@type": "Question",
         name: f.question,
         acceptedAnswer: { "@type": "Answer", text: f.answer },
       })),
-    },
+    }]:[]),
     {
       "@type": "Organization",
       name: siteConfig.name,
@@ -173,7 +173,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-3 py-3 pb-20 sm:px-6 sm:py-5 lg:pb-6">
+    <main className="mx-auto max-w-6xl px-3 py-3 pb-20 sm:px-5 lg:pb-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g,"\\u003c") }}
@@ -202,7 +202,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         <span className="text-[#2D2A2B]">{product.name}</span>
       </nav>
 
-      <div className="grid grid-cols-1 gap-3 rounded-[24px] border border-[#EAD2DA] bg-[#FFFDF9] p-3 sm:p-4 lg:grid-cols-[minmax(0,420px)_1fr] lg:gap-6">
+      <div className="grid grid-cols-1 items-start gap-3 rounded-[20px] border border-[#EAD2DA] bg-[#FFFDF9] p-3 sm:p-4 md:grid-cols-[minmax(0,380px)_1fr] md:gap-5">
         <ProductGallery images={[...new Set([...(selectedShade?.imageUrl?[selectedShade.imageUrl]:[]),...product.images])]} name={product.name} />
 
         <div className="flex min-w-0 flex-col justify-start">
@@ -238,12 +238,9 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             <AddToCartButton product={product} initialShade={typeof query?.shade==="string"?query.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={siteConfig.whatsapp} />
           </div>
 
-          <div className="mt-3 rounded-xl border border-[#F0D6E0] bg-[#FFF0F5] p-3 text-sm text-[#2D2A2B]">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#EAD2DA] pt-3 text-xs text-[#65535B]">
             <p className="font-medium">COD · Shipping Rs 250 · All Pakistan</p>
-            {!selectedVariants.length&&<p className="mt-1 text-sm">One item delivered: Rs {(Number(product.price)+250).toLocaleString("en-PK")}</p>}
-            <div className="mt-2 flex flex-wrap gap-3 text-xs text-[#792845]">{["lahore","karachi","islamabad"].map(city=><Link key={city} href={"/delivery/"+city} className="capitalize underline">{city} delivery</Link>)}</div>
-            <p className="mt-1 text-[#6B5E62]">Returns subject to our policy</p>
-            <Link href="/returns" className="mt-1 inline-block text-[#792845] underline">Returns information</Link>
+            <Link href="/shipping" className="underline">Delivery</Link><Link href="/returns" className="underline">Returns</Link>
           </div>
 
 
@@ -252,29 +249,13 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
 
 
 
-      <details className="mt-3 rounded-xl border border-[#EAD2DA] bg-white p-3"><summary className="cursor-pointer font-semibold text-[#792845]">Product details & care</summary><article className="prose-sm mt-3 max-w-3xl">
-        {renderMarkdownish(longCopy)}
-      </article></details>
-
-      <details className="mt-2 rounded-xl border border-[#EAD2DA] bg-white p-3">
-        <summary className="cursor-pointer text-sm font-semibold">Frequently asked questions</summary>
-        <div className="mt-2 space-y-2">
-          {faqs.map((f) => (
-            <details
-              key={f.question}
-              className="rounded-[16px] border border-[#F0D6E0] bg-white p-4"
-            >
-              <summary className="cursor-pointer text-sm font-semibold text-[#2D2A2B]">
-                {f.question}
-              </summary>
-              <p className="mt-2 text-sm leading-relaxed text-[#6B5E62]">{f.answer}</p>
-            </details>
-          ))}
-        </div>
-      </details>
-
-      <details className="mt-2 rounded-2xl border border-[#EAD2DA] bg-white p-5"><summary className="cursor-pointer text-sm font-semibold">Shopping information & shade comparisons</summary><div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-[#792845]"><Link href={product.slug.includes("rhode")?"/guides/rhode-lip-peptide-pakistan":product.slug.includes("kiko")?"/guides/kiko-3d-hydra-pakistan":product.slug.includes("everyday-glam")?"/guides/everyday-glam-kit":"/guides"}>Beauty guides →</Link>{product.slug.includes("kiko")&&<Link href="/guides/kiko-brun-rose-vs-pearly-mauve">Compare gloss shades →</Link>}{product.slug.includes("rhode")&&<Link href="/guides/rhode-lip-tint-vs-peptide-set">Compare lip sets →</Link>}<Link href="/delivery">Delivery by city →</Link><Link href="/shipping">Delivery details →</Link><Link href="/returns">Returns →</Link><Link href="/contact">Ask us a question →</Link></div></details>
-      {selectedVariants.length>0&&<details className="mt-2 rounded-2xl border border-[#EAD2DA] bg-white p-4"><summary className="cursor-pointer text-sm font-semibold">All shade prices</summary><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{selectedVariants.map(v=><Link key={v.id} href={productUrl+"?shade="+encodeURIComponent(v.id)} className="rounded-xl border p-3 text-sm"><strong>{v.name}</strong><span className="mt-1 block">Rs {Number(v.price??product.price).toLocaleString("en-PK")}</span><span className="text-xs">{checkoutEnabled&&v.inventory>0?"Available to order":v.inventory<=0?"Out of stock":"View shade"}</span></Link>)}</div></details>}
+      <section className="mt-3 divide-y divide-[#EAD2DA] rounded-xl border border-[#EAD2DA] bg-white px-3">
+        <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Product details & care</summary><article className="mt-2 space-y-1.5">{renderMarkdownish(longCopy.split("\n\n").filter(x=>x!==answerFirst&&!x.startsWith("Standard delivery is")).join("\n"))}</article></details>
+        {faqs.length>0&&<details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">About this product</summary><div className="mt-2 space-y-2">{faqs.map(f=><div key={f.question}><p className="text-sm font-semibold">{f.question}</p><p className="text-sm leading-relaxed text-[#6B5E62]">{f.answer}</p></div>)}</div></details>}
+        <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Delivery & returns</summary><p className="mt-2 text-sm">Rs 250 standard delivery per order across Pakistan. Cash on delivery. <Link href="/shipping" className="underline">Delivery details</Link> · <Link href="/returns" className="underline">Returns policy</Link> · <Link href="/contact" className="underline">Get help</Link></p></details>
+        {product.slug.includes("kiko")&&<Link href="/guides/kiko-brun-rose-vs-pearly-mauve" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare gloss shades →</Link>}
+        {product.slug.includes("rhode")&&<Link href="/guides/rhode-lip-tint-vs-peptide-set" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare lip sets →</Link>}
+      </section>
       <ReviewsSection productId={product.id} />
 
       {related.length > 0 && (
@@ -309,17 +290,6 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         </section>
       )}
 
-      <p className="mt-6 text-xs text-[#6B5E62]">
-        Shopping information:
-        · {siteConfig.name} ·{" "}
-        <Link href="/shipping" className="underline hover:text-[#C45C7A]">
-          Shipping & COD
-        </Link>{" "}
-        ·{" "}
-        <Link href="/returns" className="underline hover:text-[#C45C7A]">
-          Returns
-        </Link>
-      </p>
     </main>
   );
 }
