@@ -261,7 +261,6 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         {product.slug.includes("rhode")&&<Link href="/guides/rhode-lip-tint-vs-peptide-set" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare lip sets →</Link>}
       </section>
       <ReviewsSection productId={product.id} />
-      <RecentlyViewed current={product.slug}/>
 
       {related.length > 0 && (
         <section className="mt-4">
@@ -294,6 +293,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         </section>
       )}
 
+      <RecentlyViewed current={product.slug}/>
     </main>
   );
 }
