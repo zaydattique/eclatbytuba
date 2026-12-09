@@ -5,7 +5,7 @@ import { getAllProducts, getCategories } from "@/lib/products";
 import type { Metadata } from "next";
 
 const metadata: Metadata = {
-  title: `Shop Soft Gloss Beauty Pakistan | COD | ${siteConfig.name}`,
+  title: {absolute:"Shop Makeup Online in Pakistan | Éclat by Tuba"},
   description:
     "Shop lip sets, gloss, kits and more in Pakistan. Nationwide COD, flat shipping Rs 250. Soft-gloss beauty at Éclat by Tuba.",
   alternates: { canonical: `${siteConfig.url}/products` },
