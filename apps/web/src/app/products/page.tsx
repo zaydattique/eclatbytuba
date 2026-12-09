@@ -27,10 +27,10 @@ export default async function ProductsPage({ searchParams:pending }: Props) {
 
   const q=(typeof searchParams.q==="string"?searchParams.q:"").trim().slice(0,100); const products=all.filter(p=>!q||[p.name,p.slug,p.category?.name,...p.tags].join(" ").toLowerCase().includes(q.toLowerCase())); if(searchParams.sort==="price-low")products.sort((a,b)=>Number(a.price)-Number(b.price));if(searchParams.sort==="price-high")products.sort((a,b)=>Number(b.price)-Number(a.price));
   return (
-    <main className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
-      <div className="mb-4">
+    <main className="mx-auto max-w-6xl px-3 py-3 sm:px-5 sm:py-4">
+      <div className="mb-3">
         <h1 className="text-3xl font-semibold text-[#2D2A2B] md:text-4xl">
-          Shop soft-gloss beauty in Pakistan
+          Shop makeup
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-[#6B5E62]">
           {products.length} piece{products.length !== 1 ? "s" : ""} · COD · Shipping
@@ -38,8 +38,8 @@ export default async function ProductsPage({ searchParams:pending }: Props) {
         </p>
       </div>
 
-      <form action="/products" className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-[#EAD2DA] bg-white p-3"><input name="q" defaultValue={q} aria-label="Search products" placeholder="Search makeup, shades, brands..." className="min-w-0 flex-1 rounded-full border border-[#EAD2DA] px-4 py-3 text-sm"/><select name="sort" aria-label="Sort products" defaultValue={searchParams.sort||""} className="rounded-xl border border-[#EAD2DA] p-3 text-sm"><option value="">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select>{category&&<input type="hidden" name="category" value={category}/>}<button className="rounded-full bg-[#792845] px-5 py-3 text-sm font-semibold text-white">Search</button></form>
-      <div className="mb-10 flex flex-wrap gap-3">
+      <form action="/products" className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[#EAD2DA] bg-white p-3"><input name="q" defaultValue={q} aria-label="Search products" placeholder="Search makeup, shades, brands..." className="min-w-0 flex-1 rounded-full border border-[#EAD2DA] px-4 py-3 text-sm"/><select name="sort" aria-label="Sort products" defaultValue={searchParams.sort||""} className="rounded-xl border border-[#EAD2DA] p-3 text-sm"><option value="">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select>{category&&<input type="hidden" name="category" value={category}/>}<button className="rounded-full bg-[#792845] px-5 py-3 text-sm font-semibold text-white">Search</button></form>
+      <div className="mb-4 flex flex-wrap gap-2">
         <Link
           href="/products"
           className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
