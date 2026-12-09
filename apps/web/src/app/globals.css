@@ -23,3 +23,15 @@ body {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 @media(prefers-reduced-motion:reduce){.eclat-tap,.eclat-count,.eclat-mascot,.eclat-toast{animation:none!important;transition:none!important;transform:none!important}}
 
 body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='200' viewBox='0 0 220 200'%3E%3Cg stroke='%23D99DB3' stroke-opacity='.27' fill='none' stroke-width='1.4'%3E%3Cpath d='M32 27c-15-10-19 7-2 5 17-2 13-15 2-5m0 0-6 9m6-9 8 8M169 28v12m-6-6h12M145 150c-6-8-14 1 0 10 14-9 6-18 0-10Z'/%3E%3Ccircle cx='57' cy='132' r='3'/%3E%3C/g%3E%3C/svg%3E");}
+
+/* Native modal top layer: no layout shift, backdrop, focus containment and Escape. */
+.eclat-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(100%,400px);max-width:100%;height:100dvh;max-height:100dvh;padding:0;border:0;background:#FFFDF9;color:#402635;box-shadow:0 12px 48px #50223933;overflow:hidden;}
+.eclat-drawer-left{inset:0 auto 0 0;}
+.eclat-drawer[open]{animation:eclat-slide-in .24s cubic-bezier(.2,.75,.2,1) both;}
+.eclat-drawer-left[open]{animation-name:eclat-slide-left;}
+.eclat-drawer::backdrop{background:#38202b66;animation:eclat-overlay-in .24s ease both;}
+@keyframes eclat-slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@keyframes eclat-slide-left{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@keyframes eclat-overlay-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.eclat-drawer[open],.eclat-drawer::backdrop{animation:none}}
+html{scroll-padding-top:8rem}
