@@ -80,5 +80,6 @@ for path in ["/feeds/products.jsonl","/feeds/google.xml","/delivery/not-a-city"]
     try:get(path);raise AssertionError(path)
     except urllib.error.HTTPError as e:assert e.code==404,(path,e.code)
 shared=Page();shared.feed(get("/products?selection=rhode-lip-tint"));assert any("noindex" in x for x in shared.robots),"Shared list must not be indexed"
-assert shared.canon==["https://eclatbytuba.store/products"],"Shared list canonical"
+shop=Page();shop.feed(get("/products"));assert len(shop.canon)==1 and urllib.parse.urlsplit(shop.canon[0]).path=="/products" and not urllib.parse.urlsplit(shop.canon[0]).query,shop.canon
+assert shared.canon==shop.canon,("Shared list canonical",shared.canon,shop.canon)
 print("SEO smoke passed: %s sitemap pages, %s catalogue entries, unique product titles and parseable JSON-LD"%(len(urls),len(catalog["products"])))
