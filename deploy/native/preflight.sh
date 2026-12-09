@@ -4,6 +4,8 @@ set -u
 [[ $EUID == 0 ]] || { echo 'Run as root'; exit 1; }
 fail=0
 check(){ local name=$1; shift; if "$@" >/dev/null 2>&1; then echo "PASS $name"; else echo "FAIL $name"; fail=1; fi; }
+check supported-node bash -c 'n=$(node -p "process.versions.node.split(\".\")[0]"); [[ "$n" == 22 || "$n" == 24 ]]'
+check supported-next bash -c 'cd /opt/eclatbytuba/current/apps/web && node -e "const v=require(\"next/package.json\").version;process.exit(Number(v.split(\".\")[0])===16?0:1)"'
 check web-service systemctl is-active --quiet eclat-web
 check admin-service systemctl is-active --quiet eclat-admin
 check storefront-https curl -fsS --max-time 10 https://eclatbytuba.store/api/health
