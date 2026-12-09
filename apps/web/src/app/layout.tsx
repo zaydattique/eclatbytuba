@@ -32,12 +32,13 @@ const baseMetadata: Metadata = {
     locale: "en_PK",
     url: siteConfig.url,
     siteName: siteConfig.name,
-    images:[{url:"/brand-icon.webp",alt:siteConfig.name}],
+    images:[{url:"/share-card.png",width:1200,height:630,alt:"Éclat by Tuba — A little beauty mail"}],
     title: siteConfig.name,
     description: siteConfig.description,
   },
   twitter: {
     card: "summary_large_image",
+    images: ["/share-card.png"],
     
     title: siteConfig.name,
     description: siteConfig.description,
