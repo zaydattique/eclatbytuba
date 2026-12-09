@@ -3,6 +3,9 @@
 set -Eeuo pipefail
 [[ $EUID == 0 && ( $# == 1 || ( $# == 2 && $2 == --apply-additive ) ) && $1 =~ ^[a-f0-9]{40}$ ]] || { echo 'Usage: root bash upgrade-release.sh FULL_SHA (from artifact directory)'; exit 1; }
 sha=$1
+nodebin=${ECLAT_NODE_BIN:-}
+[[ "$nodebin" =~ ^/opt/eclatbytuba/runtime/node-v22\.[0-9]+\.[0-9]+-linux-(x64|arm64)/bin/node$ && -x "$nodebin" && $(stat -c %u "$nodebin") == 0 && $("$nodebin" -p 'process.versions.node.split(".")[0]') == 22 ]] || { echo 'Set ECLAT_NODE_BIN to private Node 22'; exit 1; }
+export ECLAT_NODE_BIN
 base=/opt/eclatbytuba
 old=$(readlink -f "$base/current")
 new="$base/releases/$sha"
@@ -69,11 +72,10 @@ if ((migrate)); then
   runuser -u postgres -- pg_dump -Fc eclatbytuba > "$backup/eclat-before-migration.dump"
   test -s "$backup/eclat-before-migration.dump"
   pg_restore --list "$backup/eclat-before-migration.dump" >/dev/null
-  systemd-run --wait --collect --pipe --property=User=eclat --property=EnvironmentFile=/etc/eclatbytuba/web.env --property=WorkingDirectory="$new/packages/db" "$(command -v node)" node_modules/prisma/build/index.js migrate deploy
+  systemd-run --wait --collect --pipe --property=User=eclat --property=EnvironmentFile=/etc/eclatbytuba/web.env --property=WorkingDirectory="$new/packages/db" "$nodebin" node_modules/prisma/build/index.js migrate deploy
   echo "Additive migrations applied; database backup: $backup/eclat-before-migration.dump"
 fi
 switch "$new"
-nodebin=$(command -v node)
 for unit in "${units[@]}"; do sed "s|@NODE@|$nodebin|g" "$new/deploy/native/$unit" > "/etc/systemd/system/$unit"; done
 systemctl daemon-reload
 systemctl start eclat-web.service eclat-admin.service

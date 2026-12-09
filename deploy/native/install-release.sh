@@ -14,9 +14,9 @@ need=$(cat UNPACKED_BYTES)
 [[ $need =~ ^[0-9]+$ ]] || exit 1
 avail=$(df --output=avail -B1 "$base" | tail -1)
 ((avail > need + 2147483648)) || { echo 'Insufficient free space: require unpacked size plus 2 GiB headroom; no files changed'; exit 1; }
-nodebin=$(command -v node)
-[[ $nodebin == /usr/bin/node || $nodebin == /usr/local/bin/node ]] || { echo 'Node must be accessible to non-root services'; exit 1; }
-[[ $(node -p 'process.versions.node.split(".")[0]') == 20 ]] || { echo 'This artifact requires Node 20; check runtime'; exit 1; }
+nodebin=${ECLAT_NODE_BIN:-}
+[[ "$nodebin" =~ ^/opt/eclatbytuba/runtime/node-v22\.[0-9]+\.[0-9]+-linux-(x64|arm64)/bin/node$ && -x "$nodebin" && $(stat -c %u "$nodebin") == 0 ]] || { echo 'Set ECLAT_NODE_BIN to installed private Node 22'; exit 1; }
+[[ $("$nodebin" -p 'process.versions.node.split(".")[0]') == 22 ]] || exit 1
 mkdir "$release"
 tar -xzf eclat-native.tar.gz -C "$release" --no-same-owner
 chown -R root:root "$release"

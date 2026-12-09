@@ -1,7 +1,7 @@
 name: P0 isolated verification
 on:
   push:
-    branches: [main, p0-launch-recovery]
+    branches: [main, p0-launch-recovery, phase5-secure-runtime]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -201,7 +201,7 @@ jobs:
           version: 9.12.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Package native runtime with relative workspace symlinks
@@ -222,8 +222,8 @@ jobs:
           (p/"UNPACKED_BYTES").write_text(str(size)+"\n")
           print("Archive bytes:",(p/"eclat-native.tar.gz").stat().st_size,"Unpacked file bytes:",size)
           PY
-          cp deploy/native/{bootstrap.py,configure-smtp.py,install-release.sh,README.md} "$dest/"
-          (cd "$dest"; sha256sum eclat-native.tar.gz COMMIT UNPACKED_BYTES bootstrap.py configure-smtp.py install-release.sh README.md > SHA256SUMS)
+          cp deploy/native/{bootstrap.py,configure-smtp.py,install-release.sh,upgrade-release.sh,install-node-runtime.sh,README.md} "$dest/"
+          (cd "$dest"; sha256sum eclat-native.tar.gz COMMIT UNPACKED_BYTES bootstrap.py configure-smtp.py install-release.sh upgrade-release.sh install-node-runtime.sh README.md > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: eclat-native-release
