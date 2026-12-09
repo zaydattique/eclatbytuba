@@ -50,7 +50,7 @@ const baseMetadata: Metadata = {
   },
 };
 
-export async function generateMetadata():Promise<Metadata>{const c=await getStoreContent();return {...baseMetadata,icons:{icon:c.faviconUrl||"/brand-mark.svg"}}}
+export async function generateMetadata():Promise<Metadata>{const c=await getStoreContent();return {...baseMetadata,icons:{icon:c.faviconUrl||"/brand-icon.webp"}}}
 export const viewport: Viewport = {
   themeColor: "#C45C7A",
   width: "device-width",
@@ -62,7 +62,7 @@ const orgJsonLd = {
   "@type": "Organization",
   name: siteConfig.name,
   url: siteConfig.url,
-  logo: `${siteConfig.url}/brand-logo.svg`,
+  logo: `${siteConfig.url}/brand-logo.webp`,
   description: siteConfig.description,
   email: siteConfig.email,
   areaServed: {

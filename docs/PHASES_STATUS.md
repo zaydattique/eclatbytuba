@@ -127,3 +127,5 @@ Phase 5: production dependency audit failed (48250939555); blocker, not waived. 
 Actual owner VPS backup and isolated restoration passed (68 products, no orders, no media files). Source pulled to ac4e4e0; live release remains 4d45220. Stock owner confirmation now complete: 20 per simple product and per shade. Guarded initialization prepared; actual application pending owner command. Dependency audit still failed on run 48251330463; other four jobs passed. No deployment performed.
 
 Stock initialization successfully applied by owner (COMMIT, 1,460 units). Main merged. Live VPS remains old release until security/runtime fixes and deployment. Preview screenshot artifact available from 48251330463; no claim of live design changes.
+
+Owner-requested visual correction committed directly to main and synced recovery branch: SVG-only homepage, compact cards, expanded navigation, actual brand assets, compact product details and separate validated address fields. New CI pending. Old live release still active; COD must not be activated before secure release and real checkout/email validation.
