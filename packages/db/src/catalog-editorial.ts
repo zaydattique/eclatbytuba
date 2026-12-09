@@ -1,3 +1,4 @@
+import catalogSeed from "./catalog-seed";
 // Individually written from the retained catalogue; no fabricated efficacy or authenticity claims.
 export const editorial:Record<string,string>={
   "eclat-everyday-glam-kit": "An eight-piece makeup bundle for building a compact everyday beauty routine. Choose this kit when you want to shop several makeup essentials together.",
@@ -153,3 +154,9 @@ export const shoppingNotes:Record<string,string>={
   "anylady-glam-18-color-eyeshadow-palette": "An eighteen-colour eye palette is useful when you want to combine several shades. Check the actual pans for colour and finish, and compare with the smaller all-in-one palette.",
   "kiko-3d-hydra-lipgloss": "Compare 01 Clear with 05 Pearly Pink for layering or a pink look; compare 17 Pearly Mauve with 21 Brun Rose for muted colour combinations. Choose the exact available shade and verify product identity and volume from its packaging."
 };
+
+const archivedDescriptions=new Map(catalogSeed.products.map(p=>[p.slug,p.description]));
+export function storefrontDescription(slug:string,description:string|null|undefined){
+  if(description?.trim()&&description!==archivedDescriptions.get(slug))return description;
+  return editorial[slug]||description||null;
+}
