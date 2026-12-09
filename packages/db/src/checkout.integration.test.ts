@@ -14,9 +14,10 @@ async function main(){
   assert.equal(await prisma.productVariant.count({where:{product:{slug:"kiko-3d-hydra-lipgloss"}}}),6);
   const p=await prisma.product.create({data:{name:"CI only",slug:"ci-"+randomUUID(),price:1250,inventory:2,images:[],tags:[]}});
   const v=await prisma.product.create({data:{name:"CI shade",slug:"ci-"+randomUUID(),price:1000,inventory:0,images:[],tags:[],variants:{create:{name:"Test shade",options:{shade:"Test"},price:1500,inventory:1}}},include:{variants:true}});
-  const input={email:"ci@example.test",phone:"03001234567",paymentMethod:"cod",shippingAddress:{fullName:"CI Test",line1:"House 10 Street 5",area:"Gulberg",city:"Lahore",province:"Punjab",country:"PK",shippingMethod:"standard"},items:[{productId:p.id,quantity:1,price:1}],shippingCost:0,idempotencyKey:randomUUID()};
+  const input={email:"ci@example.test",phone:"03001234567",paymentMethod:"cod",shippingAddress:{fullName:"CI Test",houseNumber:"10",street:"Street 5",area:"Gulberg",city:"Lahore",province:"Punjab",country:"PK",shippingMethod:"standard"},items:[{productId:p.id,quantity:1,price:1}],shippingCost:0,idempotencyKey:randomUUID()};
+  await assert.rejects(()=>createOrder({...input,idempotencyKey:randomUUID(),shippingAddress:{...input.shippingAddress,street:""}}));
   const [a,b]=await Promise.all([createOrder(input),createOrder(input)]);
-  assert.equal(a.id,b.id);assert.equal(Number(a.total),1500);
+  assert.equal(a.id,b.id);assert.equal((a.shippingAddress as {houseNumber:string}).houseNumber,"10");assert.equal((a.shippingAddress as {line1:string}).line1,"10, Street 5");assert.equal(Number(a.total),1500);
   assert.equal((await prisma.product.findUniqueOrThrow({where:{id:p.id}})).inventory,1);
   assert.equal(await prisma.emailJob.count({where:{orderId:a.id}}),2);
   assert.equal(a.paymentStatus,"PENDING");assert.equal(a.payments[0].method,"cod");

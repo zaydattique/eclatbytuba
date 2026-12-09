@@ -34,14 +34,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const stored = localStorage.getItem(CART_KEY);
-      if (stored) setItems(JSON.parse(stored));
+      if(stored){const rows=JSON.parse(stored);if(Array.isArray(rows))setItems(rows.filter(i=>i&&typeof i.id==="string"&&typeof i.name==="string"&&typeof i.slug==="string"&&typeof i.productId==="string"&&Number.isFinite(i.price)&&i.price>0&&Number.isInteger(i.quantity)&&i.quantity>0).slice(0,50).map(i=>({...i,quantity:Math.min(20,i.quantity),name:i.slug==="4-rhode-lip-peptide"?"Rhode Lip Peptide Set of 4":i.name.replace(/\s*\(100% Original\)\s*Imported/gi,"").replace(/100%\s+original/gi,"")})));}
     } catch {}
     setHydrated(true);
   }, []);
 
   useEffect(() => {
     if (hydrated) {
-      localStorage.setItem(CART_KEY, JSON.stringify(items));
+      try{localStorage.setItem(CART_KEY, JSON.stringify(items));}catch{}
     }
   }, [items, hydrated]);
 
@@ -53,7 +53,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (existing) {
         return prev.map((i) =>
           i.id === existing.id
-            ? { ...i, quantity: i.quantity + (item.quantity || 1) }
+            ? { ...i, quantity: Math.min(20,i.quantity + (item.quantity || 1)) }
             : i
         );
       }
@@ -78,7 +78,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setItems((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, quantity } : i))
+      prev.map((i) => (i.id === id ? { ...i, quantity:Math.min(20,quantity) } : i))
     );
   };
 

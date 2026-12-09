@@ -23,16 +23,16 @@ export default function CartPage() {
 
   return (
     <main className="mx-auto max-w-4xl px-3 py-6 sm:px-6 sm:py-10">
-      <h1 className="text-3xl font-semibold text-[#2D2A2B]">Your Cart</h1>
+      <h1 className="text-3xl font-semibold text-[#2D2A2B]">Your shopping bag</h1>
       <p className="mt-1 text-sm text-[#6B5E62]">
         {totalItems} item{totalItems !== 1 ? "s" : ""}
       </p>
 
-      <div className="mt-8 space-y-4 rounded-[24px] border border-[#EAD2DA] bg-white p-4 sm:p-6">
+      <div className="mt-4 space-y-3 rounded-[24px] border border-[#EAD2DA] bg-white p-4 sm:p-6">
         {items.map((item) => (
           <div
             key={item.id}
-            className="flex flex-wrap gap-3 sm:gap-6 border-b border-[#F0D6E0] pb-6"
+            className="flex flex-wrap gap-3 sm:gap-6 border-b border-[#F0D6E0] pb-3"
           >
             <div className="h-20 w-20 sm:h-24 sm:w-24 flex-shrink-0 overflow-hidden rounded-[12px] bg-[#FFE8F0]">
               {item.imageUrl ? (
@@ -92,7 +92,7 @@ export default function CartPage() {
           <p className="text-2xl font-semibold text-[#2D2A2B]">
             PKR {subtotal.toLocaleString()}
           </p>
-          <p className="mt-1 text-xs text-[#6B5E62]">Standard delivery: Rs 250 · pay on delivery when checkout is available</p>
+          <p className="mt-1 text-xs text-[#6B5E62]">Standard delivery: Rs 250</p>
         </div>
         <Link href="/checkout">
           <Button size="lg">Continue to delivery →</Button>
