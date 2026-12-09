@@ -171,12 +171,12 @@ export const buyingGuides=[
   }
 ,
 {"slug":"lip-liner-gloss-combo-pakistan","title":"Buy Lip Liner & Gloss Combo Sets in Pakistan","desc":"Shop lip gloss, liner and lipstick bundles. Compare three-piece and nine-piece lip sets with current prices and COD delivery.","kind":"lip-sets","products":["3-piece-lip-gloss-liner-oil-set","9-piece-lip-essentials-bundle-lipstick-gloss-liner"],"sections":[["Choose your lip combo","The three-piece set combines gloss, liner and lip oil. The nine-piece bundle contains lipstick, gloss and liner. Compare the pack sizes and photos before ordering."],["Order together","Rs 250 standard delivery is charged once per order. Select the combination you want and check the total at checkout."]],"links":[["/collections/lip-sets","All lip combo sets"],["/guides/lip-sets-under-2000","Lip sets under Rs 2,000"]]},
-{"slug":"makeup-kits-under-3000-pakistan","title":"Shop Makeup Kits Under Rs 3,000 Delivered in Pakistan","desc":"Browse makeup kits below Rs 3,000 including standard shipping. Compare everyday kits, compact bundles and current prices.","kind":"cosmetic-kits","category":"cosmetic-kits","max":2750.01,"products":[],"sections":[["A Rs 3,000 delivered budget","This selection includes kits with a listed base price of Rs 2,750 or less, leaving Rs 250 for standard shipping on one order."],["Choose your bundle","Compare the product photos, number of pieces and listed prices. For gifts, select a kit that suits the recipient’s makeup routine."]],"links":[["/products/eclat-everyday-glam-kit","Everyday Glam Kit"],["/collections/cosmetic-kits","All makeup kits"],["/guides/makeup-gifts-pakistan","Beauty gifts"]]}
+{"slug":"makeup-kits-under-3000-pakistan","title":"Shop Makeup Deals Under Rs 3,000 Delivered in Pakistan","desc":"Browse makeup deals below Rs 3,000 including standard shipping. Compare everyday kits, compact bundles and current prices.","kind":"cosmetic-kits","category":"cosmetic-kits","max":2750.01,"products":[],"sections":[["A Rs 3,000 delivered budget","This selection includes kits with a listed base price of Rs 2,750 or less, leaving Rs 250 for standard shipping on one order."],["Choose your bundle","Compare the product photos, number of pieces and listed prices. For gifts, select a kit that suits the recipient’s makeup routine."]],"links":[["/products/eclat-everyday-glam-kit","Everyday Glam Deal"],["/collections/cosmetic-kits","All makeup deals"],["/guides/makeup-gifts-pakistan","Beauty gifts"]]}
 ,
 {
   "slug": "pink-vs-brown-beauty-kit",
-  "title": "Pink vs Brown Beauty Kit: choose your makeup colour theme",
-  "desc": "Compare Éclat’s pink and brown makeup kits, live prices and delivered totals before choosing a gift or everyday kit.",
+  "title": "Pink vs Brown Makeup Deal: choose your makeup colour theme",
+  "desc": "Compare Éclat’s pink and brown makeup deals, live prices and delivered totals before choosing a gift or everyday kit.",
   "kind": "cosmetic-kits",
   "products": [
     "pink-beauty-kit",
@@ -209,8 +209,8 @@ export const buyingGuides=[
 },
 {
   "slug": "mini-vs-everyday-glam-kit",
-  "title": "Mini Glam Bundle vs Everyday Glam Kit: what to buy",
-  "desc": "Compare a smaller lip-and-eye bundle with the eight-piece Everyday Glam Kit using current Pakistani prices.",
+  "title": "Mini Glam Deal vs Everyday Glam Deal: what to buy",
+  "desc": "Compare a smaller lip-and-eye bundle with the eight-piece Everyday Glam Deal using current Pakistani prices.",
   "kind": "cosmetic-kits",
   "products": [
     "mini-glam-bundle",
@@ -220,11 +220,11 @@ export const buyingGuides=[
   "sections": [
     [
       "Choose by the makeup you already own",
-      "The Mini Glam Bundle focuses on lip and eye products. The Everyday Glam Kit is an eight-piece bundle. If you already own the products needed for a base routine, the smaller bundle may avoid unnecessary duplicates."
+      "The Mini Glam Deal focuses on lip and eye products. The Everyday Glam Deal is an eight-piece bundle. If you already own the products needed for a base routine, the smaller bundle may avoid unnecessary duplicates."
     ],
     [
       "When to consider a larger kit",
-      "The Ultimate Makeup Bundle is listed as seventeen pieces. More pieces do not automatically mean better value; check which items you will use and confirm their shades."
+      "The Ultimate Makeup Deal is listed as seventeen pieces. More pieces do not automatically mean better value; check which items you will use and confirm their shades."
     ],
     [
       "Budget for the full parcel",
@@ -238,7 +238,7 @@ export const buyingGuides=[
     ],
     [
       "/collections/cosmetic-kits",
-      "All makeup kits"
+      "All makeup deals"
     ]
   ]
 },
@@ -535,7 +535,7 @@ export const buyingGuides=[
   "sections": [
     [
       "Two red shade choices",
-      "The catalogue includes 11 Golden Red and 12 Pearly Amaryllis Red. Choose according to your preferred red colour story; confirm the actual colour using a verified shade photo or physical swatch."
+      "The catalogue includes 11 Golden Red and 12 Pearly Amaryllis Red. Choose according to your preferred red colour story; confirm the actual colour using a shade photo or physical swatch."
     ],
     [
       "How to coordinate a red lip look",
@@ -589,6 +589,157 @@ export const buyingGuides=[
     [
       "/guides/lip-sets-under-2000",
       "Lip set budget guide"
+    ]
+  ]
+},
+{
+  "slug": "party-makeup-deals-pakistan",
+  "title": "Party Makeup Deals in Pakistan | Shop by Budget",
+  "desc": "Compare pink, brown, lip and everyday makeup deals for a party look. See current PKR prices and TCS delivery estimates.",
+  "kind": "cosmetic-kits",
+  "products": [
+    "pink-beauty-kit",
+    "brown-beauty-kit",
+    "mini-glam-bundle",
+    "eclat-everyday-glam-kit",
+    "3-in-1-lip-tint-gloss-lipstick-set-red-edition"
+  ],
+  "sections": [
+    [
+      "Choose a party makeup deal",
+      "For an evening event, decide whether you need lip colour, eye makeup or several steps in one purchase. The pink and brown deals offer different colour themes; Mini Glam focuses on lip and eye products."
+    ],
+    [
+      "Build around your outfit",
+      "Choose the lip colour first or coordinate it with your outfit. A red lip trio can work as an accent, while a neutral colour theme can complement a stronger eye look."
+    ],
+    [
+      "Plan delivery before the event",
+      "TCS delivers Monday to Saturday. Allow an estimated 1–2 working days within Punjab or 2–4 outside Punjab, plus extra time for courier delays. Standard delivery costs Rs 250 per order."
+    ]
+  ],
+  "links": [
+    [
+      "/collections/cosmetic-kits",
+      "All Makeup Deals"
+    ],
+    [
+      "/guides/wedding-full-makeup-deals-pakistan",
+      "Wedding makeup deals"
+    ]
+  ]
+},
+{
+  "slug": "wedding-full-makeup-deals-pakistan",
+  "title": "Wedding & Full Makeup Deals in Pakistan",
+  "desc": "Compare makeup deals for wedding guests, engagement events and fuller makeup routines. Shop current prices with nationwide COD.",
+  "kind": "cosmetic-kits",
+  "products": [
+    "the-ultimate-makeup-bundle",
+    "eclat-everyday-glam-kit",
+    "mini-glam-bundle",
+    "mocallure-5-in-1-notebook-palette"
+  ],
+  "sections": [
+    [
+      "Choose a fuller makeup selection",
+      "For a wedding event, plan base, eye and lip makeup separately. Compare the eight-piece Everyday Glam Deal and seventeen-piece Ultimate Makeup Deal using the actual item list, rather than assuming every makeup step is included."
+    ],
+    [
+      "Match shades before the event",
+      "Check that complexion products match your skin tone and that lip and eye colours suit your outfit. The book-style face and eye palette is another option for a few coordinated makeup steps."
+    ],
+    [
+      "Order before the wedding",
+      "TCS delivers Monday to Saturday. Estimated delivery is 1–2 working days within Punjab, 2–4 outside Punjab. Leave extra time to check your items and choose shades."
+    ]
+  ],
+  "links": [
+    [
+      "/guides/party-makeup-deals-pakistan",
+      "Party makeup deals"
+    ],
+    [
+      "/guides/engagement-makeup-gifts-pakistan",
+      "Engagement makeup gifts"
+    ],
+    [
+      "/collections/cosmetic-kits",
+      "Shop Makeup Deals"
+    ]
+  ]
+},
+{
+  "slug": "birthday-makeup-gifts-pakistan",
+  "title": "Birthday Makeup Gifts & Deals in Pakistan",
+  "desc": "Find birthday makeup gift ideas by colour theme, lip set and current delivered price. Compare pink and brown deals with lip sets.",
+  "kind": "cosmetic-kits",
+  "products": [
+    "pink-beauty-kit",
+    "brown-beauty-kit",
+    "18-color-mini-capsule-lipstick-pack",
+    "4-rhode-lip-peptide",
+    "eclat-everyday-glam-kit"
+  ],
+  "sections": [
+    [
+      "Choose a birthday gift she can use",
+      "For a recipient who enjoys different lip colours, consider a lipstick or lip set. For someone who likes a coordinated theme, compare the pink and brown makeup deals. For a broader selection, compare the eight-piece Everyday Glam Deal."
+    ],
+    [
+      "Stay within your gift budget",
+      "Use the current delivered price table below. The standard Rs 250 delivery fee is charged once per order, so you can compare a single deal with a selection of individual items."
+    ],
+    [
+      "Send in time for the birthday",
+      "Choose the recipient’s shades and confirm their address. TCS delivery is Monday to Saturday, estimated 1–2 working days within Punjab and 2–4 outside Punjab. Allow additional time for delays."
+    ]
+  ],
+  "links": [
+    [
+      "/guides/makeup-gifts-pakistan",
+      "More makeup gift ideas"
+    ],
+    [
+      "/guides/engagement-makeup-gifts-pakistan",
+      "Engagement gifts"
+    ]
+  ]
+},
+{
+  "slug": "engagement-makeup-gifts-pakistan",
+  "title": "Engagement Makeup Gifts & Deals in Pakistan",
+  "desc": "Compare colour-coordinated makeup deals and lip sets as engagement gifts, with current prices and delivery across Pakistan.",
+  "kind": "cosmetic-kits",
+  "products": [
+    "pink-beauty-kit",
+    "brown-beauty-kit",
+    "mini-glam-bundle",
+    "the-ultimate-makeup-bundle",
+    "4-rhode-lip-peptide"
+  ],
+  "sections": [
+    [
+      "Pick a gift for the occasion",
+      "Choose a makeup deal based on the recipient’s favourite colours and products. Pink and brown deals are options for coordinated colour themes; a lip set is a smaller gift if she already owns other makeup."
+    ],
+    [
+      "Check the actual contents",
+      "Compare the product photos and listed items before buying. If the recipient uses complexion makeup, ask about her shade preference. Do not assume gift wrapping or a gift box is included unless stated."
+    ],
+    [
+      "Plan your delivery",
+      "TCS delivers Monday to Saturday; estimated 1–2 working days within Punjab and 2–4 outside Punjab. Give yourself extra time before the engagement. Standard delivery is Rs 250 per order."
+    ]
+  ],
+  "links": [
+    [
+      "/guides/wedding-full-makeup-deals-pakistan",
+      "Wedding makeup deals"
+    ],
+    [
+      "/guides/birthday-makeup-gifts-pakistan",
+      "Birthday gifts"
     ]
   ]
 }
