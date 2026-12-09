@@ -148,3 +148,7 @@ Verified b311b2c CI build/security/container/checkout, 122-page SEO crawl and fo
 
 ## 2026-12-10 — post-launch error and loading experience
 Owner output confirms 16059c8 active, health OK and isolated backup restore passed (zero persisted media files). Public indexing helper refused mixed storefront/admin vhost; admin protection must remain. Added compact illustrated 404, generic route/root error boundaries and animated bow status for actual shopping requests only, respecting reduced motion. No forced splash or artificial delay. Added true HTTP 404 regression checks; final CI pending. Existing live release remains unchanged by repository edits.
+
+
+## 2026-12-10 — open collection previews
+Owner screenshot showed header-only collection rows from the earlier homepage optimization. Replaced them with up to four real catalogue products per populated category, available products first, no invented inventory or prices. Mobile shows two cards at a time in a native horizontal rail; tablet and desktop show four columns. Preserved Quick Shop, favourites, square photos and all collection links. Added browser regression assertions for all eight seeded collections. Prior 3409f4d error/loader release passed all CI jobs. This newer homepage revision needs fresh CI and live visual/performance verification; do not deploy the older loader-only package separately.
