@@ -140,3 +140,7 @@ Quick shop, dynamic mood and budget filters, favourites add-to-bag, complementar
 
 ## 2026-12-10 — returning and sharing shoppers
 Verified b311b2c CI build/security/container/checkout, 122-page SEO crawl and four viewport widths. Added shared product selections (no personal or order data), recently viewed with clear control and deferred fetch, dynamic featured products and complementary recommendations. Compact mobile hero, fewer initial product cards and lazy purchase module target home TBT 751ms. Added isolated admin-created catalogue discovery test. No production changes.
+
+
+## 2026-12-10 — final regression and mobile remediation
+756055d isolated reports: all ten accessibility/SEO/best-practices scores 100; desktop performance 100; mobile home 84, Rhode 99, Kiko 100, Everyday 97, lip gloss collection 98. Container regression failed on hard-coded production canonical in staging test (staging URL example.test). Compare shared page canonical to the actual configured /products canonical; retain noindex. Reduced duplicate home cards and deferred below-fold rendering; verified old indexed Shopify eye URLs mapped to /collections/eyes. Added share payload, selection and recent-history browser coverage. Indexing helper additionally checks private route headers; execute only after new release is active. Fresh final CI and live results pending.
