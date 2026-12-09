@@ -1,3 +1,4 @@
+import {ShareProduct} from "@/components/ShareProduct";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProductBySlug, getAllProducts } from "@/lib/products";
@@ -235,6 +236,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
           {!hasVariants&&checkoutEnabled&&product.inventory>0&&<p className="mt-1 text-xs text-[#65535B]">Rs {(Number(product.price)+250).toLocaleString("en-PK")} for one item with standard delivery.</p>}
           <div className="mt-3">
             <AddToCartButton product={product} initialShade={typeof query?.shade==="string"?query.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={siteConfig.whatsapp} />
+            <ShareProduct name={product.name} slug={product.slug}/>
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#EAD2DA] pt-3 text-xs text-[#65535B]">
