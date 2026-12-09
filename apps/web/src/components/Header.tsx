@@ -11,7 +11,7 @@ type Panel="menu"|"bag"|"wishlist"|"search";
 type SavedProduct={id:string;slug:string;name:string;price:number|string;images:string[];inventory:number};
 const money=(n:number)=>"Rs "+n.toLocaleString("en-PK");
 const iconClass="eclat-tap relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#792845] hover:bg-[#FBE3EB]";
-export function BrandWordmark(){return <span className="inline-flex items-center gap-1.5 text-[#792845]" data-brand-wordmark="true"><Bow className="h-8 w-10 shrink-0"/><span className="block text-center leading-none"><span className="block text-[22px] font-semibold tracking-[.12em]">ÉCLAT</span><span className="mt-1 block text-[8px] font-semibold tracking-[.29em]">BY TUBA</span></span></span>}
+export function BrandWordmark(){return <span className="inline-flex items-center gap-1.5 text-[#792845]" data-brand-wordmark="true"><Bow className="h-7 w-8 shrink-0 sm:h-8 sm:w-10"/><span className="block text-center leading-none"><span className="block text-[19px] font-semibold tracking-[.10em] sm:text-[22px]">ÉCLAT</span><span className="mt-1 block text-[8px] font-semibold tracking-[.29em]">BY TUBA</span></span></span>}
 function SearchForm({close}:{close?:()=>void}){return <form action="/products" onSubmit={close} className="flex min-w-0 items-center gap-1 rounded-full border border-[#EAD2DA] bg-white px-3"><input name="q" aria-label="Search makeup" placeholder="Find makeup..." className="min-w-0 flex-1 bg-transparent py-2.5 text-sm"/><button aria-label="Search" className="grid h-11 w-8 shrink-0 place-items-center text-[#792845]"><SearchIcon/></button></form>}
 function SearchIcon(){return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>}
 export function Header({announcement,logoUrl,navLabels,checkoutEnabled}:{announcement:string;logoUrl:string;navLabels:{shop:string;collections:string;guides:string};checkoutEnabled:boolean}){
@@ -40,7 +40,7 @@ export function Header({announcement,logoUrl,navLabels,checkoutEnabled}:{announc
       <Link href="/" className="shrink-0" aria-label="Éclat by Tuba home">{logo}</Link>
       <nav aria-label="Main navigation" className="hidden items-center gap-3 text-sm font-semibold text-[#650D30] lg:flex xl:gap-5">
         {links.slice(0,4).map(([href,label])=><Link key={href} href={href} aria-current={pathname===href?"page":undefined} className="rounded-lg px-1 py-2 hover:bg-[#FBE3EB]">{label}</Link>)}
-        <button className="rounded-lg px-1 py-2 hover:bg-[#FBE3EB]" onClick={()=>setPanel("menu")} aria-haspopup="dialog">More <span aria-hidden="true">⌄</span></button>
+        <button className="rounded-lg px-1 py-2 hover:bg-[#FBE3EB]" onClick={()=>setPanel("menu")} aria-expanded={panel==="menu"} aria-haspopup="dialog">More <span aria-hidden="true">⌄</span></button>
       </nav>
       <div className="hidden w-full max-w-[245px] xl:block"><SearchForm/></div>
       <div className="flex shrink-0 items-center">
