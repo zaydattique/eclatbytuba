@@ -1,5 +1,5 @@
 """Synthetic CI read-only crawl: sitemap, canonical URLs, titles, schema, feed and links."""
-import sys, json, urllib.request, urllib.error, urllib.parse, xml.etree.ElementTree as ET
+import sys, json, struct, urllib.request, urllib.error, urllib.parse, xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 base=sys.argv[1].rstrip("/")
 def get(path):
@@ -8,7 +8,7 @@ def get(path):
         return response.read().decode()
 class Page(HTMLParser):
     def __init__(self):
-        super().__init__(); self.canon=[]; self.links=[]; self.schema=[]; self.title=""; self.in_title=False; self.in_schema=False; self.buffer=""; self.description=[]; self.headings=0; self.in_main=False; self.main_text=[]; self.robots=[]
+        super().__init__(); self.canon=[]; self.links=[]; self.schema=[]; self.title=""; self.in_title=False; self.in_schema=False; self.buffer=""; self.description=[]; self.headings=0; self.in_main=False; self.main_text=[]; self.robots=[]; self.og_images=[]; self.twitter_images=[]
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
         if tag=="title": self.in_title=True
@@ -16,6 +16,8 @@ class Page(HTMLParser):
         if tag=="h1" and self.in_main: self.headings+=1
         if tag=="meta" and a.get("name")=="description":self.description.append(a.get("content",""))
         if tag=="meta" and a.get("name")=="robots":self.robots.append(a.get("content",""))
+        if tag=="meta" and a.get("property")=="og:image":self.og_images.append(a.get("content",""))
+        if tag=="meta" and a.get("name")=="twitter:image":self.twitter_images.append(a.get("content",""))
         if tag=="link" and a.get("rel")=="canonical":self.canon.append(a.get("href"))
         if tag=="a" and a.get("href"):self.links.append(a["href"])
         if tag=="script" and a.get("type")=="application/ld+json":self.in_schema=True;self.buffer=""
@@ -38,6 +40,14 @@ assert len(catalog["products"])>=68
 assert not catalog["payment_methods"]
 assert all(p["availability"]=="out_of_stock" for p in catalog["products"])
 assert len({p["id"] for p in catalog["products"]})==len(catalog["products"])
+with urllib.request.urlopen(base+"/share-card.png",timeout=30) as response:
+    assert response.headers.get_content_type()=="image/png"
+    header=response.read(24)
+    assert header[:8]==b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",header[16:24])==(1200,630),"Invalid social image"
+for path in ["/","/products","/collections/lip-gloss"]:
+    share=Page();share.feed(get(path))
+    for images in [share.og_images,share.twitter_images]:
+        assert images and urllib.parse.urlsplit(images[0]).path=="/share-card.png",(path,"Social preview missing",images)
 titles=set(); descriptions=set(); links=set()
 editorial_text=open("packages/db/src/catalog-editorial.ts",encoding="utf-8").read()
 # Parse the JSON object of manually written product-specific buying notes.
