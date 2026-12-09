@@ -49,13 +49,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: canonical,
       images: product.images[0]
         ? [{ url: product.images[0], alt: product.name }]
-        : undefined,
+        : [{url:"/share-card.png",width:1200,height:630,alt:siteConfig.name}],
       type: "website",
       locale: "en_PK",
       siteName: siteConfig.name,
     },
     twitter: {
       card: "summary_large_image",
+      images:[product.images[0]||"/share-card.png"],
       title,
       description,
     },
