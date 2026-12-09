@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect,useState } from "react";
+import {responsiveImage} from "@/lib/responsive-image";
 
 export function ProductGallery({
   images,
@@ -27,7 +28,8 @@ export function ProductGallery({
         {src && !failed.includes(src) ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={src}
+            src={responsiveImage(src,800)}
+            srcSet={responsiveImage(src,800)!==src?[400,640,800,1200].map(w=>responsiveImage(src,w)+" "+w+"w").join(", "):undefined} sizes="(max-width: 767px) 94vw, 420px"
             onError={()=>setFailed(v=>[...v,src])}
             alt={`${name} Pakistan — product photo ${active + 1}`}
             width={900}
@@ -76,7 +78,7 @@ export function ProductGallery({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={url}
+                src={responsiveImage(url,160)}
                 loading="lazy"
                 alt={`${name} thumbnail ${i + 1}`}
                 width={64}
