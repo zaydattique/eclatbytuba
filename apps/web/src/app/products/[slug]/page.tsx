@@ -1,3 +1,5 @@
+import {RecentlyViewed} from "@/components/RecentlyViewed";
+import {available,lowestPrice,complementary} from "@/lib/shop-discovery";
 import {ShareProduct} from "@/components/ShareProduct";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -106,8 +108,8 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
 
   const query=await searchParams;
   const selectedShade=product.variants?.find(v=>v.isActive&&v.id===query?.shade);
-  const all = await getAllProducts(product.category?.slug);
-  const related = all.filter((p) => p.id !== product.id).slice(0, 4);
+  const all = await getAllProducts();
+  const related = [...complementary(all,[product],[product.slug],3),...all.filter(p=>p.id!==product.id&&p.category?.slug===product.category?.slug&&available(p))].slice(0,4);
   const stats = await getReviewStats(product.id);
   const advice=collectionAdvice[product.category?.slug||""];
   const answerFirst=buildAnswerFirst(seoProduct),longCopy=buildLongDescription(seoProduct),faqs=buildProductFaqs(seoProduct).filter(f=>f.question==="Which shades can I choose?"||f.question==="How many pieces are in the set?"),productUrl=productCanonical(product.slug);
@@ -259,6 +261,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         {product.slug.includes("rhode")&&<Link href="/guides/rhode-lip-tint-vs-peptide-set" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare lip sets →</Link>}
       </section>
       <ReviewsSection productId={product.id} />
+      <RecentlyViewed current={product.slug}/>
 
       {related.length > 0 && (
         <section className="mt-4">
@@ -266,8 +269,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             Complete the look
           </h2>
           <p className="mb-3 text-sm text-[#6B5E62]">
-            Related {product.category?.name || "products"} — also COD · Rs 250
-            shipping.{" "}
+            Optional beauty picks to go with your selection.{" "}
             {product.category && (
               <Link
                 href={`/collections/${product.category.slug}`}
@@ -281,7 +283,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             {related.map((p) => (
               <ProductCard key={p.id} productId={p.id}
                 name={p.name}
-                price={p.price}
+                price={lowestPrice(p)}
                 compareAtPrice={null}
                 imageUrl={p.images[0]}
                 href={`/products/${p.slug}`}
