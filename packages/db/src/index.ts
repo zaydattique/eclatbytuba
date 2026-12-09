@@ -66,3 +66,5 @@ export {normalizeCode,discountAmount} from "./discounts";
 export {manageReturn} from "./returns";
 
 export {buildBrowsingEvent} from "./marketing";
+
+export {editorial as catalogEditorial,shoppingNotes} from "./catalog-editorial";
