@@ -62,7 +62,7 @@ export function ReviewsSection({ productId }: { productId: string }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed");
-      setMsg(data.message || "Submitted for moderation.");
+      setMsg(data.message || "Thank you for your review.");
       setOpenForm(false);
       setForm({ orderId: "", authorEmail: "", authorName: "", rating: "5", title: "", body: "" });
     } catch (e: any) {
@@ -73,10 +73,10 @@ export function ReviewsSection({ productId }: { productId: string }) {
   };
 
   return (
-    <section className="mt-16 border-t border-[#F0D6E0] pt-12">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <section className="mt-3 rounded-xl border border-[#F0D6E0] bg-white p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-semibold text-[#2D2A2B]">Reviews</h2>
+          <h2 className="text-base font-semibold text-[#2D2A2B]">Reviews</h2>
           <p className="mt-1 text-sm text-[#6B5E62]">
             {stats.count > 0 ? (
               <>

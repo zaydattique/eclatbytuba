@@ -34,7 +34,7 @@ const baseMetadata: Metadata = {
     siteName: siteConfig.name,
     title: siteConfig.name,
     description: siteConfig.description,
-    
+    images:["/media/brand/og.jpg"],
   },
   twitter: {
     card: "summary_large_image",
@@ -51,7 +51,7 @@ const baseMetadata: Metadata = {
   },
 };
 
-export async function generateMetadata():Promise<Metadata>{const c=await getStoreContent();return {...baseMetadata,icons:{icon:c.faviconUrl||"/brand-mark.svg"}}}
+export async function generateMetadata():Promise<Metadata>{const c=await getStoreContent();return {...baseMetadata,icons:{icon:c.faviconUrl||"/media/brand/favicon.ico"}}}
 export const viewport: Viewport = {
   themeColor: "#C45C7A",
   width: "device-width",
@@ -63,7 +63,7 @@ const orgJsonLd = {
   "@type": "Organization",
   name: siteConfig.name,
   url: siteConfig.url,
-  logo: `${siteConfig.url}/brand-logo.svg`,
+  logo: `${siteConfig.url}/media/brand/logo.webp`,
   description: siteConfig.description,
   email: siteConfig.email,
   areaServed: {
@@ -83,7 +83,7 @@ export default async function RootLayout({
     <html lang="en-PK">
       <body
         className={`${plusJakarta.variable} font-sans antialiased`}
-        style={{ background: "#FFF6F6", color: "#2D2A2B" }}
+        style={{ backgroundColor: "#FFF6F6", color: "#2D2A2B" }}
       >
         <script
           type="application/ld+json"

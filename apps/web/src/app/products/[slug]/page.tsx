@@ -4,7 +4,7 @@ import { getProductBySlug, getAllProducts } from "@/lib/products";
 import { getReviewStats } from "@eclat/db";
 import { AddToCartButton } from "./AddToCartButton";
 import { ProductGallery } from "./ProductGallery";
-import { ProductAccordions } from "./ProductAccordions";
+
 import { ReviewsSection } from "./ReviewsSection";
 import {ProductCard,FavouriteButton} from "@/components/StoreProductCard";
 import { siteConfig } from "@eclat/config";
@@ -172,13 +172,13 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-3 py-6 pb-24 sm:px-6 sm:py-10 lg:pb-10">
+    <main className="mx-auto max-w-6xl px-3 py-3 pb-20 sm:px-6 sm:py-5 lg:pb-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g,"\\u003c") }}
       />
 
-      <nav className="mb-6 text-xs text-[#6B5E62]" aria-label="Breadcrumb">
+      <nav className="mb-3 text-xs text-[#6B5E62]" aria-label="Breadcrumb">
         <Link href="/" className="hover:text-[#C45C7A]">
           Home
         </Link>
@@ -201,18 +201,18 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         <span className="text-[#2D2A2B]">{product.name}</span>
       </nav>
 
-      <div className="grid grid-cols-1 gap-6 rounded-[28px] border border-[#EAD2DA] bg-[#FFFDF9] p-4 sm:p-7 lg:grid-cols-2 lg:gap-10">
+      <div className="grid grid-cols-1 gap-3 rounded-[24px] border border-[#EAD2DA] bg-[#FFFDF9] p-3 sm:p-4 lg:grid-cols-[minmax(0,420px)_1fr] lg:gap-6">
         <ProductGallery images={[...new Set([...(selectedShade?.imageUrl?[selectedShade.imageUrl]:[]),...product.images])]} name={product.name} />
 
-        <div className="flex flex-col justify-center">
+        <div className="flex min-w-0 flex-col justify-start">
           <p className="text-sm uppercase tracking-wider text-[#C45C7A]">
             {product.category?.name}
           </p>
-          <div className="flex items-start justify-between gap-2"><h1 className="mt-2 text-3xl font-semibold text-[#2D2A2B] md:text-4xl">
+          <div className="flex items-start justify-between gap-2"><h1 className="mt-1 text-2xl font-semibold text-[#2D2A2B] md:text-3xl">
             {product.name}
           </h1><FavouriteButton slug={product.slug} productId={product.id} price={Number(product.price)}/></div>
 
-          <p className="mt-3 text-sm leading-relaxed text-[#2D2A2B]">{answerFirst}</p>
+          <p className="mt-2 text-sm leading-relaxed text-[#2D2A2B]">{answerFirst}</p>
 
           {stats.count > 0 && (
             <p className="mt-2 text-sm text-[#6B5E62]">
@@ -221,7 +221,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             </p>
           )}
 
-          <div className="mt-4 flex items-center gap-3">
+          <div className="mt-2 flex items-center gap-3">
             <span className="text-xl font-semibold text-[#2D2A2B]">
               PKR {Number(selectedShade?.price??product.price).toLocaleString("en-PK")}
             </span>
@@ -233,11 +233,11 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
           
 
           {selectedShade&&<p className="mt-2 text-sm font-semibold text-[#792845]">Selected shade: {selectedShade.name}</p>}
-          <div className="mt-6">
+          <div className="mt-3">
             <AddToCartButton product={product} initialShade={typeof searchParams?.shade==="string"?searchParams.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={siteConfig.whatsapp} />
           </div>
 
-          <div className="mt-5 rounded-[16px] border border-[#F0D6E0] bg-[#FFF0F5] p-4 text-sm text-[#2D2A2B]">
+          <div className="mt-3 rounded-xl border border-[#F0D6E0] bg-[#FFF0F5] p-3 text-sm text-[#2D2A2B]">
             <p className="font-medium">COD · Shipping Rs 250 · All Pakistan</p>
             {!selectedVariants.length&&<p className="mt-1 text-sm">One item delivered: Rs {(Number(product.price)+250).toLocaleString("en-PK")}</p>}
             <div className="mt-2 flex flex-wrap gap-3 text-xs text-[#792845]">{["lahore","karachi","islamabad"].map(city=><Link key={city} href={"/delivery/"+city} className="capitalize underline">{city} delivery</Link>)}</div>
@@ -245,23 +245,19 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             <Link href="/returns" className="mt-1 inline-block text-[#792845] underline">Returns information</Link>
           </div>
 
-          <ProductAccordions
-            description={answerFirst}
-          />
+
         </div>
       </div>
 
 
 
-      <details className="mt-8 rounded-2xl border border-[#EAD2DA] bg-white p-4"><summary className="cursor-pointer font-semibold text-[#792845]">Product details & care</summary><article className="prose-sm mt-3 max-w-3xl">
+      <details className="mt-3 rounded-xl border border-[#EAD2DA] bg-white p-3"><summary className="cursor-pointer font-semibold text-[#792845]">Product details & care</summary><article className="prose-sm mt-3 max-w-3xl">
         {renderMarkdownish(longCopy)}
       </article></details>
 
-      <section className="mt-6 max-w-3xl" aria-labelledby="faq-heading">
-        <h2 id="faq-heading" className="text-2xl font-semibold text-[#2D2A2B]">
-          Frequently asked questions
-        </h2>
-        <div className="mt-6 space-y-4">
+      <details className="mt-2 rounded-xl border border-[#EAD2DA] bg-white p-3">
+        <summary className="cursor-pointer text-sm font-semibold">Frequently asked questions</summary>
+        <div className="mt-2 space-y-2">
           {faqs.map((f) => (
             <details
               key={f.question}
@@ -274,18 +270,18 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             </details>
           ))}
         </div>
-      </section>
+      </details>
 
-      <section className="mt-10 rounded-2xl border border-[#EAD2DA] bg-white p-5"><h2 className="text-lg font-semibold">A little reading before you choose</h2><div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-[#792845]"><Link href={product.slug.includes("rhode")?"/guides/rhode-lip-peptide-pakistan":product.slug.includes("kiko")?"/guides/kiko-3d-hydra-pakistan":product.slug.includes("everyday-glam")?"/guides/everyday-glam-kit":"/guides"}>Beauty guides →</Link>{product.slug.includes("kiko")&&<Link href="/guides/kiko-brun-rose-vs-pearly-mauve">Compare gloss shades →</Link>}{product.slug.includes("rhode")&&<Link href="/guides/rhode-lip-tint-vs-peptide-set">Compare lip sets →</Link>}<Link href="/delivery">Delivery by city →</Link><Link href="/shipping">Delivery details →</Link><Link href="/returns">Returns →</Link><Link href="/contact">Ask us a question →</Link></div></section>
-      {selectedVariants.length>0&&<section className="mt-6 rounded-2xl border border-[#EAD2DA] bg-white p-4"><h2 className="text-lg font-semibold">Shop by shade</h2><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{selectedVariants.map(v=><Link key={v.id} href={productUrl+"?shade="+encodeURIComponent(v.id)} className="rounded-xl border p-3 text-sm"><strong>{v.name}</strong><span className="mt-1 block">Rs {Number(v.price??product.price).toLocaleString("en-PK")}</span><span className="text-xs">{checkoutEnabled&&v.inventory>0?"Available to order":v.inventory<=0?"Out of stock":"View shade"}</span></Link>)}</div></section>}
+      <details className="mt-2 rounded-2xl border border-[#EAD2DA] bg-white p-5"><summary className="cursor-pointer text-sm font-semibold">Shopping information & shade comparisons</summary><div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold text-[#792845]"><Link href={product.slug.includes("rhode")?"/guides/rhode-lip-peptide-pakistan":product.slug.includes("kiko")?"/guides/kiko-3d-hydra-pakistan":product.slug.includes("everyday-glam")?"/guides/everyday-glam-kit":"/guides"}>Beauty guides →</Link>{product.slug.includes("kiko")&&<Link href="/guides/kiko-brun-rose-vs-pearly-mauve">Compare gloss shades →</Link>}{product.slug.includes("rhode")&&<Link href="/guides/rhode-lip-tint-vs-peptide-set">Compare lip sets →</Link>}<Link href="/delivery">Delivery by city →</Link><Link href="/shipping">Delivery details →</Link><Link href="/returns">Returns →</Link><Link href="/contact">Ask us a question →</Link></div></details>
+      {selectedVariants.length>0&&<details className="mt-2 rounded-2xl border border-[#EAD2DA] bg-white p-4"><summary className="cursor-pointer text-sm font-semibold">All shade prices</summary><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{selectedVariants.map(v=><Link key={v.id} href={productUrl+"?shade="+encodeURIComponent(v.id)} className="rounded-xl border p-3 text-sm"><strong>{v.name}</strong><span className="mt-1 block">Rs {Number(v.price??product.price).toLocaleString("en-PK")}</span><span className="text-xs">{checkoutEnabled&&v.inventory>0?"Available to order":v.inventory<=0?"Out of stock":"View shade"}</span></Link>)}</div></details>}
       <ReviewsSection productId={product.id} />
 
       {related.length > 0 && (
-        <section className="mt-10">
-          <h2 className="mb-4 text-2xl font-semibold text-[#2D2A2B]">
+        <section className="mt-4">
+          <h2 className="mb-2 text-xl font-semibold text-[#2D2A2B]">
             Complete the look
           </h2>
-          <p className="mb-8 text-sm text-[#6B5E62]">
+          <p className="mb-3 text-sm text-[#6B5E62]">
             Related {product.category?.name || "products"} — also COD · Rs 250
             shipping.{" "}
             {product.category && (
@@ -297,7 +293,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
               </Link>
             )}
           </p>
-          <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
             {related.map((p) => (
               <ProductCard key={p.id} productId={p.id}
                 name={p.name}

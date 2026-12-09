@@ -21,3 +21,5 @@ body {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 @keyframes eclat-arrive{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
 .eclat-count,.eclat-mascot{animation:eclat-pop 380ms ease-out both}.eclat-toast{animation:eclat-arrive 220ms ease-out both}
 @media(prefers-reduced-motion:reduce){.eclat-tap,.eclat-count,.eclat-mascot,.eclat-toast{animation:none!important;transition:none!important;transform:none!important}}
+
+body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='200' viewBox='0 0 220 200'%3E%3Cg stroke='%23D99DB3' stroke-opacity='.27' fill='none' stroke-width='1.4'%3E%3Cpath d='M32 27c-15-10-19 7-2 5 17-2 13-15 2-5m0 0-6 9m6-9 8 8M169 28v12m-6-6h12M145 150c-6-8-14 1 0 10 14-9 6-18 0-10Z'/%3E%3Ccircle cx='57' cy='132' r='3'/%3E%3C/g%3E%3C/svg%3E");}
