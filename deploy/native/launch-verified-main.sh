@@ -27,7 +27,7 @@ if [[ "$active" != "/opt/eclatbytuba/releases/$sha" ]]; then
   bash upgrade-release.sh "$sha"
 fi
 [[ $(readlink -f /opt/eclatbytuba/current) == "/opt/eclatbytuba/releases/$sha" ]]
-systemctl is-active --quiet eclat-web eclat-admin eclat-email.timer
+for unit in eclat-web eclat-admin eclat-email.timer; do systemctl is-active --quiet "$unit"; done
 curl -fsS --retry 3 --max-time 10 https://eclatbytuba.store/api/health
 curl -fsS --max-time 10 https://eclatbytuba.store/api/settings | python3 -c 'import json,sys; assert json.load(sys.stdin)["payments"]["cod"]["enabled"] is True'
 # Owner already authorized public indexing. The helper refuses shared vhost changes.
