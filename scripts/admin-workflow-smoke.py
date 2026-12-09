@@ -36,3 +36,18 @@ request("/api/inventory","POST",{"rows":[change],"reason":"CI stale stock","appl
 request("/api/discounts","POST",{"code":"CI-SMOKE","kind":"FIXED","amount":5000,"minimumMinor":0,"maxUses":2,"active":True,"expiresAt":None},expected=201)
 request("/api/discounts","PATCH",{"code":"CI-SMOKE","active":False})
 print("Admin workflow checks passed: staff scopes, session revocation, stock preview/commit/conflict and discount management.")
+
+# Create a real synthetic catalogue item via the same admin API used by staff.
+# This isolated runner is disposable; the production database is never accessed.
+web="http://127.0.0.1:3300"
+def storefront(path):
+    with urllib.request.urlopen(web+path,timeout=30) as r:return r.read().decode()
+example=json.loads(storefront("/api/shopping?slug=rhode-lip-tint"))["product"]
+created,_=request("/api/products","POST",{"name":"CI Pink Everyday Lip Gloss","slug":"ci-pink-everyday-lip-gloss","description":"Pink gloss for everyday makeup.","price":500,"inventory":3,"categoryId":example["categoryId"],"isActive":True,"isFeatured":True,"images":[]},expected=201)
+slug=created["product"]["slug"]
+assert json.loads(storefront("/api/shopping?slug="+slug))["product"]["inventory"]==3
+assert slug in storefront("/products?look=pink&budget=1000&stock=1")
+assert slug in storefront("/products?selection="+slug)
+assert slug in storefront("/sitemap.xml")
+assert slug in storefront("/")
+print("Dynamic admin product reaches quick shop, mood/budget, shared selection, featured home and sitemap.")
