@@ -45,3 +45,5 @@ html{scroll-padding-top:8rem}
 @keyframes eclat-slide-out{to{transform:translateX(100%)}}
 @keyframes eclat-slide-left-out{to{transform:translateX(-100%)}}
 @keyframes eclat-overlay-out{to{opacity:0}}
+
+html{scrollbar-gutter:stable}
