@@ -79,6 +79,8 @@ assert not (set(urls)-links- {"/"}),set(urls)-links
 for path in ["/feeds/products.jsonl","/feeds/google.xml","/delivery/not-a-city"]:
     try:get(path);raise AssertionError(path)
     except urllib.error.HTTPError as e:assert e.code==404,(path,e.code)
+for old in ["/collections/eye-makeup","/pages/eyes"]:
+    with urllib.request.urlopen(base+old,timeout=30) as response:assert urllib.parse.urlsplit(response.url).path=="/collections/eyes",old
 shared=Page();shared.feed(get("/products?selection=rhode-lip-tint"));assert any("noindex" in x for x in shared.robots),"Shared list must not be indexed"
 shop=Page();shop.feed(get("/products"));assert len(shop.canon)==1 and urllib.parse.urlsplit(shop.canon[0]).path=="/products" and not urllib.parse.urlsplit(shop.canon[0]).query,shop.canon
 assert shared.canon==shop.canon,("Shared list canonical",shared.canon,shop.canon)
