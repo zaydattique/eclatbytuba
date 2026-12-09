@@ -66,6 +66,7 @@ const orgJsonLd = {
   name: siteConfig.name,
   url: siteConfig.url,
   logo: `${siteConfig.url}/brand-icon.webp`,
+  sameAs:["https://www.instagram.com/eclatbytuba/","https://www.facebook.com/eclatbytuba/","https://www.tiktok.com/@eclatbytuba"],
   currenciesAccepted:"PKR",
   paymentAccepted:"Cash on delivery",
   hasMerchantReturnPolicy:{"@type":"MerchantReturnPolicy",applicableCountry:"PK",returnPolicyCategory:"https://schema.org/MerchantReturnFiniteReturnWindow",merchantReturnDays:7,merchantReturnLink:siteConfig.url+"/returns"},
