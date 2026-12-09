@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {usePathname} from "next/navigation";
 import {useCart} from "@/context/CartContext";
 import {useWishlist} from "@/context/WishlistContext";
@@ -27,7 +27,7 @@ export function Header({announcement,logoUrl,navLabels,checkoutEnabled}:{announc
   const finishClose=()=>{const el=dialog.current;if(el){delete el.dataset.closing;if(el.open)el.close()}setPanel(null)};
   const close=()=>{const el=dialog.current;if(!el?.open||el.dataset.closing)return;if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){finishClose();return}el.dataset.closing="true";closingTimer.current=setTimeout(finishClose,190)};
   useEffect(()=>()=>{if(closingTimer.current)clearTimeout(closingTimer.current)},[]);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     if(!panel||!dialog.current)return;
     const el=dialog.current,root=document.documentElement;
     const before=root.style.overflow;
@@ -36,7 +36,8 @@ export function Header({announcement,logoUrl,navLabels,checkoutEnabled}:{announc
     if(!el.open)el.showModal();
     el.querySelector<HTMLButtonElement>('[aria-label="Close panel"]')?.focus({preventScroll:true});
     window.scrollTo({left,top,behavior:"instant"});
-    return()=>{root.style.overflow=before};
+    const frame=requestAnimationFrame(()=>window.scrollTo({left,top,behavior:"instant"}));
+    return()=>{cancelAnimationFrame(frame);root.style.overflow=before};
   },[panel]);
   useEffect(()=>{dialog.current?.close()},[pathname]);
   useEffect(()=>{if(panel!=="wishlist")return;const controller=new AbortController();setSavedState("loading");fetch("/api/products",{signal:controller.signal,cache:"no-store"}).then(async res=>{if(!res.ok)throw Error("Unavailable");const data=await res.json();if(!Array.isArray(data.products))throw Error("Unavailable");setSaved(data.products);setSavedState("ready")}).catch(()=>{if(!controller.signal.aborted)setSavedState("error")});return()=>controller.abort()},[panel]);
