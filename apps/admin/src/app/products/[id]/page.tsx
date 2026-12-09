@@ -20,6 +20,8 @@ export default function EditProductPage() {
   const [variants,setVariants]=useState<{id:string;name:string;inventory:string;price:string;updatedAt:string;imageUrl:string;isActive:boolean}[]>([]);
   const [categories,setCategories]=useState<{id:string;name:string}[]>([]);const [categoryId,setCategoryId]=useState("");
   const [seoTitle,setSeoTitle]=useState(""),[seoDescription,setSeoDescription]=useState("");
+  const [canApprove,setCanApprove]=useState(false);
+  const [discovery,setDiscovery]=useState<{approved:boolean;merchantApproved:boolean;brand:string;base:{gtin:string;mpn:string};identifiers:Record<string,{gtin:string;mpn:string}>}>({approved:false,merchantApproved:false,brand:"",base:{gtin:"",mpn:""},identifiers:{}});
   const [form, setForm] = useState({
     name: "",
     slug: "",
@@ -58,6 +60,8 @@ export default function EditProductPage() {
         });
         setImages(product.images || []);setCategoryId(product.categoryId||"");setSeoTitle(product.metadata?.customSeoTitle||"");setSeoDescription(product.metadata?.customSeoDescription||"");const cats=await fetch("/api/categories");if(cats.ok&&!cancelled)setCategories(await cats.json());
         setVersion(product.updatedAt);
+        setCanApprove(data.canApproveDiscovery===true);
+        const m=product.metadata?.merchant||{};setDiscovery({approved:product.metadata?.discoveryApproved===true,merchantApproved:m.approved===true,brand:typeof product.metadata?.brand==="string"?product.metadata.brand:"",base:{gtin:typeof m.gtin==="string"?m.gtin:"",mpn:typeof m.mpn==="string"?m.mpn:""},identifiers:m.variants&&typeof m.variants==="object"?m.variants:{}});
         setVariants((product.variants||[]).map((v:any)=>({id:v.id,name:v.name,inventory:String(v.inventory),price:v.price==null?"":String(v.price),updatedAt:v.updatedAt,imageUrl:v.imageUrl||"",isActive:v.isActive})));
       } catch (e: any) {
         if (!cancelled) setError(e.message || "Failed to load");
@@ -84,6 +88,7 @@ export default function EditProductPage() {
           expectedUpdatedAt:version,
           variants:variants.map(v=>({id:v.id,inventory:v.inventory,price:v.price,imageUrl:v.imageUrl,expectedUpdatedAt:v.updatedAt})),
           categoryId:categoryId||null,seoTitle,seoDescription,
+          ...(canApprove?{discovery}:{}),
           name: form.name,
           slug: form.slug,
           price: form.price,
@@ -133,7 +138,7 @@ export default function EditProductPage() {
               className="mt-1"
               required
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={(e) => {setForm({ ...form, name: e.target.value });setDiscovery(d=>({...d,approved:false,merchantApproved:false}))}}
             />
           </div>
           <div>
@@ -178,7 +183,7 @@ export default function EditProductPage() {
               onChange={(e) => setForm({ ...form, inventory: e.target.value })}
             />
           </div>}
-          {!!variants.length&&<fieldset className="space-y-3"><legend className="font-semibold">Shade stock and prices</legend><p className="text-xs">Enter verified units available for sale. Blank variant price uses the product price. Reload if an order changed stock while editing.</p>{variants.map(v=><div key={v.id} className="rounded-xl border p-3"><p className="mb-2 font-medium">{v.name}</p><div className="grid grid-cols-2 gap-2"><label className="text-sm">Stock<Input type="number" min="0" step="1" required value={v.inventory} onChange={e=>setVariants(prev=>prev.map(x=>x.id===v.id?{...x,inventory:e.target.value}:x))}/></label><label className="text-sm">Price (PKR)<Input type="number" min="0.01" step="0.01" value={v.price} onChange={e=>setVariants(prev=>prev.map(x=>x.id===v.id?{...x,price:e.target.value}:x))}/></label></div><p className="mt-3 text-sm">Shade photo</p><ImageUpload value={v.imageUrl?[v.imageUrl]:[]} onChange={urls=>setVariants(prev=>prev.map(x=>x.id===v.id?{...x,imageUrl:urls[0]||""}:x))}/></div>)}</fieldset>}
+          {!!variants.length&&<fieldset className="space-y-3"><legend className="font-semibold">Shade stock and prices</legend><p className="text-xs">Enter verified units available for sale. Blank variant price uses the product price. Reload if an order changed stock while editing.</p>{variants.map(v=><div key={v.id} className="rounded-xl border p-3"><p className="mb-2 font-medium">{v.name}</p><div className="grid grid-cols-2 gap-2"><label className="text-sm">Stock<Input type="number" min="0" step="1" required value={v.inventory} onChange={e=>setVariants(prev=>prev.map(x=>x.id===v.id?{...x,inventory:e.target.value}:x))}/></label><label className="text-sm">Price (PKR)<Input type="number" min="0.01" step="0.01" value={v.price} onChange={e=>setVariants(prev=>prev.map(x=>x.id===v.id?{...x,price:e.target.value}:x))}/></label></div><p className="mt-3 text-sm">Shade photo</p><ImageUpload value={v.imageUrl?[v.imageUrl]:[]} onChange={urls=>{setVariants(prev=>prev.map(x=>x.id===v.id?{...x,imageUrl:urls[0]||""}:x));setDiscovery(d=>({...d,approved:false,merchantApproved:false}))}}/></div>)}</fieldset>}
           <div>
             <label className="block text-sm font-medium text-[#2D2A2B]">Description</label>
             <textarea
@@ -190,8 +195,9 @@ export default function EditProductPage() {
           </div>
           <fieldset className="space-y-3 rounded-xl border p-3"><legend className="px-1 font-semibold">Search appearance</legend><label className="block text-sm">SEO title (optional)<Input maxLength={85} value={seoTitle} onChange={e=>setSeoTitle(e.target.value)}/></label><label className="block text-sm">Meta description (optional)<textarea maxLength={160} value={seoDescription} onChange={e=>setSeoDescription(e.target.value)} className="mt-1 w-full rounded-xl border p-3"/></label><p className="text-xs">Leave empty for automatic product title and price-based description. Product URLs stay unchanged.</p></fieldset><div>
             <label className="mb-2 block text-sm font-medium text-[#2D2A2B]">Images</label>
-            <ImageUpload value={images} onChange={setImages} />
+            <ImageUpload value={images} onChange={urls=>{setImages(urls);setDiscovery(d=>({...d,approved:false,merchantApproved:false}))}} />
           </div>
+          {canApprove&&<fieldset className="space-y-3 rounded-xl border p-3"><legend className="px-1 font-semibold">Product identity & search feeds</legend><p className="text-xs">Only approve after checking the actual product, brand, packaging and genuine local photos. This does not activate external feeds or prove merchant acceptance.</p><label className="block text-sm">Verified brand<Input maxLength={100} value={discovery.brand} onChange={e=>setDiscovery({...discovery,brand:e.target.value,approved:false,merchantApproved:false})}/></label><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={discovery.approved} onChange={e=>setDiscovery({...discovery,approved:e.target.checked,merchantApproved:e.target.checked&&discovery.merchantApproved})}/>I confirm the exact product identity and actual product/shade photos.</label>{discovery.approved&&<><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={discovery.merchantApproved} onChange={e=>setDiscovery({...discovery,merchantApproved:e.target.checked})}/>Approve new-condition product for merchant feed using verified identifiers.</label>{discovery.merchantApproved&&(variants.some(v=>v.isActive)?variants.filter(v=>v.isActive).map(v=><div key={v.id} className="grid gap-2 rounded-lg border p-2 sm:grid-cols-2"><p className="text-sm font-semibold sm:col-span-2">{v.name}</p>{(["gtin","mpn"] as const).map(k=><label key={k} className="text-xs">{k.toUpperCase()}<Input maxLength={k==="gtin"?14:70} value={discovery.identifiers[v.id]?.[k]||""} onChange={e=>setDiscovery({...discovery,identifiers:{...discovery.identifiers,[v.id]:{gtin:"",mpn:"",...discovery.identifiers[v.id],[k]:e.target.value}}})}/></label>)}</div>):<div className="grid gap-2 sm:grid-cols-2">{(["gtin","mpn"] as const).map(k=><label key={k} className="text-xs">{k.toUpperCase()}<Input maxLength={k==="gtin"?14:70} value={discovery.base[k]} onChange={e=>setDiscovery({...discovery,base:{...discovery.base,[k]:e.target.value}})}/></label>)}</div>)}</>}</fieldset>}
           <div className="flex gap-6">
             <label className="flex items-center gap-2 text-sm text-[#2D2A2B]">
               <input
