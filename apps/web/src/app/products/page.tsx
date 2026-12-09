@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 const metadata: Metadata = {
   title: {absolute:"Shop Makeup Online in Pakistan | Éclat by Tuba"},
   description:
-    "Shop lip sets, gloss, kits and more in Pakistan. Nationwide COD, flat shipping Rs 250. Soft-gloss beauty at Éclat by Tuba.",
+    "Shop lip sets, gloss, makeup deals and more in Pakistan. Nationwide COD, flat shipping Rs 250. Soft-gloss beauty at Éclat by Tuba.",
   alternates: { canonical: `${siteConfig.url}/products` },
 };
 
@@ -26,7 +26,7 @@ export default async function ProductsPage({ searchParams:pending }: Props) {
     getCategories(),
   ]);
 
-  const q=(typeof searchParams.q==="string"?searchParams.q:"").trim().slice(0,100); const look=looks.find(l=>l.id===searchParams.look);const budget=["1000","2000","3000"].includes(searchParams.budget||"")?Number(searchParams.budget):0;const terms=q.toLowerCase().split(/\\s+/).filter(Boolean);const products=all.filter(p=>terms.every(t=>[p.name,p.slug,p.description,p.category?.name,...p.tags,...(p.variants||[]).map(v=>v.name)].join(" ").toLowerCase().includes(t))&&(!look||matchesLook(p,look.id))&&(!budget||lowestPrice(p)+250<=budget)&&(searchParams.stock!=="1"||available(p))); if(searchParams.sort==="price-low")products.sort((a,b)=>lowestPrice(a)-lowestPrice(b));if(searchParams.sort==="price-high")products.sort((a,b)=>lowestPrice(b)-lowestPrice(a));
+  const q=(typeof searchParams.q==="string"?searchParams.q:"").trim().slice(0,100); const look=looks.find(l=>l.id===searchParams.look);const budget=["1000","2000","3000"].includes(searchParams.budget||"")?Number(searchParams.budget):0;const terms=q.toLowerCase().split(/\s+/).filter(Boolean);const products=all.filter(p=>terms.every(t=>[p.name,p.slug,p.description,p.category?.name,...p.tags,...(p.variants||[]).filter(v=>v.isActive).map(v=>v.name)].join(" ").toLowerCase().includes(t))&&(!look||(available(p)&&matchesLook(p,look.id)))&&(!budget||(available(p)&&lowestPrice(p)+250<=budget))&&(searchParams.stock!=="1"||available(p))); if(searchParams.sort==="price-low")products.sort((a,b)=>lowestPrice(a)-lowestPrice(b));if(searchParams.sort==="price-high")products.sort((a,b)=>lowestPrice(b)-lowestPrice(a));
   return (
     <main className="mx-auto max-w-6xl px-3 py-3 sm:px-5 sm:py-4">
       <div className="mb-3">
