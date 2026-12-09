@@ -1,27 +1,3 @@
 import Link from "next/link";
-import { Button } from "@eclat/ui";
-
-export default function NotFound() {
-  return (
-    <main className="mx-auto max-w-lg px-6 py-24 text-center">
-      <p className="text-sm uppercase tracking-wider text-[#C45C7A]">404</p>
-      <h1 className="mt-2 text-3xl font-semibold text-[#2D2A2B]">
-        Page not found
-      </h1>
-      <p className="mt-4 text-sm text-[#6B5E62]">
-        That link may be outdated. Try the shop or a popular collection.
-      </p>
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link href="/products">
-          <Button>Shop all</Button>
-        </Link>
-        <Link href="/collections/lip-sets">
-          <Button variant="outline">Lip sets</Button>
-        </Link>
-        <Link href="/guides">
-          <Button variant="outline">Guides</Button>
-        </Link>
-      </div>
-    </main>
-  );
-}
+import {BeautyArt,Bow} from "@/components/BeautyArt";
+export default function NotFound(){return <main className="mx-auto max-w-lg px-3 py-5 text-center"><section className="rounded-3xl border border-[#EAD2DA] bg-[#FFFDF9] p-4 sm:p-6"><div className="relative mx-auto w-32"><BeautyArt className="w-full"/><Bow className="absolute -right-1 top-0 w-10"/></div><p className="mt-1 text-xs font-semibold tracking-wider text-[#792845]">404 · PAGE NOT FOUND</p><h1 className="mt-2 text-2xl font-semibold text-[#650D30]">Oops, a little lost?</h1><p className="mt-2 text-sm leading-relaxed text-[#65535B]">This beauty find may have moved. Your next favourite is just around the corner.</p><form action="/products" className="mx-auto mt-4 flex max-w-sm gap-2"><input name="q" aria-label="Search makeup" placeholder="Find your makeup…" className="min-w-0 flex-1 rounded-full border border-[#D8A3B4] px-3 py-2 text-sm"/><button className="min-h-11 rounded-full bg-[#792845] px-4 text-sm font-semibold text-white">Search</button></form><div className="mt-3 flex flex-wrap justify-center gap-2">{[["/","Home"],["/products","Shop all"],["/collections/cosmetic-kits","Makeup deals"]].map(([href,label])=><Link prefetch={false} key={href} href={href} className="rounded-full border border-[#D8A3B4] px-4 py-3 text-sm font-semibold text-[#792845]">{label}</Link>)}</div></section></main>}
