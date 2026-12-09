@@ -43,6 +43,10 @@ jobs:
           node-version: 22
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+      - name: Native script syntax checks
+        run: |
+          for script in deploy/native/*.sh; do bash -n "$script"; done
+          python3 -m compileall -q deploy/native
       - name: Validate and generate Prisma
         run: |
           pnpm --filter @eclat/db exec prisma validate
@@ -72,6 +76,24 @@ jobs:
       - name: Build
         if: always()
         run: pnpm build
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Audit locked production dependencies
+        run: pnpm audit --prod --audit-level high --json > dependency-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-dependency-audit
+          path: dependency-audit.json
   media-recovery:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -127,7 +149,7 @@ jobs:
         if: always()
         run: docker compose --project-name eclatbytuba --env-file .env.vps.local -f compose.vps.yml down --remove-orphans
   native-release:
-    needs: build-and-checkout
+    needs: [build-and-checkout, vps-container-smoke, media-recovery]
     if: github.event_name == 'push' && github.ref == 'refs/heads/p0-launch-recovery'
     runs-on: ubuntu-24.04
     timeout-minutes: 25

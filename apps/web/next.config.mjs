@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader:false,
   transpilePackages: ["@eclat/ui","@eclat/config","@eclat/db","@eclat/auth","@eclat/emails"],
   images: {
     // Recovered catalogue WebP files are already resized; serve them directly from Nginx.
