@@ -110,6 +110,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const answerFirst=buildAnswerFirst(seoProduct),longCopy=buildLongDescription(seoProduct),faqs=buildProductFaqs(seoProduct).filter(f=>f.question==="Which shades can I choose?"||f.question==="How many pieces are in the set?"),productUrl=productCanonical(product.slug);
   const checkoutEnabled=process.env.COD_CHECKOUT_ENABLED==="true";
   const selectedVariants=(product.variants||[]).filter(v=>v.isActive);
+  const hasVariants=!!product.variants?.length;
   const images=product.images.filter(i=>!!i).map(i=>new URL(i,siteConfig.url).toString());
   const offer=(price:number,inventory:number,url:string)=>({"@type":"Offer",price,priceCurrency:"PKR",availability:"https://schema.org/"+(checkoutEnabled&&product.trackInventory!==false&&inventory>0?"InStock":"OutOfStock"),url,seller:{"@type":"Organization",name:siteConfig.name,"@id":siteConfig.url+"/#store"},shippingDetails:{"@type":"OfferShippingDetails",shippingRate:{"@type":"MonetaryAmount",value:250,currency:"PKR"},shippingDestination:{"@type":"DefinedRegion",addressCountry:"PK"}}});
   const baseProduct={...(typeof product.metadata?.brand==="string"&&product.metadata?.discoveryApproved===true?{brand:{"@type":"Brand",name:product.metadata.brand}}:{}),name:product.name,description:answerFirst,...(images.length?{image:images}:{}),category:product.category?.name};
@@ -149,7 +150,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             ]),
       ],
     },
-    selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product",...baseProduct,name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),product.inventory,productUrl),...(stats.count>0?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{})},
+    hasVariants&&selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product",...baseProduct,name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),hasVariants?0:product.inventory,productUrl),...(stats.count>0?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{})},
     ...(faqs.length?[{
       "@type": "FAQPage",
       mainEntity: faqs.map((f) => ({
@@ -229,6 +230,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
           
 
           
+          {!hasVariants&&checkoutEnabled&&product.inventory>0&&<p className="mt-1 text-xs text-[#65535B]">Rs {(Number(product.price)+250).toLocaleString("en-PK")} for one item with standard delivery.</p>}
           <div className="mt-3">
             <AddToCartButton product={product} initialShade={typeof query?.shade==="string"?query.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={siteConfig.whatsapp} />
           </div>
