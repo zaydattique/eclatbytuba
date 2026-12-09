@@ -31,7 +31,7 @@ const GUIDES = [
   },
   {
     href: "/guides/everyday-glam-kit",
-    title: "Everyday Glam Kit",
+    title: "Everyday Glam Deal",
     blurb: "What’s inside the Éclat kit and who it’s for.",
   },
 ];
