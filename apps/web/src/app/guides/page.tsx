@@ -38,18 +38,18 @@ const GUIDES = [
 
 export default function GuidesIndexPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main className="mx-auto max-w-5xl px-3 py-4 sm:px-5">
       <h1 className="text-3xl font-semibold text-[#2D2A2B]">
         Shop by look, budget & occasion
       </h1>
       <p className="mt-3 text-sm text-[#6B5E62]">
         Compare prices, choose shades and find the right beauty set for your budget.
       </p>
-      <ul className="mt-10 space-y-4">
+      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
         {GUIDES.map((g) => (
           <li
             key={g.href}
-            className="rounded-[16px] border border-[#F0D6E0] bg-white p-4"
+            className="rounded-[16px] border border-[#F0D6E0] bg-white p-3"
           >
             <Link href={g.href} className="text-base font-semibold text-[#C45C7A]">
               {g.title}
