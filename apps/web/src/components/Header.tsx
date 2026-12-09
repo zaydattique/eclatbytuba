@@ -27,8 +27,17 @@ export function Header({announcement,logoUrl,navLabels,checkoutEnabled}:{announc
   const finishClose=()=>{const el=dialog.current;if(el){delete el.dataset.closing;if(el.open)el.close()}setPanel(null)};
   const close=()=>{const el=dialog.current;if(!el?.open||el.dataset.closing)return;if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){finishClose();return}el.dataset.closing="true";closingTimer.current=setTimeout(finishClose,190)};
   useEffect(()=>()=>{if(closingTimer.current)clearTimeout(closingTimer.current)},[]);
-  useEffect(()=>{if(panel&&dialog.current&&!dialog.current.open)dialog.current.showModal();},[panel]);
-  useEffect(()=>{if(!panel)return;const before=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=before}},[panel]);
+  useEffect(()=>{
+    if(!panel||!dialog.current)return;
+    const el=dialog.current,root=document.documentElement;
+    const before=root.style.overflow;
+    const left=window.scrollX,top=window.scrollY;
+    root.style.overflow="hidden";
+    if(!el.open)el.showModal();
+    el.querySelector<HTMLButtonElement>('[aria-label="Close panel"]')?.focus({preventScroll:true});
+    window.scrollTo({left,top,behavior:"instant"});
+    return()=>{root.style.overflow=before};
+  },[panel]);
   useEffect(()=>{dialog.current?.close()},[pathname]);
   useEffect(()=>{if(panel!=="wishlist")return;const controller=new AbortController();setSavedState("loading");fetch("/api/products",{signal:controller.signal,cache:"no-store"}).then(async res=>{if(!res.ok)throw Error("Unavailable");const data=await res.json();if(!Array.isArray(data.products))throw Error("Unavailable");setSaved(data.products);setSavedState("ready")}).catch(()=>{if(!controller.signal.aborted)setSavedState("error")});return()=>controller.abort()},[panel]);
   useEffect(()=>{const listener=(e:Event)=>{const kind=(e as CustomEvent).detail;if(kind==="bag")setPanel("bag");if(kind==="wishlist")setPanel("wishlist")};window.addEventListener("eclat-open-panel",listener);return()=>window.removeEventListener("eclat-open-panel",listener)},[]);
@@ -55,7 +64,7 @@ export function Header({announcement,logoUrl,navLabels,checkoutEnabled}:{announc
     <nav aria-label="Makeup categories" className="mx-auto flex max-w-7xl gap-1 overflow-x-auto border-t border-[#F2E4E8] px-2 py-0.5 lg:justify-center">{collections.map(([slug,name])=><Link key={slug} href={"/collections/"+slug} className="shrink-0 rounded-full px-3 py-2 text-xs font-medium text-[#650D30] hover:bg-[#F8DCE4]">{name}</Link>)}</nav>
     <dialog ref={dialog} aria-labelledby="shopping-panel-title" className={`eclat-drawer ${panel==="menu"?"eclat-drawer-left":""}`} onCancel={e=>{e.preventDefault();close()}} onClose={()=>{if(closingTimer.current)clearTimeout(closingTimer.current);if(dialog.current)delete dialog.current.dataset.closing;setPanel(null)}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
       {panel&&<div className="flex h-full min-h-0 flex-col bg-[#FFFDF9]">
-        <div className="flex items-center justify-between border-b border-[#EAD2DA] p-3"><div className="flex items-center gap-2"><Bow className="w-9"/><h2 id="shopping-panel-title" className="text-lg font-semibold text-[#792845]">{titles[panel]}</h2></div><button type="button" autoFocus aria-label="Close panel" className={iconClass} onClick={close}><span aria-hidden="true" className="text-2xl">×</span></button></div>
+        <div className="flex items-center justify-between border-b border-[#EAD2DA] p-3"><div className="flex items-center gap-2"><Bow className="w-9"/><h2 id="shopping-panel-title" className="text-lg font-semibold text-[#792845]">{titles[panel]}</h2></div><button type="button" aria-label="Close panel" className={iconClass} onClick={close}><span aria-hidden="true" className="text-2xl">×</span></button></div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
           {(panel==="menu"||panel==="search")&&<SearchForm close={close}/>}
           {panel==="menu"&&<><div className="mt-3 grid grid-cols-2 gap-2">{collections.map(([slug,name])=><Link onClick={close} key={slug} href={"/collections/"+slug} className="flex items-center gap-2 rounded-xl border border-[#EAD2DA] bg-[#FFF5F6] p-2 text-sm font-semibold text-[#650D30]"><BeautyArt kind={slug} className="w-10 shrink-0"/>{name}</Link>)}</div><nav aria-label="All shopping links" className="mt-3 grid grid-cols-2 gap-1 border-t border-[#EAD2DA] pt-2">{links.map(([href,label])=><Link key={href} href={href} onClick={close} className="rounded-xl px-3 py-3 text-sm hover:bg-[#FBE3EB]">{label}</Link>)}</nav></>}
