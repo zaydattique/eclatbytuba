@@ -100,7 +100,13 @@ jobs:
         with:
           node-version: 22
       - name: Audit locked production dependencies
-        run: pnpm audit --prod --audit-level high --json > dependency-audit.json
+        run: |
+          set +e
+          pnpm audit --prod --audit-level high --json > dependency-audit.json
+          result=$?
+          set -e
+          python3 scripts/audit-summary.py dependency-audit.json
+          exit "$result"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -149,7 +155,23 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/eclat-browser" --no-audit --no-fund --no-package-lock playwright@1.56.1
           "$RUNNER_TEMP/eclat-browser/node_modules/.bin/playwright" install --with-deps chromium
           echo "ECLAT_BROWSER_MODULE=$RUNNER_TEMP/eclat-browser/node_modules/playwright" >> "$GITHUB_ENV"
+      - name: Install isolated performance audit tool
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Measure mobile and desktop lab performance
+        run: |
+          npm install --prefix "$RUNNER_TEMP/eclat-lighthouse" --no-audit --no-fund --no-package-lock lighthouse@13.7.0
+          export LIGHTHOUSE_BIN="$RUNNER_TEMP/eclat-lighthouse/node_modules/.bin/lighthouse"
+          bash scripts/lighthouse-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-lab-reports
+          path: lighthouse-evidence/
+          if-no-files-found: ignore
       - name: Test storefront and protected admin endpoints
+        if: always()
         run: bash scripts/vps-smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()

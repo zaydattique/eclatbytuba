@@ -121,3 +121,5 @@ Commercial intent revision: prior 2e6e2b2 all four CI jobs passed (48166515219).
 Phase 5 started. Phase 4 baseline 253911e: all four CI jobs passed (48170660558). Includes staff RBAC, discounts, bulk CSV, return reconciliation, status mail and seven Meta event types. Still missing partial returns, media archival, complete policy editor and verified live integrations. New private backup/restore/preflight scripts and admin security headers pending CI and actual VPS drill. Current Node 20 and Next 14 unsupported; final production acceptance blocked on supported runtime migration, dependency audit and all live acceptance checks.
 
 Phase 5 follow-up: CI backup/restore count comparison and opt-in Meta private configuration/worker installer implemented; latest checks pending. No live configuration or activation. Runtime migration and live restore remain required.
+
+Phase 5: production dependency audit failed (48250939555); blocker, not waived. Added detailed audit summary and Lighthouse lab reporting for priority commercial pages. Latest reports pending. No new public deployment.
