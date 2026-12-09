@@ -1,0 +1,43 @@
+name: Phase 5 isolated lock resolution
+on:
+  push:
+    branches: [phase5-secure-runtime]
+    paths: [package.json, apps/web/package.json, apps/admin/package.json, packages/ui/package.json, .github/workflows/phase5-lock-resolution.yml]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve pinned dependencies
+        run: pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+      - name: Export generated lockfile for reviewed commit
+        run: |
+          python3 - <<'PY'
+          import pathlib,base64,hashlib
+          b=pathlib.Path("pnpm-lock.yaml").read_bytes()
+          print("LOCK_SHA256:"+hashlib.sha256(b).hexdigest())
+          s=base64.b64encode(b).decode()
+          for i in range(0,len(s),4096): print("LOCK_CHUNK:"+str(i//4096)+":"+s[i:i+4096])
+          print("LOCK_END:"+str(len(s)))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resolved-pnpm-lock
+          path: pnpm-lock.yaml
+      - name: Audit resolved production dependencies
+        run: |
+          set +e
+          pnpm audit --prod --audit-level high --json > dependency-audit.json
+          result=$?
+          set -e
+          python3 scripts/audit-summary.py dependency-audit.json
+          exit "$result"
