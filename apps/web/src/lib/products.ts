@@ -2,6 +2,7 @@ import {
   getProducts as dbGetProducts,
   getProductBySlug as dbGetProductBySlug,
   getCategories as dbGetCategories,
+  catalogEditorial,
 } from "@eclat/db";
 
 export interface Product {
@@ -19,6 +20,9 @@ export interface Product {
   inventory: number;
   isFeatured: boolean;
   isActive?: boolean;
+  updatedAt?: string;
+  trackInventory?: boolean;
+  sku?: string | null;
   metadata?: any;
   variants?: {id:string;name:string;inventory:number;price:number|null;imageUrl:string|null;isActive:boolean}[];
 }
@@ -47,8 +51,11 @@ function normalize(p: any): Product {
     id: p.id,
     name: p.slug==="4-rhode-lip-peptide"?"Rhode Lip Peptide Set of 4":String(p.name).replace(/\s*\(100% Original\)\s*Imported/gi,"").replace(/\b100%\s+original\b/gi,"").trim(),
     slug: p.slug,
-    description: p.slug==="4-rhode-lip-peptide"?"Four-piece lip peptide set.":p.description,
+    description: p.metadata?.customProductDescription||catalogEditorial[p.slug]||p.description,
     fullDescription: p.fullDescription,
+    updatedAt: p.updatedAt instanceof Date ? p.updatedAt.toISOString() : undefined,
+    trackInventory: p.trackInventory,
+    sku:p.sku??null,
     price: Number(p.price),
     compareAtPrice: p.compareAtPrice != null ? Number(p.compareAtPrice) : null,
     images: p.images || [],
