@@ -131,3 +131,9 @@ Stock initialization successfully applied by owner (COMMIT, 1,460 units). Main m
 Owner-requested visual correction committed directly to main and synced recovery branch: SVG-only homepage, compact cards, expanded navigation, actual brand assets, compact product details and separate validated address fields. New CI pending. Old live release still active; COD must not be activated before secure release and real checkout/email validation.
 
 Phase 5 dependency remediation: isolated lock resolution audit passed (48257269111, zero findings). Next 15.5.29 maintenance support is temporary through Jan 31 2027. Full frozen-lockfile CI, actual secure artifact, Node patch verification and production checkout/mail test remain required. Production stock not touched.
+
+
+### 2026-12-09 — production and visual follow-up
+- Owner logs confirm deployment of 97477fb and successful COD activation (SMTP acceptance of both test messages, owner confirmation prompt completed); 1,460 available units before activation. Real owner order, actual inbox receipts, fulfilment/tracking and inventory reconciliation not yet evidenced.
+- Owner screenshots reject previous visual acceptance: navigation pushed content, oversized logo/spacing and no bag/favourites drawer. Follow-up commits implement sticky overlay navigation, transparent wordmark, collection hero interaction, compact detail/checkout/footer, quantity and shade controls, and installer permission repair. New CI and live acceptance pending.
+- Do not describe storefront as fully production-ready until verified live order, stock, email, accessibility and design acceptance. Marketing credentials and provider diagnostics remain outstanding.
