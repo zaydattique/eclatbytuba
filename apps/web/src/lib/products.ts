@@ -43,13 +43,13 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 }
 
 export async function getCategories() {
-  return dbGetCategories();
+  return (await dbGetCategories()).map(c=>c.slug==="cosmetic-kits"?{...c,name:"Makeup Deals"}:c);
 }
 
 function normalize(p: any): Product {
   return {
     id: p.id,
-    name: p.slug==="4-rhode-lip-peptide"?"Rhode Lip Peptide Set of 4":String(p.name).replace(/\s*\(100% Original\)\s*Imported/gi,"").replace(/\b100%\s+original\b/gi,"").trim(),
+    name: p.slug==="4-rhode-lip-peptide"?"Rhode Lip Peptide Set of 4":String(p.name).replace(/\s*\(100% Original\)\s*Imported/gi,"").replace(/\b100%\s+original\b/gi,"").trim().replace(/\bBeauty Kit\b/gi,"Makeup Deal").replace(/\bGlam Kit\b/gi,"Glam Deal").replace(/\bGlam Bundle\b/gi,"Glam Deal").replace(/\bUltimate Makeup Bundle\b/gi,"Ultimate Makeup Deal"),
     slug: p.slug,
     description: p.metadata?.customProductDescription||storefrontDescription(p.slug,p.description),
     fullDescription: p.fullDescription,
@@ -60,7 +60,7 @@ function normalize(p: any): Product {
     compareAtPrice: p.compareAtPrice != null ? Number(p.compareAtPrice) : null,
     images: p.images || [],
     category: p.category
-      ? { name: p.category.name, slug: p.category.slug }
+      ? { name: p.category.slug==="cosmetic-kits"?"Makeup Deals":p.category.name, slug: p.category.slug }
       : null,
     categoryId: p.categoryId,
     tags: p.tags || [],
