@@ -47,3 +47,6 @@ html{scroll-padding-top:8rem}
 @keyframes eclat-overlay-out{to{opacity:0}}
 
 html{scrollbar-gutter:stable}
+
+/* Defer paint/layout of below-fold discovery sections, not their crawlable content. */
+.eclat-below-fold{content-visibility:auto;contain-intrinsic-size:auto 110px}
