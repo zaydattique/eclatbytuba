@@ -1,5 +1,5 @@
 [Unit]
-Description=Eclat consented purchase marketing outbox
+Description=Eclat consented marketing outbox
 After=network-online.target postgresql.service
 [Service]
 Type=oneshot
@@ -7,9 +7,12 @@ User=eclat
 Group=eclat
 WorkingDirectory=/opt/eclatbytuba/current/packages/db
 EnvironmentFile=/etc/eclatbytuba/web.env
+EnvironmentFile=/etc/eclatbytuba/marketing-public.env
 EnvironmentFile=/etc/eclatbytuba/marketing.env
 ExecStart=@NODE@ node_modules/tsx/dist/cli.mjs src/marketing-worker.ts
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
+TimeoutStartSec=15min
+MemoryMax=250M

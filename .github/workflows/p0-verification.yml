@@ -66,6 +66,18 @@ jobs:
           pnpm --filter @eclat/db exec tsx src/marketing.test.ts
           pnpm --filter @eclat/db test:checkout
           pnpm --filter @eclat/db exec tsx src/checkout.integration.test.ts
+      - name: Restore isolated database backup
+        run: |
+          export PGPASSWORD=eclat_test
+          pg_dump -h 127.0.0.1 -U eclat_test -Fc --no-owner --no-privileges eclat_test > "$RUNNER_TEMP/eclat-test.dump"
+          createdb -h 127.0.0.1 -U eclat_test eclat_restore_ci
+          trap 'dropdb -h 127.0.0.1 -U eclat_test eclat_restore_ci' EXIT
+          pg_restore -h 127.0.0.1 -U eclat_test -d eclat_restore_ci --exit-on-error --single-transaction --no-owner --no-privileges "$RUNNER_TEMP/eclat-test.dump"
+          query='SELECT (SELECT count(*) FROM products),(SELECT count(*) FROM orders),(SELECT count(*) FROM order_items),(SELECT count(*) FROM email_jobs),(SELECT count(*) FROM return_cases),(SELECT count(*) FROM _prisma_migrations);'
+          a=$(psql -XAt -h 127.0.0.1 -U eclat_test -d eclat_test -c "$query")
+          b=$(psql -XAt -h 127.0.0.1 -U eclat_test -d eclat_restore_ci -c "$query")
+          test "$a" = "$b"
+          echo 'Isolated PostgreSQL backup/restore counts matched.'
       - name: Type checks
         run: |
           pnpm --filter @eclat/db exec tsc --noEmit

@@ -7,6 +7,7 @@ User=eclat
 Group=eclat
 WorkingDirectory=/opt/eclatbytuba/current/apps/web
 EnvironmentFile=/etc/eclatbytuba/web.env
+EnvironmentFile=-/etc/eclatbytuba/marketing-public.env
 Environment=NEXT_PUBLIC_APP_URL=https://eclatbytuba.store
 Environment=NEXT_PUBLIC_ADMIN_URL=https://admin.eclatbytuba.store
 Environment=NODE_OPTIONS=--max-old-space-size=256
