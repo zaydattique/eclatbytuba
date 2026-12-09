@@ -49,8 +49,8 @@ def main():
     if os.geteuid()!=0:raise SystemExit("Run as root")
     public=headers(HOST);admin=headers(ADMIN,"/login")
     print("Public X-Robots-Tag:",public,"Admin:",admin,flush=True)
-    if not noindex(public):print("Storefront has no noindex HTTP header; no changes.");return
     if not noindex(admin):raise SystemExit("Admin noindex not verified; refusing changes.")
+    if not noindex(public):print("Storefront has no noindex HTTP header; no changes.");return
     found=candidate_files()
     if len(found)!=1:raise SystemExit("Could not isolate one dedicated storefront server-level directive. No changes. Review nginx -T manually.")
     path,source,match=found[0]
@@ -68,6 +68,8 @@ def main():
             if not noindex(headers(HOST)) and headers(ADMIN,"/login")==admin:break
             time.sleep(2)
         else:raise RuntimeError("Public indexing/admin protection verification failed")
+        for private in ("/cart","/wishlist","/checkout","/track"):
+            if not noindex(headers(HOST,private)):raise RuntimeError("Private page noindex missing: "+private)
         # Check storefront health without submitting an order or touching data.
         run("curl","-fsS","--max-time","10","https://"+HOST+"/api/health")
     except BaseException:
