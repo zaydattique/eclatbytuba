@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import {ProductCard} from "@/components/StoreProductCard";
 import { siteConfig } from "@eclat/config";
 import { getAllProducts, getCategories } from "@/lib/products";
-import { collectionCanonical,commercialCollections } from "@/lib/seo";
+import { collectionCanonical,commercialCollections,collectionAdvice } from "@/lib/seo";
 import type { Metadata } from "next";
 
 interface Props {
@@ -36,6 +36,7 @@ export default async function CollectionPage({ params }: Props) {
   const products = await getAllProducts(cat.slug);
   const canonical = collectionCanonical(cat.slug);
   const commercial=commercialCollections[cat.slug];
+  const advice=collectionAdvice[cat.slug];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -66,7 +67,7 @@ export default async function CollectionPage({ params }: Props) {
       },
       {
         "@type": "ItemList",
-        itemListElement: products.slice(0, 20).map((p, i) => ({
+        itemListElement: products.map((p, i) => ({
           "@type": "ListItem",
           position: i + 1,
           url: `${siteConfig.url}/products/${p.slug}`,
@@ -125,31 +126,7 @@ export default async function CollectionPage({ params }: Props) {
         </div>
       )}
 
-      <section className="mt-4 max-w-2xl rounded-xl border border-[#F0D6E0] bg-white p-3">
-        <h2 className="text-lg font-semibold text-[#2D2A2B]">
-          Why shop {cat.name} from {siteConfig.name}?
-        </h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#6B5E62]">
-          <li>Cash on delivery available across Pakistan</li>
-          <li>Flat Rs 250 shipping on standard delivery</li>
-          <li>Clear PKR prices on every product page</li>
-          
-        </ul>
-        <p className="mt-4 text-sm text-[#6B5E62]">
-          Guides:{" "}
-          <Link href="/guides/rhode-lip-peptide-pakistan" className="text-[#C45C7A] underline">
-            Rhode Pakistan
-          </Link>{" "}
-          ·{" "}
-          <Link href="/guides/kiko-3d-hydra-pakistan" className="text-[#C45C7A] underline">
-            Kiko 3D Hydra
-          </Link>{" "}
-          ·{" "}
-          <Link href="/guides/lip-sets-under-2000" className="text-[#C45C7A] underline">
-            Lip sets under Rs 2000
-          </Link>
-        </p>
-      </section>
+      {advice&&<section className="mt-4 rounded-xl border border-[#EAD2DA] bg-white p-3"><h2 className="text-base font-semibold text-[#792845]">How to choose {cat.name.toLowerCase()}</h2><p className="mt-1 text-sm leading-relaxed text-[#65535B]">{advice.copy}</p><Link href={"/guides/"+advice.guide} className="mt-2 inline-block text-sm font-semibold text-[#792845] underline">{advice.label} →</Link></section>}
     </main>
   );
 }
