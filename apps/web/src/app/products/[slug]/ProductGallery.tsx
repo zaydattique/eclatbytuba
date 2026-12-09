@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect,useState } from "react";
 
 export function ProductGallery({
   images,
@@ -13,9 +13,10 @@ export function ProductGallery({
   const [active, setActive] = useState(0);
   const [failed,setFailed]=useState<string[]>([]);
   const src = list[active];
+  useEffect(()=>{const listener=(event:Event)=>{const image=(event as CustomEvent).detail;const i=list.indexOf(image);if(i>=0)setActive(i)};window.addEventListener("eclat-shade-image",listener);return()=>window.removeEventListener("eclat-shade-image",listener)},[list]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div
         className="relative aspect-square overflow-hidden rounded-[24px] bg-[#FFE8F0]"
         style={{
