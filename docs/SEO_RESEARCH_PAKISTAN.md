@@ -34,3 +34,15 @@ Provider reported 7 backlinks / 7 referring domains, aggregate spam score 54 and
 
 ## Measurement
 Owner will submit sitemap; check indexing and Search Console afterwards. Report clicks/impressions/CTR by canonical page and actual rank trends, not estimates as results. Track conversion funnel separately. Existing social identity Lahore-based and TCS delivery terms must match actual operations.
+
+## Initial editorial outreach shortlist (not contacted)
+Public contact/about pages checked; confirm recent activity and editorial fit before outreach.
+- Lifestyle Prism — https://www.lifestyleprism.com/2020/04/about.html — independent beauty product comparison, invite honest feedback.
+- Edition — https://www.edition.pk/contact-us/ — pitch a useful delivered-budget party makeup guide.
+- Brides & You — https://bridesandyou.com/about-us/ — wedding guest makeup buying checklist; no salon-service claims.
+- Social Diary — https://socialdiary.pk/about-us/ — practical everyday makeup and occasion shopping story.
+- Daily InfoTainment — https://www.dailyinfotainment.com/about-us — beauty and lifestyle editorial story on shopping by shade and budget.
+- Glossicious — https://glossicious.blogspot.com/p/blog-page.html — product swatches/review; confirm activity first.
+- Sahrish — https://www.sahrishery.com/p/companyadvertisingpr.html — product reviews; older PR page, confirm activity first.
+- Maha's Corner — https://www.mahascorner.com/disclosure/ — independent review policy, confirm activity first.
+Pitch useful original material or samples only with merchant approval. No conditional positive reviews or paid followed links; disclose sponsorship, use sponsored/nofollow as appropriate. No outreach sent, placements or earned links claimed.
