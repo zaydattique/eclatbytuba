@@ -43,23 +43,23 @@ export default async function ProductsPage({ searchParams:pending }: Props) {
 
       {look&&<p className="mb-2 text-sm text-[#792845]">{look.copy}</p>}<form action="/products" className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[#EAD2DA] bg-white p-3"><input name="q" defaultValue={q} aria-label="Search products" placeholder="Search makeup, shades, brands..." className="min-w-0 flex-1 rounded-full border border-[#EAD2DA] px-4 py-3 text-sm"/><select name="sort" aria-label="Sort products" defaultValue={searchParams.sort||""} className="rounded-xl border border-[#EAD2DA] p-3 text-sm"><option value="">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select>{category&&<input type="hidden" name="category" value={category}/>} {look&&<input type="hidden" name="look" value={look.id}/>} {shared.length>0&&<input type="hidden" name="selection" value={shared.join(",")}/> }<label className="w-full text-xs font-semibold sm:w-auto">Delivered budget<select name="budget" defaultValue={budget||""} className="ml-1 rounded-lg border p-2 text-sm"><option value="">Any</option><option value="1000">Rs 1,000</option><option value="2000">Rs 2,000</option><option value="3000">Rs 3,000</option></select></label><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="stock" value="1" defaultChecked={searchParams.stock==="1"}/>In stock only</label><button className="rounded-full bg-[#792845] px-5 py-3 text-sm font-semibold text-white">Search</button></form>
       <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
-        <Link
+        <Link prefetch={false}
           href="/products"
           className={`shrink-0 rounded-full border px-3 py-2 text-sm transition-colors ${
             !category
-              ? "border-[#C45C7A] bg-[#C45C7A] text-white"
+              ? "border-[#792845] bg-[#792845] text-white"
               : "border-[#F0D6E0] hover:border-[#C45C7A]"
           }`}
         >
           All
         </Link>
         {(categories as any[]).map((cat) => (
-          <Link
+          <Link prefetch={false}
             key={cat.slug}
             href={`/collections/${cat.slug}`}
             className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
               category === cat.slug
-                ? "border-[#C45C7A] bg-[#C45C7A] text-white"
+                ? "border-[#792845] bg-[#792845] text-white"
                 : "border-[#F0D6E0] hover:border-[#C45C7A]"
             }`}
           >
