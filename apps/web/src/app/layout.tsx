@@ -23,7 +23,7 @@ const baseMetadata: Metadata = {
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
-  manifest: "/manifest.webmanifest",
+  
   alternates: { types: {"application/json":"/catalogue.json"} },
   ...(process.env.GOOGLE_SITE_VERIFICATION?{verification:{google:process.env.GOOGLE_SITE_VERIFICATION}}:{}),
   icons: {icon:"/brand-mark.svg"},
@@ -47,7 +47,7 @@ const baseMetadata: Metadata = {
     follow: true,
   },
   other: {
-    "apple-mobile-web-app-capable": "yes",
+    "mobile-web-app-capable": "yes",
     ...(process.env.BING_SITE_VERIFICATION?{"msvalidate.01":process.env.BING_SITE_VERIFICATION}:{}),
   },
 };
@@ -92,7 +92,7 @@ export default async function RootLayout({
       >
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify({...orgJsonLd,logo:new URL(content.logoUrl||"/brand-icon.webp",siteConfig.url).href}).replace(/</g,"\\u003c") }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify({...orgJsonLd,logo:new URL(content.logoUrl&&content.logoUrl!=="/brand-logo.webp"?content.logoUrl:"/brand-wordmark.svg",siteConfig.url).href}).replace(/</g,"\\u003c") }}
         />
         <CartProvider><WishlistProvider>
           <Header announcement={content.announcement} logoUrl={content.logoUrl} navLabels={{shop:content.shopLabel,collections:content.collectionLabel,guides:content.guideLabel}} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"}/>
