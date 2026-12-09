@@ -67,4 +67,4 @@ export {manageReturn} from "./returns";
 
 export {buildBrowsingEvent} from "./marketing";
 
-export {editorial as catalogEditorial,shoppingNotes} from "./catalog-editorial";
+export {editorial as catalogEditorial,shoppingNotes,storefrontDescription} from "./catalog-editorial";
