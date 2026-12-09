@@ -136,3 +136,7 @@ Owner mobile Lighthouse: performance 26, SEO 69, accessibility/best practices 10
 
 ## Shopping conversion and measured keyword follow-up
 Quick shop, dynamic mood and budget filters, favourites add-to-bag, complementary recommendations and mobile sharing implemented on main; no dependencies added. Corrected Look Finder JSX lint, search tokenization and cart variant key matching. Checkout now requires a successful server quote; optional delivery fields and discount code collapse; province-based TCS estimate and progress indicator added. Browser smoke extended to cover quick shop and favourites purchase before synthetic COD order. Final CI and actual production usability remain unverified. OpenSEO five seed batches returned 715 rows before deduplication, 15 organic competitor domains for six queries; reported backlink baseline 7 referring domains, spam score 54. See SEO_RESEARCH_PAKISTAN.md for mapping and initial outreach prospects. No outreach sent or links earned.
+
+
+## 2026-12-10 — returning and sharing shoppers
+Verified b311b2c CI build/security/container/checkout, 122-page SEO crawl and four viewport widths. Added shared product selections (no personal or order data), recently viewed with clear control and deferred fetch, dynamic featured products and complementary recommendations. Compact mobile hero, fewer initial product cards and lazy purchase module target home TBT 751ms. Added isolated admin-created catalogue discovery test. No production changes.
