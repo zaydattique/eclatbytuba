@@ -15,6 +15,7 @@ const nextConfig = {
   },
   async headers() {
     return [
+      ...["/cart/:path*","/checkout/:path*","/wishlist/:path*","/track/:path*","/login/:path*","/account/:path*"].map(source=>({source,headers:[{key:"X-Robots-Tag",value:"noindex, follow"},{key:"Cache-Control",value:"private, no-store"}]})),
       {
         source: "/(.*)",
         headers: [
