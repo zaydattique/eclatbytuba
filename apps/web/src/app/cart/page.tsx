@@ -22,13 +22,13 @@ export default function CartPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-3 py-6 sm:px-6 sm:py-10">
-      <h1 className="text-3xl font-semibold text-[#2D2A2B]">Your shopping bag</h1>
+    <main className="mx-auto max-w-4xl px-3 py-3 sm:px-5 sm:py-5">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-semibold text-[#2D2A2B]">Your shopping bag</h1><Link href="/products" className="text-sm font-semibold text-[#792845] underline">Continue shopping</Link></div>
       <p className="mt-1 text-sm text-[#6B5E62]">
         {totalItems} item{totalItems !== 1 ? "s" : ""}
       </p>
 
-      <div className="mt-4 space-y-3 rounded-[24px] border border-[#EAD2DA] bg-white p-4 sm:p-6">
+      <div className="mt-3 space-y-2 rounded-[24px] border border-[#EAD2DA] bg-white p-3 sm:p-4">
         {items.map((item) => (
           <div
             key={item.id}
@@ -86,7 +86,7 @@ export default function CartPage() {
         ))}
       </div>
 
-      <div className="mt-6 flex flex-col items-end gap-4 rounded-[24px] border border-[#EAD2DA] bg-[#FFF8F3] p-5">
+      <div className="mt-3 flex flex-col items-end gap-2 rounded-[24px] border border-[#EAD2DA] bg-[#FFF8F3] p-3">
         <div className="text-right">
           <p className="text-sm text-[#6B5E62]">Subtotal</p>
           <p className="text-2xl font-semibold text-[#2D2A2B]">
