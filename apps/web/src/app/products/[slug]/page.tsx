@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const canonical = productCanonical(product.slug);
 
   return {
-    title,
+    title: {absolute:title},
     description,
     alternates: { canonical },
     openGraph: {
@@ -111,7 +111,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const checkoutEnabled=process.env.COD_CHECKOUT_ENABLED==="true";
   const selectedVariants=(product.variants||[]).filter(v=>v.isActive);
   const images=product.images.filter(i=>!!i).map(i=>new URL(i,siteConfig.url).toString());
-  const offer=(price:number,inventory:number,url:string)=>({"@type":"Offer",price,priceCurrency:"PKR",availability:"https://schema.org/"+(checkoutEnabled&&inventory>0?"InStock":"OutOfStock"),url,seller:{"@type":"Organization",name:siteConfig.name},shippingDetails:{"@type":"OfferShippingDetails",shippingRate:{"@type":"MonetaryAmount",value:250,currency:"PKR"},shippingDestination:{"@type":"DefinedRegion",addressCountry:"PK"}}});
+  const offer=(price:number,inventory:number,url:string)=>({"@type":"Offer",price,priceCurrency:"PKR",availability:"https://schema.org/"+(checkoutEnabled&&product.trackInventory!==false&&inventory>0?"InStock":"OutOfStock"),url,seller:{"@type":"Organization",name:siteConfig.name,"@id":siteConfig.url+"/#store"},shippingDetails:{"@type":"OfferShippingDetails",shippingRate:{"@type":"MonetaryAmount",value:250,currency:"PKR"},shippingDestination:{"@type":"DefinedRegion",addressCountry:"PK"}}});
   const baseProduct={...(typeof product.metadata?.brand==="string"&&product.metadata?.discoveryApproved===true?{brand:{"@type":"Brand",name:product.metadata.brand}}:{}),name:product.name,description:answerFirst,...(images.length?{image:images}:{}),category:product.category?.name};
   const graph: any[] = [
     {
@@ -149,7 +149,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             ]),
       ],
     },
-    selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product",...baseProduct,name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product",...baseProduct,sku:product.id,url:productUrl,offers:offer(Number(product.price),product.inventory,productUrl),...(stats.count>0?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{})},
+    selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product",...baseProduct,name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),product.inventory,productUrl),...(stats.count>0?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{})},
     ...(faqs.length?[{
       "@type": "FAQPage",
       mainEntity: faqs.map((f) => ({
@@ -158,12 +158,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         acceptedAnswer: { "@type": "Answer", text: f.answer },
       })),
     }]:[]),
-    {
-      "@type": "Organization",
-      name: siteConfig.name,
-      url: siteConfig.url,
-      description: siteConfig.description,
-    },
+
   ];
 
 
@@ -239,7 +234,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#EAD2DA] pt-3 text-xs text-[#65535B]">
-            <p className="font-medium">COD · Shipping Rs 250 · All Pakistan</p>
+            <p className="font-medium">{checkoutEnabled?"Cash on delivery · Rs 250 shipping":"Rs 250 standard delivery"}</p>
             <Link href="/shipping" className="underline">Delivery</Link><Link href="/returns" className="underline">Returns</Link>
           </div>
 
