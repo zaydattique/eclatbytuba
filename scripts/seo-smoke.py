@@ -8,16 +8,21 @@ def get(path):
         return response.read().decode()
 class Page(HTMLParser):
     def __init__(self):
-        super().__init__(); self.canon=[]; self.links=[]; self.schema=[]; self.title=""; self.in_title=False; self.in_schema=False; self.buffer=""
+        super().__init__(); self.canon=[]; self.links=[]; self.schema=[]; self.title=""; self.in_title=False; self.in_schema=False; self.buffer=""; self.description=[]; self.headings=0; self.in_main=False; self.main_text=[]; self.robots=[]
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
         if tag=="title": self.in_title=True
+        if tag=="main": self.in_main=True
+        if tag=="h1" and self.in_main: self.headings+=1
+        if tag=="meta" and a.get("name")=="description":self.description.append(a.get("content",""))
+        if tag=="meta" and a.get("name")=="robots":self.robots.append(a.get("content",""))
         if tag=="link" and a.get("rel")=="canonical":self.canon.append(a.get("href"))
         if tag=="a" and a.get("href"):self.links.append(a["href"])
         if tag=="script" and a.get("type")=="application/ld+json":self.in_schema=True;self.buffer=""
     def handle_data(self,data):
         if self.in_title:self.title+=data
         if self.in_schema:self.buffer+=data
+        elif self.in_main:self.main_text.append(data)
     def handle_endtag(self,tag):
         if tag=="title":self.in_title=False
         if tag=="script" and self.in_schema:self.schema.append(json.loads(self.buffer));self.in_schema=False
@@ -33,18 +38,42 @@ assert len(catalog["products"])>=68
 assert not catalog["payment_methods"]
 assert all(p["availability"]=="out_of_stock" for p in catalog["products"])
 assert len({p["id"] for p in catalog["products"]})==len(catalog["products"])
-titles=set(); links=set()
+titles=set(); descriptions=set(); links=set()
+editorial_text=open("packages/db/src/catalog-editorial.ts",encoding="utf-8").read()
+# Parse the JSON object of manually written product-specific buying notes.
+notes,_=json.JSONDecoder().raw_decode(editorial_text.split("export const shoppingNotes:Record<string,string>=",1)[1]);assert len(notes)==68 and len(set(notes.values()))==68
+from collections import Counter
+assert len(set(urls))==len(urls)
+robots=get("/robots.txt");assert "OAI-SearchBot" in robots and "Sitemap:" in robots
+for private in ["/cart","/wishlist","/checkout","/track"]:
+    with urllib.request.urlopen(base+private,timeout=30) as response:
+        assert "noindex" in response.headers.get("X-Robots-Tag","").lower(),private
+assert len([p for p in urls if p.startswith("/guides/")])>=24
 for path in urls:
     page=Page(); page.feed(get(path))
     assert page.title,path
+    assert page.headings==1,(path,"main h1 count",page.headings)
+    assert len(page.canon)==1,(path,"canonical count")
+    assert page.description and page.description[0].strip(),(path,"description missing")
+    assert not any("noindex" in x for x in page.robots),(path,"sitemap page is noindex")
     if path.startswith("/products/"):
         assert page.title not in titles,path
         titles.add(page.title)
+        desc=page.description[0];assert desc not in descriptions,(path,"duplicate product description");descriptions.add(desc)
+        assert len(desc)<=160,(path,"meta description length",len(desc))
+        slug=path.rsplit("/",1)[1];assert notes[slug] in "".join(page.main_text),(path,"missing unique buying note")
         nodes=[node for schema in page.schema for node in schema.get("@graph",[schema])]
         assert any(n.get("@type") in ("Product","ProductGroup") for n in nodes),path
         assert "100% original" not in page.title.lower(),path
         assert "100% original" not in json.dumps(nodes).lower(),path
         assert len(page.canon)==1,path
+        product=next(n for n in nodes if n.get("@type") in ("Product","ProductGroup"))
+        offers=[v["offers"] for v in product["hasVariant"]] if product["@type"]=="ProductGroup" else [product["offers"]]
+        assert all(o["priceCurrency"]=="PKR" and float(o["price"])>0 and o["availability"].endswith("/OutOfStock") for o in offers),path
+        if product["@type"]=="ProductGroup":
+            assert all(urllib.parse.urlsplit(o["url"]).query.startswith("shade=") for o in offers),path
+            for o in offers:
+                target=urllib.parse.urlsplit(o["url"]);assert target.path+"?"+target.query in page.links,(path,"variant not crawlable")
     links.update(urllib.parse.urlsplit(h).path for h in page.links if h.startswith("/") and not h.startswith("//"))
 assert not (set(urls)-links- {"/"}),set(urls)-links
 for path in ["/feeds/products.jsonl","/feeds/google.xml","/delivery/not-a-city"]:
