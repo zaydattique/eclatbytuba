@@ -300,3 +300,7 @@ P0 COD only, no placeholder payment methods, no fake reviews, verified stock. Sh
 
 ### Consolidated search/performance acceptance
 Target the Makeup Deals collection (retain /collections/cosmetic-kits), party/wedding/full makeup deals, birthday/engagement gifts, budget deals, Rhode, Kiko and Everyday Glam Deal. Keep existing URLs; no doorway pages, fabricated rankings, or hidden keyword stuffing. Prioritise responsive images, reduced prefetch and hydration work, compact lightweight SVG logo, actual-device visual review. Record performance on clean mobile profile and separate lab from field metrics; owner baseline LCP 8.8s/TBT 5.79s. Public crawl allowed per owner; private pages/admin remain noindex. Owner submits sitemaps. Actual volume/difficulty, indexing, authority and AI citations require external evidence; no invented metrics or links.
+
+
+### Conversion release gate
+Verify quick shop shade selection, cart and saved-item purchasing, dynamic admin product inclusion, relevant optional suggestions, share/copy feedback, no overflow at 320/390/768/1280 widths, keyboard/dialog accessibility, compact checkout with confirmed total, server order/stock/outbox integrity and real delivery email. Record numerical keyword opportunities and link outreach progress in SEO_RESEARCH_PAKISTAN.md. Keep production on existing release until consolidated CI passes and owner authorizes deployment.
