@@ -17,9 +17,11 @@ avail=$(df --output=avail -B1 "$base" | tail -1)
 nodebin=${ECLAT_NODE_BIN:-}
 [[ "$nodebin" =~ ^/opt/eclatbytuba/runtime/node-v22\.[0-9]+\.[0-9]+-linux-(x64|arm64)/bin/node$ && -x "$nodebin" && $(stat -c %u "$nodebin") == 0 ]] || { echo 'Set ECLAT_NODE_BIN to installed private Node 22'; exit 1; }
 [[ $("$nodebin" -p 'process.versions.node.split(".")[0]') == 22 ]] || exit 1
-mkdir "$release"
+install -d -m 0755 "$release"
 tar -xzf eclat-native.tar.gz -C "$release" --no-same-owner
 chown -R root:root "$release"
+chmod 0755 "$release"
+runuser -u eclat -- test -x "$release/packages/db"
 for app in web admin; do
   install -d -o eclat -g eclat -m 0750 "$release/apps/$app/.next/cache"
 done
