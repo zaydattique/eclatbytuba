@@ -23,7 +23,10 @@ export function Header({announcement,logoUrl,navLabels,checkoutEnabled}:{announc
   const dialog=useRef<HTMLDialogElement>(null);
   const pathname=usePathname();
   const [logoFailed,setLogoFailed]=useState(false);
-  const close=()=>{dialog.current?.close();setPanel(null)};
+  const closingTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const finishClose=()=>{const el=dialog.current;if(el){delete el.dataset.closing;if(el.open)el.close()}setPanel(null)};
+  const close=()=>{const el=dialog.current;if(!el?.open||el.dataset.closing)return;if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){finishClose();return}el.dataset.closing="true";closingTimer.current=setTimeout(finishClose,190)};
+  useEffect(()=>()=>{if(closingTimer.current)clearTimeout(closingTimer.current)},[]);
   useEffect(()=>{if(panel&&dialog.current&&!dialog.current.open)dialog.current.showModal();},[panel]);
   useEffect(()=>{if(!panel)return;const before=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=before}},[panel]);
   useEffect(()=>{dialog.current?.close()},[pathname]);
@@ -50,7 +53,7 @@ export function Header({announcement,logoUrl,navLabels,checkoutEnabled}:{announc
       </div>
     </div>
     <nav aria-label="Makeup categories" className="mx-auto flex max-w-7xl gap-1 overflow-x-auto border-t border-[#F2E4E8] px-2 py-0.5 lg:justify-center">{collections.map(([slug,name])=><Link key={slug} href={"/collections/"+slug} className="shrink-0 rounded-full px-3 py-2 text-xs font-medium text-[#650D30] hover:bg-[#F8DCE4]">{name}</Link>)}</nav>
-    <dialog ref={dialog} aria-labelledby="shopping-panel-title" className={`eclat-drawer ${panel==="menu"?"eclat-drawer-left":""}`} onClose={()=>setPanel(null)} onClick={e=>{if(e.target===e.currentTarget)close()}}>
+    <dialog ref={dialog} aria-labelledby="shopping-panel-title" className={`eclat-drawer ${panel==="menu"?"eclat-drawer-left":""}`} onCancel={e=>{e.preventDefault();close()}} onClose={()=>{if(closingTimer.current)clearTimeout(closingTimer.current);if(dialog.current)delete dialog.current.dataset.closing;setPanel(null)}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
       {panel&&<div className="flex h-full min-h-0 flex-col bg-[#FFFDF9]">
         <div className="flex items-center justify-between border-b border-[#EAD2DA] p-3"><div className="flex items-center gap-2"><Bow className="w-9"/><h2 id="shopping-panel-title" className="text-lg font-semibold text-[#792845]">{titles[panel]}</h2></div><button type="button" autoFocus aria-label="Close panel" className={iconClass} onClick={close}><span aria-hidden="true" className="text-2xl">×</span></button></div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
