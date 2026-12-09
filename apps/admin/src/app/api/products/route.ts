@@ -42,10 +42,10 @@ export async function PUT(req:NextRequest){
      if(result.count!==1)throw new CheckoutError("Shade stock changed. Reload before saving.",409);
    }
    if(b.categoryId!==undefined&&b.categoryId!==null&&(typeof b.categoryId!=="string"||!await tx.category.findUnique({where:{id:b.categoryId}})))bad("Unknown collection.");
-   const metadata=p.metadata&&typeof p.metadata==="object"&&!Array.isArray(p.metadata)?{...p.metadata}:{};if(b.seoTitle!==undefined)metadata.customSeoTitle=seoText(b.seoTitle,85);if(b.seoDescription!==undefined)metadata.customSeoDescription=seoText(b.seoDescription,160);
+   const metadata:Prisma.JsonObject=p.metadata&&typeof p.metadata==="object"&&!Array.isArray(p.metadata)?{...p.metadata}:{};if(b.seoTitle!==undefined)metadata.customSeoTitle=seoText(b.seoTitle,85);if(b.seoDescription!==undefined)metadata.customSeoDescription=seoText(b.seoDescription,160);
    const nextImages=images(b.images),nextName=name(b.name);
    const identityChanged=nextName!==p.name||JSON.stringify(nextImages)!==JSON.stringify(p.images)||p.variants.some(v=>{const incoming=b.variants.find((x:{id:string})=>x.id===v.id);return incoming?.imageUrl!==undefined&&(incoming.imageUrl||null)!==v.imageUrl});
-   if(identityChanged){metadata.discoveryApproved=false;if(record(metadata.merchant))metadata.merchant={...metadata.merchant,approved:false} as Prisma.InputJsonObject;}
+   if(identityChanged){metadata.discoveryApproved=false;if(record(metadata.merchant))metadata.merchant={...metadata.merchant,approved:false} as Prisma.JsonObject;}
    if(b.discovery!==undefined){
      if(actor.role!=="SUPER_ADMIN")throw new CheckoutError("Only the store owner can approve product identity.",403);
      const d=b.discovery;
@@ -62,7 +62,7 @@ export async function PUT(req:NextRequest){
          else {base=identifier(d.base);if(!base.gtin&&!base.mpn)bad("Enter a verified GTIN or MPN.");}
        }
      }
-     metadata.brand=String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={approved:d.merchantApproved===true,condition:"new",...base,variants:ids} as Prisma.InputJsonObject;
+     metadata.brand=String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={approved:d.merchantApproved===true,condition:"new",...base,variants:ids} as Prisma.JsonObject;
    }
    const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{name:nextName,price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,description:description(b.description),metadata:metadata as Prisma.InputJsonValue,...(b.categoryId!==undefined?{categoryId:b.categoryId}:{}),isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:nextImages,...(p.variants.length?{}:{inventory:stock(b.inventory)})}});
    if(result.count!==1)throw new CheckoutError("Product or stock changed. Reload before saving.",409);
