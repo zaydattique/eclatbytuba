@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: ["*","OAI-SearchBot","Googlebot","bingbot"].map(userAgent=>({
       userAgent,allow:"/",
-      disallow:["/api/","/cart","/checkout","/login","/account","/wishlist","/track"]
+      disallow:["/api/","/account/","/login"]
     })),
     sitemap: [`${base}/sitemap.xml`, `${base}/sitemap-images.xml`],
   };
