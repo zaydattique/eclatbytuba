@@ -286,3 +286,5 @@ Google Merchant Center supports eligible Pakistan free listings (https://support
 4. Live Meta/GA4 credentials and delivery verification, catalogue eligibility and real analytics remain external acceptance requirements. No made-up score, ranking, provider delivery or revenue.
 
 Inventory correction supersedes earlier total-per-product allocation: owner confirmed 20 per simple SKU and 20 per shade. Apply once with deploy/native/initialize-confirmed-stock.sql on the empty-order, zero-stock, 68-product/six-shade snapshot; existing inventory, changed catalogue or previous marker aborts. Parent of Kiko stays zero; aggregate availability from shades. Keep COD/indexing disabled until launch gates pass.
+
+Owner requests main branch updates for review. CI on main produces isolated browser screenshots even while dependency audit fails; native release packaging is gated on successful audit plus functional checks. No automatic VPS deployment. Review screenshots or protected preview before production switch.

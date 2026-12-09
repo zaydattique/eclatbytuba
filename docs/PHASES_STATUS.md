@@ -125,3 +125,5 @@ Phase 5 follow-up: CI backup/restore count comparison and opt-in Meta private co
 Phase 5: production dependency audit failed (48250939555); blocker, not waived. Added detailed audit summary and Lighthouse lab reporting for priority commercial pages. Latest reports pending. No new public deployment.
 
 Actual owner VPS backup and isolated restoration passed (68 products, no orders, no media files). Source pulled to ac4e4e0; live release remains 4d45220. Stock owner confirmation now complete: 20 per simple product and per shade. Guarded initialization prepared; actual application pending owner command. Dependency audit still failed on run 48251330463; other four jobs passed. No deployment performed.
+
+Stock initialization successfully applied by owner (COMMIT, 1,460 units). Main merged. Live VPS remains old release until security/runtime fixes and deployment. Preview screenshot artifact available from 48251330463; no claim of live design changes.

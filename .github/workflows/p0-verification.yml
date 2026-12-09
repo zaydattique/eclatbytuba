@@ -1,7 +1,7 @@
 name: P0 isolated verification
 on:
   push:
-    branches: [p0-launch-recovery]
+    branches: [main, p0-launch-recovery]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -186,8 +186,8 @@ jobs:
         if: always()
         run: docker compose --project-name eclatbytuba --env-file .env.vps.local -f compose.vps.yml down --remove-orphans
   native-release:
-    needs: [build-and-checkout, vps-container-smoke, media-recovery]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/p0-launch-recovery'
+    needs: [build-and-checkout, vps-container-smoke, media-recovery, dependency-audit]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
