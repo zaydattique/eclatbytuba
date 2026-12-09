@@ -19,3 +19,5 @@
 2026-12-08 owner override: launch-critical COD only, PostgreSQL and persistent VPS media; no demo orders or mock success. Existing catalogue is recovery source. Checkout disabled until stock, shipping and order/email tests verified. No DNS cutover without approval.
 
 Owner-confirmed official WhatsApp: +92 328 4824079 for all order, return and support links. No intermediate VPS deployments; final deploy after review, tests and launch gates. Never reset stock on subsequent releases. Search/AI discovery must use factual content and approved markets only.
+
+Owner correction 2026-12-09: 20 units per simple product AND 20 per individual shade (not 20 shared across shades). Variant parent holds no separate inventory. Initialize once, never reset on deployment.
