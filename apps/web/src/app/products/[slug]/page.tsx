@@ -181,19 +181,19 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
       />
 
       <nav className="mb-3 text-xs text-[#6B5E62]" aria-label="Breadcrumb">
-        <Link href="/" className="hover:text-[#C45C7A]">
+        <Link prefetch={false} href="/" className="hover:text-[#792845]">
           Home
         </Link>
         <span className="mx-1">/</span>
-        <Link href="/products" className="hover:text-[#C45C7A]">
+        <Link prefetch={false} href="/products" className="hover:text-[#792845]">
           Shop
         </Link>
         {product.category && (
           <>
             <span className="mx-1">/</span>
-            <Link
+            <Link prefetch={false}
               href={`/collections/${product.category.slug}`}
-              className="hover:text-[#C45C7A]"
+              className="hover:text-[#792845]"
             >
               {product.category.name}
             </Link>
@@ -207,7 +207,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         <ProductGallery images={[...new Set([...(selectedShade?.imageUrl?[selectedShade.imageUrl]:[]),...product.images,...selectedVariants.flatMap(v=>v.imageUrl?[v.imageUrl]:[])])]} name={product.name} />
 
         <div className="flex min-w-0 flex-col justify-start">
-          <p className="text-sm uppercase tracking-wider text-[#C45C7A]">
+          <p className="text-sm uppercase tracking-wider text-[#792845]">
             {product.category?.name}
           </p>
           <div className="flex items-start justify-between gap-2"><h1 className="mt-1 text-2xl font-semibold text-[#2D2A2B] md:text-3xl">
@@ -243,7 +243,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
 
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#EAD2DA] pt-3 text-xs text-[#65535B]">
             <p className="font-medium">{checkoutEnabled?"Cash on delivery · Rs 250 shipping":"Rs 250 standard delivery"}</p>
-            <Link href="/shipping" className="underline">Delivery</Link><Link href="/returns" className="underline">Returns</Link>
+            <Link prefetch={false} href="/shipping" className="underline">Delivery</Link><Link prefetch={false} href="/returns" className="underline">Returns</Link>
           </div>
 
 
@@ -255,10 +255,10 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
       <section className="mt-3 divide-y divide-[#EAD2DA] rounded-xl border border-[#EAD2DA] bg-white px-3">
         <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Product details & care</summary><article className="mt-2 space-y-1.5">{renderMarkdownish(longCopy.split("\n\n").filter(x=>x!==answerFirst&&!x.startsWith("Standard delivery is")).join("\n"))}</article></details>
         {faqs.length>0&&<details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">About this product</summary><div className="mt-2 space-y-2">{faqs.map(f=><div key={f.question}><p className="text-sm font-semibold">{f.question}</p><p className="text-sm leading-relaxed text-[#6B5E62]">{f.answer}</p></div>)}</div></details>}
-        <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Delivery & returns</summary><p className="mt-2 text-sm">TCS delivery Monday to Saturday. Punjab: 1–2 working days; other provinces: 2–4 working days (estimated). Rs 250 per order. Cash on delivery. <Link href="/shipping" className="underline">Delivery details</Link> · <Link href="/returns" className="underline">Returns policy</Link> · <Link href="/contact" className="underline">Get help</Link></p></details>
-        {advice&&<Link href={"/guides/"+advice.guide} className="block py-3 text-sm font-semibold text-[#792845] underline">{advice.label} →</Link>}
-        {product.slug.includes("kiko")&&<Link href="/guides/kiko-brun-rose-vs-pearly-mauve" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare gloss shades →</Link>}
-        {product.slug.includes("rhode")&&<Link href="/guides/rhode-lip-tint-vs-peptide-set" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare lip sets →</Link>}
+        <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Delivery & returns</summary><p className="mt-2 text-sm">TCS delivery Monday to Saturday. Punjab: 1–2 working days; other provinces: 2–4 working days (estimated). Rs 250 per order. Cash on delivery. <Link prefetch={false} href="/shipping" className="underline">Delivery details</Link> · <Link prefetch={false} href="/returns" className="underline">Returns policy</Link> · <Link prefetch={false} href="/contact" className="underline">Get help</Link></p></details>
+        {advice&&<Link prefetch={false} href={"/guides/"+advice.guide} className="block py-3 text-sm font-semibold text-[#792845] underline">{advice.label} →</Link>}
+        {product.slug.includes("kiko")&&<Link prefetch={false} href="/guides/kiko-brun-rose-vs-pearly-mauve" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare gloss shades →</Link>}
+        {product.slug.includes("rhode")&&<Link prefetch={false} href="/guides/rhode-lip-tint-vs-peptide-set" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare lip sets →</Link>}
       </section>
       <ReviewsSection productId={product.id} />
 
@@ -270,9 +270,9 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
           <p className="mb-3 text-sm text-[#6B5E62]">
             Optional beauty picks to go with your selection.{" "}
             {product.category && (
-              <Link
+              <Link prefetch={false}
                 href={`/collections/${product.category.slug}`}
-                className="text-[#C45C7A] underline"
+                className="text-[#792845] underline"
               >
                 View all {product.category.name}
               </Link>
