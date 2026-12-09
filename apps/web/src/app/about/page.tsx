@@ -1,4 +1,4 @@
-import {getStoreContent} from "@eclat/db";
+
 import Link from "next/link";
 import { siteConfig } from "@eclat/config";
 import type { Metadata } from "next";
@@ -6,12 +6,12 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: `About ${siteConfig.name} | Soft Gloss Beauty Pakistan`,
   description:
-    "Éclat by Tuba is a Pakistan soft-gloss beauty shop — lip sets, gloss, kits. Nationwide COD, shipping Rs 250. Contact details, delivery and returns information.",
+    "Lahore-based online makeup store with Pakistan-wide delivery, lip products and makeup deals.",
   alternates: { canonical: `${siteConfig.url}/about` },
 };
 
 export default async function AboutPage() {
-  const content=await getStoreContent();
+  
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "AboutPage",
@@ -37,7 +37,7 @@ export default async function AboutPage() {
         About {siteConfig.name}
       </h1>
       <p className="mt-4 text-sm leading-relaxed text-[#6B5E62]">
-        {content.aboutText}
+        Éclat by Tuba is a Lahore-based online makeup store.
       </p>
       <h2 className="mt-5 text-xl font-semibold text-[#2D2A2B]">What we stand for</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#6B5E62]">
