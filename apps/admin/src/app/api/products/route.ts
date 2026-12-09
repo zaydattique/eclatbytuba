@@ -9,10 +9,13 @@ function name(v:unknown){if(typeof v!=="string"||!v.trim()||v.length>200)throw n
 function images(v:unknown):string[]{if(!Array.isArray(v)||v.length>30||v.some(x=>typeof x!=="string"||x.length>1000||(!x.startsWith("https://")&&!x.startsWith("/media/"))))throw new CheckoutError("Invalid image URLs.");return v;}
 function seoText(v:unknown,max:number){if(typeof v!=="string"||v.length>max||/[<>]/.test(v)||/100\s*%\s*original/i.test(v))throw new CheckoutError("Check SEO text length and wording.");return v.trim();}
 function description(v:unknown){if(typeof v!=="string"||v.length>10000)throw new CheckoutError("Invalid description.");return v;}
+const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==="object"&&!Array.isArray(v);
+function verifiedPhoto(v:unknown){return typeof v==="string"&&/^\/media\/(?:catalog|uploads)\/[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)$/i.test(v)&&!v.includes("..")}
+function identifier(v:unknown){if(!record(v))bad("Enter product identifiers.");const row=v as Record<string,unknown>;const gtin=typeof row.gtin==="string"?row.gtin.trim():"",mpn=typeof row.mpn==="string"?row.mpn.trim():"";if(gtin){if(!/^(?:\d{8}|\d{12,14})$/.test(gtin)||/^0+$/.test(gtin))bad("Invalid GTIN.");const digits=[...gtin].map(Number),check=digits.pop();if((10-digits.reverse().reduce((sum,d,i)=>sum+d*(i%2===0?3:1),0)%10)%10!==check)bad("GTIN checksum is invalid.");}if(mpn.length>70||/[<>]/.test(mpn))bad("Invalid MPN.");return {gtin,mpn}}
 function fail(e:unknown){return e instanceof CheckoutError?NextResponse.json({error:e.message},{status:e.status}):e instanceof Prisma.PrismaClientKnownRequestError&&e.code==="P2034"?NextResponse.json({error:"Stock or product changed. Reload before saving."},{status:409}):NextResponse.json({error:"Unable to save product."},{status:500});}
 export async function GET(req:NextRequest){
- if(!await requireAdminSession(req))return NextResponse.json({error:"Unauthorized"},{status:401});
- try{const id=req.nextUrl.searchParams.get("id");if(id){const product=await getProductById(id);return product?NextResponse.json({product},{headers:{"Cache-Control":"no-store"}}):NextResponse.json({error:"Product not found"},{status:404});}
+ const actor=await requireAdminSession(req);if(!actor)return NextResponse.json({error:"Unauthorized"},{status:401});
+ try{const id=req.nextUrl.searchParams.get("id");if(id){const product=await getProductById(id);return product?NextResponse.json({product,canApproveDiscovery:actor.role==="SUPER_ADMIN"},{headers:{"Cache-Control":"no-store"}}):NextResponse.json({error:"Product not found"},{status:404});}
  return NextResponse.json({products:await getProducts({activeOnly:false})},{headers:{"Cache-Control":"no-store"}});
  }catch{return NextResponse.json({error:"Unable to load products"},{status:503});}
 }
@@ -40,9 +43,29 @@ export async function PUT(req:NextRequest){
    }
    if(b.categoryId!==undefined&&b.categoryId!==null&&(typeof b.categoryId!=="string"||!await tx.category.findUnique({where:{id:b.categoryId}})))bad("Unknown collection.");
    const metadata=p.metadata&&typeof p.metadata==="object"&&!Array.isArray(p.metadata)?{...p.metadata}:{};if(b.seoTitle!==undefined)metadata.customSeoTitle=seoText(b.seoTitle,85);if(b.seoDescription!==undefined)metadata.customSeoDescription=seoText(b.seoDescription,160);
-   const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{name:name(b.name),price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,description:description(b.description),metadata:metadata as Prisma.InputJsonValue,...(b.categoryId!==undefined?{categoryId:b.categoryId}:{}),isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:images(b.images),...(p.variants.length?{}:{inventory:stock(b.inventory)})}});
+   const nextImages=images(b.images),nextName=name(b.name);
+   const identityChanged=nextName!==p.name||JSON.stringify(nextImages)!==JSON.stringify(p.images)||p.variants.some(v=>{const incoming=b.variants.find((x:{id:string})=>x.id===v.id);return incoming?.imageUrl!==undefined&&(incoming.imageUrl||null)!==v.imageUrl});
+   if(identityChanged){metadata.discoveryApproved=false;if(record(metadata.merchant))metadata.merchant={...metadata.merchant,approved:false} as Prisma.InputJsonObject;}
+   if(b.discovery!==undefined){
+     if(actor.role!=="SUPER_ADMIN")throw new CheckoutError("Only the store owner can approve product identity.",403);
+     const d=b.discovery;
+     if(!record(d)||typeof d.approved!=="boolean"||typeof d.merchantApproved!=="boolean"||typeof d.brand!=="string"||d.brand.length>100||/[<>]/.test(d.brand))bad("Invalid discovery approval.");
+     if(d.merchantApproved&&!d.approved)bad("Approve factual product identity first.");
+     const active=p.variants.filter(v=>v.isActive);
+     const ids:Record<string,{gtin:string;mpn:string}>={};
+     let base={gtin:"",mpn:""};
+     if(d.approved){
+       if(!String(d.brand).trim()||!verifiedPhoto(nextImages[0])||active.some(v=>!verifiedPhoto(b.variants.find((x:{id:string})=>x.id===v.id)?.imageUrl??v.imageUrl)))bad("A verified brand and local product photos, including each active shade, are required.");
+       if(d.merchantApproved){
+         if(active.length){for(const v of active){const value=identifier(record(d.identifiers)?d.identifiers[v.id]:null);if(!value.gtin&&!value.mpn)bad("Enter a verified GTIN or MPN for every active shade.");ids[v.id]=value;}}
+         else {base=identifier(d.base);if(!base.gtin&&!base.mpn)bad("Enter a verified GTIN or MPN.");}
+       }
+     }
+     metadata.brand=String(d.brand).trim();metadata.discoveryApproved=d.approved;metadata.merchant={approved:d.merchantApproved,condition:"new",...base,variants:ids} as Prisma.InputJsonObject;
+   }
+   const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{name:nextName,price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,description:description(b.description),metadata:metadata as Prisma.InputJsonValue,...(b.categoryId!==undefined?{categoryId:b.categoryId}:{}),isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:nextImages,...(p.variants.length?{}:{inventory:stock(b.inventory)})}});
    if(result.count!==1)throw new CheckoutError("Product or stock changed. Reload before saving.",409);
-   await tx.adminAudit.create({data:{actor:actor.id,action:"PRODUCT_UPDATE",target:p.id,detail:{oldStock:p.inventory,newStock:p.variants.length?p.inventory:stock(b.inventory),shades:p.variants.map(v=>({id:v.id,before:v.inventory,after:stock(b.variants.find((x:{id:string})=>x.id===v.id).inventory)}))}}});
+   await tx.adminAudit.create({data:{actor:actor.id,action:"PRODUCT_UPDATE",target:p.id,detail:{discoveryApproval:metadata.discoveryApproved===true,oldStock:p.inventory,newStock:p.variants.length?p.inventory:stock(b.inventory),shades:p.variants.map(v=>({id:v.id,before:v.inventory,after:stock(b.variants.find((x:{id:string})=>x.id===v.id).inventory)}))}}});
    return tx.product.findUniqueOrThrow({where:{id:p.id},include:{variants:true,category:true}});
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
  return NextResponse.json({product});
