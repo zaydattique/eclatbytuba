@@ -15,6 +15,7 @@ import {
   buildLongDescription,
   buildProductFaqs,
   productCanonical,
+  collectionAdvice,
 } from "@/lib/seo";
 import type { Metadata } from "next";
 
@@ -107,6 +108,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const all = await getAllProducts(product.category?.slug);
   const related = all.filter((p) => p.id !== product.id).slice(0, 4);
   const stats = await getReviewStats(product.id);
+  const advice=collectionAdvice[product.category?.slug||""];
   const answerFirst=buildAnswerFirst(seoProduct),longCopy=buildLongDescription(seoProduct),faqs=buildProductFaqs(seoProduct).filter(f=>f.question==="Which shades can I choose?"||f.question==="How many pieces are in the set?"),productUrl=productCanonical(product.slug);
   const checkoutEnabled=process.env.COD_CHECKOUT_ENABLED==="true";
   const selectedVariants=(product.variants||[]).filter(v=>v.isActive);
@@ -250,6 +252,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Product details & care</summary><article className="mt-2 space-y-1.5">{renderMarkdownish(longCopy.split("\n\n").filter(x=>x!==answerFirst&&!x.startsWith("Standard delivery is")).join("\n"))}</article></details>
         {faqs.length>0&&<details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">About this product</summary><div className="mt-2 space-y-2">{faqs.map(f=><div key={f.question}><p className="text-sm font-semibold">{f.question}</p><p className="text-sm leading-relaxed text-[#6B5E62]">{f.answer}</p></div>)}</div></details>}
         <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Delivery & returns</summary><p className="mt-2 text-sm">Rs 250 standard delivery per order across Pakistan. Cash on delivery. <Link href="/shipping" className="underline">Delivery details</Link> · <Link href="/returns" className="underline">Returns policy</Link> · <Link href="/contact" className="underline">Get help</Link></p></details>
+        {advice&&<Link href={"/guides/"+advice.guide} className="block py-3 text-sm font-semibold text-[#792845] underline">{advice.label} →</Link>}
         {product.slug.includes("kiko")&&<Link href="/guides/kiko-brun-rose-vs-pearly-mauve" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare gloss shades →</Link>}
         {product.slug.includes("rhode")&&<Link href="/guides/rhode-lip-tint-vs-peptide-set" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare lip sets →</Link>}
       </section>
