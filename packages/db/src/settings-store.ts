@@ -113,7 +113,7 @@ export async function getSettings(): Promise<StoreSettings> {
 }
 export async function getPublicSettings() {
   const s = await getSettings();
-  return {payments:{cod:{enabled:true},bank:{enabled:false},jazzcash:{enabled:false},easypaisa:{enabled:false},
+  return {payments:{cod:{enabled:process.env.COD_CHECKOUT_ENABLED==="true"},bank:{enabled:false},jazzcash:{enabled:false},easypaisa:{enabled:false},
     customGateway:{enabled:false},stripe:{enabled:false}},play:s.play,
     pixels:{
       metaPixelId:s.pixels.metaPixelId || (/^[0-9]{5,30}$/.test(process.env.NEXT_PUBLIC_META_PIXEL_ID || "") ? process.env.NEXT_PUBLIC_META_PIXEL_ID : "") || "",

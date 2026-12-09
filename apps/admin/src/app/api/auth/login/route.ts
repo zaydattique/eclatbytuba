@@ -3,14 +3,16 @@ import {
   createSessionToken,
   SESSION_COOKIE,
 } from "@eclat/auth";
+import {validAdminOrigin} from "@/lib/access";
 import {authenticateStaffOrOwner} from "@/lib/staff-auth";
 import { rateLimit, RATE_LIMITS, clientKey } from "@eclat/config";
 
 export async function POST(req: NextRequest) {
+  if(!validAdminOrigin(req))return NextResponse.json({error:"Invalid request origin"},{status:403});
   try {
     const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       req.headers.get("x-real-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       "unknown";
     const rl = rateLimit({
       key: clientKey("login", ip),

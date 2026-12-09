@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ products });
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Failed to load products";
+    const message = "Unable to load products.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
