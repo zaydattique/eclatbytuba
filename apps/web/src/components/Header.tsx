@@ -11,7 +11,7 @@ type Panel="menu"|"bag"|"wishlist"|"search";
 type SavedProduct={id:string;slug:string;name:string;price:number|string;images:string[];inventory:number};
 const money=(n:number)=>"Rs "+n.toLocaleString("en-PK");
 const iconClass="eclat-tap relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#792845] hover:bg-[#FBE3EB]";
-export function BrandWordmark(){return <span className="inline-flex items-center gap-1.5 text-[#792845]"><Bow className="h-8 w-10 shrink-0"/><span className="block text-center leading-none"><span className="block text-[22px] font-semibold tracking-[.12em]">ÉCLAT</span><span className="mt-1 block text-[8px] font-semibold tracking-[.29em]">BY TUBA</span></span></span>}
+export function BrandWordmark(){return <span className="inline-flex items-center gap-1.5 text-[#792845]" data-brand-wordmark="true"><Bow className="h-8 w-10 shrink-0"/><span className="block text-center leading-none"><span className="block text-[22px] font-semibold tracking-[.12em]">ÉCLAT</span><span className="mt-1 block text-[8px] font-semibold tracking-[.29em]">BY TUBA</span></span></span>}
 function SearchForm({close}:{close?:()=>void}){return <form action="/products" onSubmit={close} className="flex min-w-0 items-center gap-1 rounded-full border border-[#EAD2DA] bg-white px-3"><input name="q" aria-label="Search makeup" placeholder="Find makeup..." className="min-w-0 flex-1 bg-transparent py-2.5 text-sm"/><button aria-label="Search" className="grid h-11 w-8 shrink-0 place-items-center text-[#792845]"><SearchIcon/></button></form>}
 function SearchIcon(){return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>}
 export function Header({announcement,logoUrl,navLabels,checkoutEnabled}:{announcement:string;logoUrl:string;navLabels:{shop:string;collections:string;guides:string};checkoutEnabled:boolean}){
@@ -23,7 +23,7 @@ export function Header({announcement,logoUrl,navLabels,checkoutEnabled}:{announc
   const dialog=useRef<HTMLDialogElement>(null);
   const pathname=usePathname();
   const [logoFailed,setLogoFailed]=useState(false);
-  const close=()=>dialog.current?.close();
+  const close=()=>{dialog.current?.close();setPanel(null)};
   useEffect(()=>{if(panel&&dialog.current&&!dialog.current.open)dialog.current.showModal();},[panel]);
   useEffect(()=>{if(!panel)return;const before=document.body.style.overflow;document.body.style.overflow="hidden";return()=>{document.body.style.overflow=before}},[panel]);
   useEffect(()=>{dialog.current?.close()},[pathname]);
