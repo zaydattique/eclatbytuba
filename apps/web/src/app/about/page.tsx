@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: `About ${siteConfig.name} | Soft Gloss Beauty Pakistan`,
   description:
-    "Éclat by Tuba is a Pakistan soft-gloss beauty shop — lip sets, gloss, kits. Nationwide COD, shipping Rs 250. Real people, verified reviews.",
+    "Éclat by Tuba is a Pakistan soft-gloss beauty shop — lip sets, gloss, kits. Nationwide COD, shipping Rs 250. Contact details, delivery and returns information.",
   alternates: { canonical: `${siteConfig.url}/about` },
 };
 
@@ -18,7 +18,8 @@ export default async function AboutPage() {
     name: `About ${siteConfig.name}`,
     url: `${siteConfig.url}/about`,
     mainEntity: {
-      "@type": "Organization",
+      "@type": "OnlineStore",
+      "@id":siteConfig.url+"/#store",
       name: siteConfig.name,
       url: siteConfig.url,
       description: siteConfig.description,
@@ -27,7 +28,7 @@ export default async function AboutPage() {
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main className="mx-auto max-w-3xl px-4 py-5">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -38,12 +39,12 @@ export default async function AboutPage() {
       <p className="mt-4 text-sm leading-relaxed text-[#6B5E62]">
         {content.aboutText}
       </p>
-      <h2 className="mt-10 text-xl font-semibold text-[#2D2A2B]">What we stand for</h2>
+      <h2 className="mt-5 text-xl font-semibold text-[#2D2A2B]">What we stand for</h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#6B5E62]">
         <li>Honest product pages with price, COD, and shipping upfront</li>
         <li>Verified buyer reviews only (linked to real orders)</li>
-        <li>Mobile-first shopping for GenZ and young professionals</li>
-        <li>Support in English; city delivery across Pakistan</li>
+        <li>Easy browsing, clear product and shade information</li>
+        <li>Order support and delivery information for Pakistan</li>
       </ul>
       <h2 className="mt-10 text-xl font-semibold text-[#2D2A2B]">Contact</h2>
       <p className="mt-3 text-sm text-[#6B5E62]">
