@@ -9,8 +9,8 @@ import { rateLimit, RATE_LIMITS, clientKey } from "@eclat/config";
 export async function POST(req: NextRequest) {
   try {
     const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       req.headers.get("x-real-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       "unknown";
     const rl = rateLimit({
       key: clientKey("checkout", ip),

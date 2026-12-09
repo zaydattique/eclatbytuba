@@ -34,7 +34,6 @@ const baseMetadata: Metadata = {
     siteName: siteConfig.name,
     title: siteConfig.name,
     description: siteConfig.description,
-    images:["/media/brand/og.jpg"],
   },
   twitter: {
     card: "summary_large_image",
@@ -51,7 +50,7 @@ const baseMetadata: Metadata = {
   },
 };
 
-export async function generateMetadata():Promise<Metadata>{const c=await getStoreContent();return {...baseMetadata,icons:{icon:c.faviconUrl||"/media/brand/favicon.ico"}}}
+export async function generateMetadata():Promise<Metadata>{const c=await getStoreContent();return {...baseMetadata,icons:{icon:c.faviconUrl||"/brand-mark.svg"}}}
 export const viewport: Viewport = {
   themeColor: "#C45C7A",
   width: "device-width",
@@ -63,7 +62,7 @@ const orgJsonLd = {
   "@type": "Organization",
   name: siteConfig.name,
   url: siteConfig.url,
-  logo: `${siteConfig.url}/media/brand/logo.webp`,
+  logo: `${siteConfig.url}/brand-logo.svg`,
   description: siteConfig.description,
   email: siteConfig.email,
   areaServed: {

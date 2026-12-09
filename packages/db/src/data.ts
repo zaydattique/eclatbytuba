@@ -11,7 +11,7 @@ export async function createOrder(input:{email:unknown;phone:unknown;shippingAdd
   const requestHash=checkoutFingerprint({email,phone,address,items,...(code?{code}:{})}),include={items:true,payments:true} as const;
   const replay=async()=>{const existing=await prisma.order.findUnique({where:{idempotencyKey},include});if(existing&&existing.requestHash!==requestHash)throw new CheckoutError("Checkout request already used.",409);return existing;};
   const previous=await replay();if(previous)return previous;
-  if(process.env.COD_CHECKOUT_ENABLED!=="true")throw new CheckoutError("Checkout is temporarily unavailable while stock and delivery are verified.",503);
+  if(process.env.COD_CHECKOUT_ENABLED!=="true")throw new CheckoutError("Please contact us on WhatsApp for help with your order.",503);
   for(let attempt=0;attempt<4;attempt++){
     try{
       return await prisma.$transaction(async tx=>{

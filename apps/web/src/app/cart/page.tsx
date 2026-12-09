@@ -11,7 +11,7 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-20 text-center">
+      <main className="mx-auto max-w-3xl px-6 py-8 text-center">
         <Bow className="mx-auto mb-2 w-16"/><BeautyArt className="mx-auto mb-3 w-32"/><h1 className="text-3xl font-semibold text-[#792845]">Your little beauty bag</h1>
         <p className="mt-4 text-[#6B5E62]">A little room for your next favourite.</p>
         <Link href="/products" className="mt-8 inline-block">

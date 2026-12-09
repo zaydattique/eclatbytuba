@@ -27,7 +27,7 @@ export default async function ProductsPage({ searchParams }: Props) {
   const q=(typeof searchParams.q==="string"?searchParams.q:"").trim().slice(0,100); const products=all.filter(p=>!q||[p.name,p.slug,p.category?.name,...p.tags].join(" ").toLowerCase().includes(q.toLowerCase())); if(searchParams.sort==="price-low")products.sort((a,b)=>Number(a.price)-Number(b.price));if(searchParams.sort==="price-high")products.sort((a,b)=>Number(b.price)-Number(a.price));
   return (
     <main className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
-      <div className="mb-10">
+      <div className="mb-4">
         <h1 className="text-3xl font-semibold text-[#2D2A2B] md:text-4xl">
           Shop soft-gloss beauty in Pakistan
         </h1>
@@ -65,9 +65,9 @@ export default async function ProductsPage({ searchParams }: Props) {
       </div>
 
       {products.length === 0 ? (
-        <p className="py-20 text-center text-[#6B5E62]">No products found.</p>
+        <p className="py-8 text-center text-[#6B5E62]">No products found.</p>
       ) : (
-        <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
           {products.map((product) => (
             <ProductCard key={product.id} productId={product.id}
               name={product.name}
