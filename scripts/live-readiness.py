@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Read-only production crawl. Never place an order or print response bodies."""
+import concurrent.futures, json, sys, urllib.error, urllib.parse, urllib.request
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+
+BASE="https://eclatbytuba.store"
+ADMIN="https://admin.eclatbytuba.store"
+NS={"s":"http://www.sitemaps.org/schemas/sitemap/0.9"}
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.canonical=[];self.robots=[];self.og=[];self.title=False;self.description=False;self.schema=[];self.buffer=None
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag=="title":self.title=True
+        if tag=="link" and a.get("rel")=="canonical":self.canonical.append(a.get("href",""))
+        if tag=="meta" and a.get("name")=="robots":self.robots.append(a.get("content",""))
+        if tag=="meta" and a.get("name")=="description":self.description=bool(a.get("content"))
+        if tag=="meta" and a.get("property")=="og:image":self.og.append(a.get("content",""))
+        if tag=="script" and a.get("type")=="application/ld+json":self.buffer=""
+    def handle_data(self,data):
+        if self.buffer is not None:self.buffer+=data
+    def handle_endtag(self,tag):
+        if tag=="script" and self.buffer is not None:
+            self.schema.append(json.loads(self.buffer));self.buffer=None
+def get(url):
+    request=urllib.request.Request(url,headers={"User-Agent":"EclatOwnerReadiness/1.0"})
+    with urllib.request.urlopen(request,timeout=25) as r:
+        return r.status,r.url,r.headers,r.read(8*1024*1024+1)
+def public(url):
+    try:
+        status,final,h,body=get(url)
+        p=Page();p.feed(body.decode("utf-8"))
+        assert status==200 and final.rstrip("/")==url.rstrip("/"),"status or redirect"
+        assert not any("noindex" in x.lower() for x in h.get_all("X-Robots-Tag",[])+p.robots),"public noindex"
+        assert len(p.canonical)==1 and p.canonical[0].rstrip("/")==url.rstrip("/"),"canonical"
+        assert p.title and p.description,"missing metadata"
+        if "/products/" in url:
+            assert any(n.get("@type") in ("Product","ProductGroup") for schema in p.schema for n in schema.get("@graph",[schema])),"product schema"
+        assert "DATABASE_URL=" not in body.decode("utf-8") and "PrismaClientKnownRequestError" not in body.decode("utf-8"),"internal details"
+        return url,None
+    except Exception as e:return url,str(e) if isinstance(e,AssertionError) else type(e).__name__
+def main():
+    _,_,_,raw=get(BASE+"/sitemap.xml")
+    urls=[n.text for n in ET.fromstring(raw).findall("s:url/s:loc",NS)]
+    assert urls and len(urls)==len(set(urls)) and all(u and urllib.parse.urlsplit(u).netloc=="eclatbytuba.store" and urllib.parse.urlsplit(u).scheme=="https" for u in urls),"Invalid sitemap"
+    ET.fromstring(get(BASE+"/sitemap-images.xml")[3])
+    robots=get(BASE+"/robots.txt")[3].decode()
+    assert "Sitemap:" in robots and "OAI-SearchBot" in robots,"robots"
+    errors=[]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        for url,error in pool.map(public,urls):
+            if error:errors.append((url,error))
+    print("Public pages passed:",len(urls)-len(errors),"/",len(urls))
+    for url,error in errors[:20]:print("FAIL",urllib.parse.urlsplit(url).path,error)
+    for route in ("/cart","/wishlist","/checkout","/track"):
+        _,_,h,_=get(BASE+route)
+        assert any("noindex" in x.lower() for x in h.get_all("X-Robots-Tag",[])),route
+        assert "no-store" in h.get("Cache-Control","").lower(),route
+    for url in (BASE+"/",ADMIN+"/login"):
+        _,_,h,_=get(url)
+        assert not h.get("X-Powered-By"),"Powered-by disclosure"
+        assert h.get("X-Content-Type-Options")=="nosniff" or "nosniff" in h.get("X-Content-Type-Options",""),"nosniff"
+        assert h.get("X-Frame-Options"),"frame protection"
+        assert h.get("Strict-Transport-Security"),"HSTS missing"
+        assert h.get("Content-Security-Policy"),"CSP missing"
+        assert not any(c.isdigit() for c in h.get("Server","")),"server version disclosure"
+        if url.startswith(ADMIN):assert "noindex" in h.get("X-Robots-Tag","").lower(),"admin noindex"
+    health=json.loads(get(BASE+"/api/health")[3]);assert health.get("status")=="ok"
+    settings=json.loads(get(BASE+"/api/settings")[3]);assert settings["payments"]["cod"]["enabled"] is True
+    print("Private noindex, security headers, health and COD verified.")
+    if errors:sys.exit(1)
+    print("PASS: production crawl eligibility (not Google indexing or ranking).")
+if __name__=="__main__":
+    try:main()
+    except Exception as e:
+        print("FAIL:",str(e) if isinstance(e,AssertionError) else type(e).__name__)
+        sys.exit(1)
