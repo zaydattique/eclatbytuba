@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!product) return { title: "Product" };
   const seoProduct = {
     ...product,
-    price: Number(product.price),
+    price: lowestPrice(product),
     compareAtPrice:
       product.compareAtPrice != null ? Number(product.compareAtPrice) : null,
   };
@@ -113,10 +113,17 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const related = [...complementary(all,[product],[product.slug],3),...all.filter(p=>p.id!==product.id&&p.category?.slug===product.category?.slug&&available(p))].slice(0,4);
   const stats = await getReviewStats(product.id);
   const advice=collectionAdvice[product.category?.slug||""];
-  const answerFirst=buildAnswerFirst(seoProduct),longCopy=buildLongDescription(seoProduct),faqs=buildProductFaqs(seoProduct).filter(f=>f.question==="Which shades can I choose?"||f.question==="How many pieces are in the set?"),productUrl=productCanonical(product.slug);
+  const answerFirst=buildAnswerFirst(seoProduct),longCopy=buildLongDescription(seoProduct),productUrl=productCanonical(product.slug);
   const checkoutEnabled=process.env.COD_CHECKOUT_ENABLED==="true";
   const selectedVariants=(product.variants||[]).filter(v=>v.isActive);
   const hasVariants=!!product.variants?.length;
+  const activeOptions=selectedVariants.map(v=>({name:v.name,price:v.price??Number(product.price),inStock:v.inventory>0&&product.trackInventory!==false}));
+  const prices=activeOptions.length?activeOptions.map(v=>v.price):[Number(product.price)];
+  const minPrice=Math.min(...prices),maxPrice=Math.max(...prices);
+  const money=(n:number)=>"Rs "+n.toLocaleString("en-PK");
+  const range=(shipping=0)=>money(minPrice+shipping)+(minPrice!==maxPrice?" – "+money(maxPrice+shipping):"");
+  const canOrder=checkoutEnabled&&available(product);
+  const faqs=[...buildProductFaqs(seoProduct).filter(f=>f.question==="How many pieces are in the set?"),...(activeOptions.length?[{question:"Which shades or options can I choose?",answer:activeOptions.map(v=>v.name).join(", ")+". Check the availability shown next to each option."}]:[])];
   const images=product.images.filter(i=>!!i).map(i=>new URL(i,siteConfig.url).toString());
   const offer=(price:number,inventory:number,url:string)=>({"@type":"Offer",price,priceCurrency:"PKR",availability:"https://schema.org/"+(checkoutEnabled&&product.trackInventory!==false&&inventory>0?"InStock":"OutOfStock"),url,seller:{"@type":"Organization",name:siteConfig.name,"@id":siteConfig.url+"/#store"},shippingDetails:{"@type":"OfferShippingDetails",shippingRate:{"@type":"MonetaryAmount",value:250,currency:"PKR"},shippingDestination:{"@type":"DefinedRegion",addressCountry:"PK"}}});
   const baseProduct={...(typeof product.metadata?.brand==="string"&&product.metadata?.discoveryApproved===true?{brand:{"@type":"Brand",name:product.metadata.brand}}:{}),name:product.name,description:answerFirst,...(images.length?{image:images}:{}),category:product.category?.name};
@@ -156,7 +163,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             ]),
       ],
     },
-    hasVariants&&selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product",...baseProduct,name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),hasVariants?0:product.inventory,productUrl),...(stats.count>0?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{})},
+    hasVariants&&selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product","@id":productUrl+"?shade="+encodeURIComponent(v.id)+"#product",...baseProduct,name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product","@id":productUrl+"#product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),hasVariants?0:product.inventory,productUrl),...(stats.count>0?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{})},
     ...(faqs.length?[{
       "@type": "FAQPage",
       mainEntity: faqs.map((f) => ({
@@ -253,6 +260,16 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
 
 
 
+      <section aria-labelledby="product-facts-heading" className="mt-3 rounded-xl border border-[#EAD2DA] bg-[#FFF8F4] p-3">
+        <h2 id="product-facts-heading" className="text-base font-semibold text-[#792845]">Price &amp; ordering at a glance</h2>
+        <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+          <div><dt className="text-xs text-[#65535B]">Product price</dt><dd className="font-semibold">{range()}</dd></div>
+          <div><dt className="text-xs text-[#65535B]">One item with standard delivery</dt><dd className="font-semibold">{range(250)}</dd></div>
+          <div><dt className="text-xs text-[#65535B]">Online availability</dt><dd className="font-semibold">{canOrder?"Available to order":checkoutEnabled?"Currently unavailable":"Online ordering unavailable"}</dd></div>
+          <div><dt className="text-xs text-[#65535B]">Delivery</dt><dd>Rs 250 per order · Pakistan</dd></div>
+        </dl>
+        {activeOptions.length>0&&<p className="mt-2 text-xs text-[#65535B]">{activeOptions.length} listed options. Choose a shade above to see its exact price and availability.</p>}
+      </section>
       <section className="mt-3 divide-y divide-[#EAD2DA] rounded-xl border border-[#EAD2DA] bg-white px-3">
         <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Product details & care</summary><article className="mt-2 space-y-1.5">{renderMarkdownish(longCopy.split("\n\n").filter(x=>x!==answerFirst&&!x.startsWith("Standard delivery is")).join("\n"))}</article></details>
         {faqs.length>0&&<details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">About this product</summary><div className="mt-2 space-y-2">{faqs.map(f=><div key={f.question}><p className="text-sm font-semibold">{f.question}</p><p className="text-sm leading-relaxed text-[#6B5E62]">{f.answer}</p></div>)}</div></details>}
