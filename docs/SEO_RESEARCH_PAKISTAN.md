@@ -35,7 +35,7 @@ Provider reported 7 backlinks / 7 referring domains, aggregate spam score 54 and
 ## Measurement
 Owner will submit sitemap; check indexing and Search Console afterwards. Report clicks/impressions/CTR by canonical page and actual rank trends, not estimates as results. Track conversion funnel separately. Existing social identity Lahore-based and TCS delivery terms must match actual operations.
 
-## Initial editorial outreach shortlist (not contacted)
+## Initial editorial outreach shortlist (historical; see update below)
 Public contact/about pages checked; confirm recent activity and editorial fit before outreach.
 - Lifestyle Prism — https://www.lifestyleprism.com/2020/04/about.html — independent beauty product comparison, invite honest feedback.
 - Edition — https://www.edition.pk/contact-us/ — pitch a useful delivered-budget party makeup guide.
@@ -45,4 +45,8 @@ Public contact/about pages checked; confirm recent activity and editorial fit be
 - Glossicious — https://glossicious.blogspot.com/p/blog-page.html — product swatches/review; confirm activity first.
 - Sahrish — https://www.sahrishery.com/p/companyadvertisingpr.html — product reviews; older PR page, confirm activity first.
 - Maha's Corner — https://www.mahascorner.com/disclosure/ — independent review policy, confirm activity first.
-Pitch useful original material or samples only with merchant approval. No conditional positive reviews or paid followed links; disclose sponsorship, use sponsored/nofollow as appropriate. No outreach sent, placements or earned links claimed.
+Pitch useful original material or samples only with merchant approval. No conditional positive reviews or paid followed links; disclose sponsorship, use sponsored/nofollow as appropriate. Historical shortlist only; see the verified outreach status below.
+
+
+### Editorial outreach status — 2026-12-10
+Three personalised editorial pitches were sent on behalf of Éclat on 10 December PKT: Eqra’s Corner, Rated.pk, and Pakistani Journal. Mailbox search confirmed the Sent copies. Pakistani Journal returned a delivery failure; suppress that address unless a new verified editorial contact is found. No reply found for the other two, and no backlink earned or confirmed. Do not send duplicate pitches or represent coverage as obtained. Google Search Console is not connected to OpenSEO and the AI visibility tracker has no configured runs; actual indexing, rankings, AI citation share and conversion effects remain unmeasured.
