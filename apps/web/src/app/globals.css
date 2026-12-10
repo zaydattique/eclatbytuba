@@ -55,3 +55,7 @@ html{scrollbar-gutter:stable}
 @keyframes eclat-loader-sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 @keyframes eclat-loader-shine{0%,100%{opacity:.35}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.eclat-loader-bow,.eclat-loader-spark{animation:none!important}}
+
+/* Shared server-rendered product card enhancement. */
+[data-home-heart][aria-pressed="true"] svg{fill:#A23C61}
+[data-home-image][hidden],[data-home-stock][hidden]{display:none!important}
