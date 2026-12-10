@@ -67,6 +67,7 @@ for path in urls:
     assert page.description and page.description[0].strip(),(path,"description missing")
     assert not any("noindex" in x for x in page.robots),(path,"sitemap page is noindex")
     if path.startswith("/products/"):
+        assert "Price & ordering at a glance" in "".join(page.main_text),(path,"Live product facts missing")
         assert page.title not in titles,path
         titles.add(page.title)
         desc=page.description[0];assert desc not in descriptions,(path,"duplicate product description");descriptions.add(desc)
