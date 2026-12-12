@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     ]);
     return NextResponse.json({ reviews: reviews.map(({id,authorName,rating,title,body,imageUrl,createdAt})=>({id,authorName,rating,title,body,imageUrl,createdAt})), stats });
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Failed to load reviews";
+    const message = "Failed to load reviews";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       {
-        message: "Thank you for sharing your experience!",
+        message: "Thank you for sharing your experience! Your review will appear after moderation.",
       },
       { status: 201 }
     );
