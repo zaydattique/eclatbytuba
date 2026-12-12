@@ -14,10 +14,13 @@ const nextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   async redirects() {
-    // Previously indexed Shopify eye collection and editorial route.
+    // Legacy Shopify URLs observed in Search Console; preserve relevant destinations.
     return [
       {source:"/collections/eye-makeup",destination:"/collections/eyes",statusCode:301},
       {source:"/pages/eyes",destination:"/collections/eyes",statusCode:301},
+      {source:"/collections/lips",destination:"/collections/lip-gloss",statusCode:301},
+      {source:"/pages/lips",destination:"/collections/lip-gloss",statusCode:301},
+      {source:"/pages/face",destination:"/collections/face",statusCode:301},
     ];
   },
   async headers() {
