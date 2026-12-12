@@ -1,3 +1,4 @@
+import {merchantReturnPolicy,merchantShippingDetails,verifiedIdentity} from "@/lib/merchant-schema";
 import {RecentlyViewed} from "@/components/RecentlyViewed";
 import {available,lowestPrice,complementary} from "@/lib/shop-discovery";
 import {ShareProduct} from "@/components/ShareProduct";
@@ -125,8 +126,8 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const canOrder=checkoutEnabled&&available(product);
   const faqs=[...buildProductFaqs(seoProduct).filter(f=>f.question==="How many pieces are in the set?"),...(activeOptions.length?[{question:"Which shades or options can I choose?",answer:activeOptions.map(v=>v.name).join(", ")+". Check the availability shown next to each option."}]:[])];
   const images=product.images.filter(i=>!!i).map(i=>new URL(i,siteConfig.url).toString());
-  const offer=(price:number,inventory:number,url:string)=>({"@type":"Offer",price,priceCurrency:"PKR",availability:"https://schema.org/"+(checkoutEnabled&&product.trackInventory!==false&&inventory>0?"InStock":"OutOfStock"),url,seller:{"@type":"Organization",name:siteConfig.name,"@id":siteConfig.url+"/#store"},shippingDetails:{"@type":"OfferShippingDetails",shippingRate:{"@type":"MonetaryAmount",value:250,currency:"PKR"},shippingDestination:{"@type":"DefinedRegion",addressCountry:"PK"}}});
-  const baseProduct={...(typeof product.metadata?.brand==="string"&&product.metadata?.discoveryApproved===true?{brand:{"@type":"Brand",name:product.metadata.brand}}:{}),name:product.name,description:answerFirst,...(images.length?{image:images}:{}),category:product.category?.name};
+  const offer=(price:number,inventory:number,url:string)=>({"@type":"Offer",price,priceCurrency:"PKR",availability:"https://schema.org/"+(checkoutEnabled&&product.trackInventory!==false&&inventory>0?"InStock":"OutOfStock"),url,seller:{"@type":"Organization",name:siteConfig.name,"@id":siteConfig.url+"/#store"},shippingDetails:merchantShippingDetails,hasMerchantReturnPolicy:merchantReturnPolicy});
+  const baseProduct={...(hasVariants?{}:verifiedIdentity(product.metadata)),name:product.name,description:answerFirst,...(images.length?{image:images}:{}),category:product.category?.name};
   const graph: any[] = [
     {
       "@type": "BreadcrumbList",
@@ -163,7 +164,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             ]),
       ],
     },
-    hasVariants&&selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product","@id":productUrl+"?shade="+encodeURIComponent(v.id)+"#product",...baseProduct,name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product","@id":productUrl+"#product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),hasVariants?0:product.inventory,productUrl),...(stats.count>0?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{})},
+    hasVariants&&selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product","@id":productUrl+"?shade="+encodeURIComponent(v.id)+"#product",...baseProduct,...verifiedIdentity(product.metadata,v.id),name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product","@id":productUrl+"#product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),hasVariants?0:product.inventory,productUrl),...(stats.count>0?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{})},
     ...(faqs.length?[{
       "@type": "FAQPage",
       mainEntity: faqs.map((f) => ({
