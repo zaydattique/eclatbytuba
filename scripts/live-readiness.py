@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only production crawl. Never place an order or print response bodies."""
-import concurrent.futures, json, sys, urllib.error, urllib.parse, urllib.request
+import concurrent.futures, json, sys, urllib.error, urllib.parse, urllib.request, urllib.robotparser
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 
@@ -45,15 +45,30 @@ def main():
     _,_,_,raw=get(BASE+"/sitemap.xml")
     urls=[n.text for n in ET.fromstring(raw).findall("s:url/s:loc",NS)]
     assert urls and len(urls)==len(set(urls)) and all(u and urllib.parse.urlsplit(u).netloc=="eclatbytuba.store" and urllib.parse.urlsplit(u).scheme=="https" for u in urls),"Invalid sitemap"
-    ET.fromstring(get(BASE+"/sitemap-images.xml")[3])
+    paths={urllib.parse.urlsplit(u).path or "/" for u in urls}
+    priority={"/products/"+slug for slug in ("rhode-lip-tint","4-rhode-lip-peptide","kiko-3d-hydra-lipgloss","eclat-everyday-glam-kit")}
+    priority|={"/collections/"+slug for slug in ("lip-gloss","lip-sets","cosmetic-kits")}
+    priority|={"/delivery/"+city for city in ("lahore","karachi","islamabad","rawalpindi","faisalabad","multan")}
+    assert priority<=paths,"Priority pages missing from sitemap"
+    image_urls=[n.text for n in ET.fromstring(get(BASE+"/sitemap-images.xml")[3]).findall("s:url/s:loc",NS)]
+    assert len(image_urls)==len(set(image_urls)) and set(image_urls)<=set(urls),"Image sitemap URL mismatch"
     robots=get(BASE+"/robots.txt")[3].decode()
     assert "Sitemap:" in robots and "OAI-SearchBot" in robots,"robots"
+    parser=urllib.robotparser.RobotFileParser();parser.parse(robots.splitlines())
+    for bot in ("Googlebot","bingbot","OAI-SearchBot"):
+        assert all(parser.can_fetch(bot,u) for u in urls),bot+" blocked from public sitemap"
+        assert not parser.can_fetch(bot,BASE+"/api/orders"),bot+" private API robots rule"
+    print("Priority products, collections, city pages, image sitemap and public crawler rules verified.")
     errors=[]
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         for url,error in pool.map(public,urls):
             if error:errors.append((url,error))
     print("Public pages passed:",len(urls)-len(errors),"/",len(urls))
     for url,error in errors[:20]:print("FAIL",urllib.parse.urlsplit(url).path,error)
+    for old,target in {"/collections/eye-makeup":"/collections/eyes","/pages/eyes":"/collections/eyes","/collections/lips":"/collections/lip-gloss","/pages/lips":"/collections/lip-gloss","/pages/face":"/collections/face"}.items():
+        _,final,_,_=get(BASE+old)
+        assert final==BASE+target,(old,"legacy URL mismatch")
+    print("Legacy Shopify landing destinations verified.")
     for route in ("/cart","/wishlist","/checkout","/track"):
         _,_,h,_=get(BASE+route)
         assert any("noindex" in x.lower() for x in h.get_all("X-Robots-Tag",[])),route
