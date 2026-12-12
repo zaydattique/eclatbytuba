@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {BeautyArt} from "@/components/BeautyArt";
 import { notFound } from "next/navigation";
+import {available,lowestPrice} from "@/lib/shop-discovery";
 import {ProductCard} from "@/components/StoreProductCard";
 import { siteConfig } from "@eclat/config";
 import { getAllProducts, getCategories } from "@/lib/products";
@@ -34,7 +35,7 @@ export default async function CollectionPage({ params }: Props) {
   const cat = (categories as any[]).find((c) => c.slug === slug);
   if (!cat) notFound();
 
-  const products = await getAllProducts(cat.slug);
+  const products = (await getAllProducts(cat.slug)).sort((a,b)=>Number(available(b))-Number(available(a))||Number(b.isFeatured)-Number(a.isFeatured));
   const canonical = collectionCanonical(cat.slug);
   const commercial=commercialCollections[cat.slug];
   const advice=collectionAdvice[cat.slug];
@@ -110,6 +111,7 @@ export default async function CollectionPage({ params }: Props) {
       </div><BeautyArt kind={cat.slug} className="h-20 w-20 shrink-0 sm:h-24 sm:w-24"/></div>
       <Link href="/collections" className="mt-4 inline-block text-sm font-semibold text-[#792845] underline">Explore all collections</Link>
       <div className="mt-3 flex flex-wrap gap-2">{commercial?.links.map(([href,label])=><Link key={href} href={href} className="rounded-full border border-[#EAD2DA] bg-white px-3 py-2 text-xs font-semibold text-[#792845]">{label}</Link>)}</div>
+      {cat.slug==="lip-gloss"&&<nav aria-label="More lip collections" className="mt-2 flex flex-wrap gap-3 text-xs font-semibold text-[#792845]"><Link prefetch={false} href="/collections/lip-sets" className="underline">Lip sets &amp; combos</Link><Link prefetch={false} href="/collections/lipstick" className="underline">Lipsticks &amp; colour sets</Link></nav>}
       {products.length === 0 ? (
         <p className="mt-16 text-center text-[#6B5E62]">No products in this collection yet.</p>
       ) : (
@@ -117,11 +119,11 @@ export default async function CollectionPage({ params }: Props) {
           {products.map((product) => (
             <ProductCard key={product.id} productId={product.id}
               name={product.name}
-              price={product.price}
+              price={lowestPrice(product)}
               compareAtPrice={null}
               imageUrl={product.images[0]}
               href={`/products/${product.slug}`}
-              inventory={product.inventory}
+              inventory={available(product)?Math.max(1,product.inventory):0}
             />
           ))}
         </div>
