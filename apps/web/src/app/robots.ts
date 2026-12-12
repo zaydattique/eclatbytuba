@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
   const base = siteConfig.url;
   return {
     rules: ["*","OAI-SearchBot","Googlebot","bingbot"].map(userAgent=>({
-      userAgent,allow:"/",
+      userAgent,
       disallow:["/api/","/account/","/login"]
     })),
     sitemap: [`${base}/sitemap.xml`, `${base}/sitemap-images.xml`],
