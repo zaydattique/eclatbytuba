@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button, Input } from "@eclat/ui";
 
 type Review = {
@@ -13,9 +13,7 @@ type Review = {
   createdAt: string;
 };
 
-export function ReviewsSection({ productId }: { productId: string }) {
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [stats, setStats] = useState({ average: 0, count: 0 });
+export function ReviewsSection({ productId,reviews,stats }: { productId: string; reviews:Review[];stats:{average:number;count:number} }) {
   const [openForm, setOpenForm] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -29,17 +27,6 @@ export function ReviewsSection({ productId }: { productId: string }) {
     body: "",
   });
 
-  const load = async () => {
-    const res = await fetch(`/api/reviews?productId=${productId}`);
-    const data = await res.json();
-    setReviews(data.reviews || []);
-    setStats(data.stats || { average: 0, count: 0 });
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productId]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,7 +49,7 @@ export function ReviewsSection({ productId }: { productId: string }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed");
-      setMsg(data.message || "Thank you for your review.");
+      setMsg(data.message || "Thank you for your review. It will appear after moderation.");
       setOpenForm(false);
       setForm({ orderId: "", authorEmail: "", authorName: "", rating: "5", title: "", body: "" });
     } catch (e: any) {
