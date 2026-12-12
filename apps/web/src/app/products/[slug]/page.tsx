@@ -5,7 +5,7 @@ import {ShareProduct} from "@/components/ShareProduct";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProductBySlug, getAllProducts } from "@/lib/products";
-import { getReviewStats } from "@eclat/db";
+import { getProductReviews } from "@eclat/db";
 import { AddToCartButton } from "./AddToCartButton";
 import { ProductGallery } from "./ProductGallery";
 
@@ -112,7 +112,10 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const selectedShade=product.variants?.find(v=>v.isActive&&v.id===query?.shade);
   const all = await getAllProducts();
   const related = [...complementary(all,[product],[product.slug],3),...all.filter(p=>p.id!==product.id&&p.category?.slug===product.category?.slug&&available(p))].slice(0,4);
-  const stats = await getReviewStats(product.id);
+  const reviews=(await getProductReviews(product.id)).map(({id,rating,title,body,authorName,imageUrl,createdAt})=>({id,rating,title,body,authorName,imageUrl,createdAt:createdAt.toISOString()}));
+  const stats={count:reviews.length,average:reviews.length?reviews.reduce((n,r)=>n+r.rating,0)/reviews.length:0};
+  const reviewMarkup=reviews.filter(r=>r.authorName?.trim()&&(r.body?.trim()||r.title?.trim())).slice(0,10).map(r=>({"@type":"Review",author:{"@type":"Person",name:r.authorName!.trim()},datePublished:r.createdAt.slice(0,10),reviewRating:{"@type":"Rating",ratingValue:r.rating,bestRating:5,worstRating:1},...(r.title?{name:r.title}:{}),...(r.body?{reviewBody:r.body}:{})}));
+  const reviewSchema={...(stats.count?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{}),...(reviewMarkup.length?{review:reviewMarkup}:{})};
   const advice=collectionAdvice[product.category?.slug||""];
   const answerFirst=buildAnswerFirst(seoProduct),longCopy=buildLongDescription(seoProduct),productUrl=productCanonical(product.slug);
   const checkoutEnabled=process.env.COD_CHECKOUT_ENABLED==="true";
@@ -164,7 +167,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             ]),
       ],
     },
-    hasVariants&&selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product","@id":productUrl+"?shade="+encodeURIComponent(v.id)+"#product",...baseProduct,...verifiedIdentity(product.metadata,v.id),name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product","@id":productUrl+"#product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),hasVariants?0:product.inventory,productUrl),...(stats.count>0?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{})},
+    hasVariants&&selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,...reviewSchema,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product","@id":productUrl+"?shade="+encodeURIComponent(v.id)+"#product",...baseProduct,...verifiedIdentity(product.metadata,v.id),name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product","@id":productUrl+"#product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),hasVariants?0:product.inventory,productUrl),...reviewSchema},
     ...(faqs.length?[{
       "@type": "FAQPage",
       mainEntity: faqs.map((f) => ({
@@ -279,7 +282,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         {product.slug.includes("kiko")&&<Link prefetch={false} href="/guides/kiko-brun-rose-vs-pearly-mauve" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare gloss shades →</Link>}
         {product.slug.includes("rhode")&&<Link prefetch={false} href="/guides/rhode-lip-tint-vs-peptide-set" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare lip sets →</Link>}
       </section>
-      <ReviewsSection productId={product.id} />
+      <ReviewsSection key={product.id} productId={product.id} reviews={reviews} stats={stats} />
 
       {related.length > 0 && (
         <section className="mt-4">
