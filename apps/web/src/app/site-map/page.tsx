@@ -73,6 +73,8 @@ export default async function HtmlSitemapPage() {
         </li>
       </ul>
 
+      <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">Delivery by city</h2>
+      <ul className="mt-2 space-y-1 text-sm text-[#792845]">{cities.map(c=><li key={c.slug}><Link prefetch={false} href={"/delivery/"+c.slug} className="underline">Makeup delivery in {c.name}</Link></li>)}</ul>
       <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">
         Products ({products.length})
       </h2>
