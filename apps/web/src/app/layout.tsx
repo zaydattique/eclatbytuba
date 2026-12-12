@@ -1,3 +1,4 @@
+import {merchantReturnPolicy} from "@/lib/merchant-schema";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import localFont from "next/font/local";
@@ -70,7 +71,7 @@ const orgJsonLd = {
   sameAs:["https://www.instagram.com/eclatbytuba/","https://www.facebook.com/eclatbytuba/","https://www.tiktok.com/@eclatbytuba"],
   currenciesAccepted:"PKR",
   paymentAccepted:"Cash on delivery",
-  hasMerchantReturnPolicy:{"@type":"MerchantReturnPolicy",applicableCountry:"PK",returnPolicyCategory:"https://schema.org/MerchantReturnFiniteReturnWindow",merchantReturnDays:7,merchantReturnLink:siteConfig.url+"/returns"},
+  hasMerchantReturnPolicy:merchantReturnPolicy,
   description: siteConfig.description,
   email: siteConfig.email,
   areaServed: {
