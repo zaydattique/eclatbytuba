@@ -1,5 +1,5 @@
 """Synthetic CI read-only crawl: sitemap, canonical URLs, titles, schema, feed and links."""
-import sys, json, struct, urllib.request, urllib.error, urllib.parse, xml.etree.ElementTree as ET
+import sys, json, struct, urllib.request, urllib.error, urllib.parse, urllib.robotparser, xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 base=sys.argv[1].rstrip("/")
 def get(path):
@@ -32,7 +32,11 @@ ns={"s":"http://www.sitemaps.org/schemas/sitemap/0.9"}
 urls=[urllib.parse.urlsplit(n.text).path or "/" for n in ET.fromstring(get("/sitemap.xml")).findall("s:url/s:loc",ns)]
 assert len(urls)==len(set(urls))
 assert len([p for p in urls if p.startswith("/products/")])==68
-assert len([p for p in urls if p.startswith("/delivery/")])==6
+assert set(p for p in urls if p.startswith("/delivery/"))=={"/delivery/"+city for city in ("lahore","karachi","islamabad","rawalpindi","faisalabad","multan")}
+priority_products={"/products/"+slug for slug in ("rhode-lip-tint","4-rhode-lip-peptide","kiko-3d-hydra-lipgloss","eclat-everyday-glam-kit")}
+assert priority_products<=set(urls)
+assert {"/collections/"+slug for slug in ("lip-gloss","lip-sets","cosmetic-kits")}<=set(urls)
+assert not any(urllib.parse.urlsplit(p).query or p in ("/cart","/checkout","/wishlist","/track") for p in urls)
 assert "/guides/rhode-vs-kiko" in urls
 ET.fromstring(get("/sitemap-images.xml"))
 catalog=json.loads(get("/catalogue.json"))
@@ -55,15 +59,29 @@ notes,_=json.JSONDecoder().raw_decode(editorial_text.split("export const shoppin
 from collections import Counter
 assert len(set(urls))==len(urls)
 robots=get("/robots.txt");assert "OAI-SearchBot" in robots and "Sitemap:" in robots
+rp=urllib.robotparser.RobotFileParser();rp.parse(robots.splitlines())
+for bot in ("Googlebot","bingbot","OAI-SearchBot"):
+    assert all(rp.can_fetch(bot,base+p) for p in urls),(bot,"public crawl blocked")
+    assert not rp.can_fetch(bot,base+"/api/orders"),bot
 for private in ["/cart","/wishlist","/checkout","/track"]:
     with urllib.request.urlopen(base+private,timeout=30) as response:
         assert "noindex" in response.headers.get("X-Robots-Tag","").lower(),private
 assert len([p for p in urls if p.startswith("/guides/")])>=24
 for path in urls:
-    page=Page(); page.feed(get(path))
+    with urllib.request.urlopen(base+path,timeout=30) as response:
+        assert response.status==200 and urllib.parse.urlsplit(response.url).path==path,(path,"sitemap URL redirects or fails")
+        assert not any("noindex" in h.lower() for h in response.headers.get_all("X-Robots-Tag",[])),(path,"HTTP noindex")
+        page=Page();page.feed(response.read().decode())
     assert page.title,path
     assert page.headings==1,(path,"main h1 count",page.headings)
     assert len(page.canon)==1,(path,"canonical count")
+    canonical=urllib.parse.urlsplit(page.canon[0]);assert (canonical.path or "/")==path and not canonical.query and not canonical.fragment,(path,"canonical mismatch",page.canon)
+    if path.startswith("/delivery/"):
+        city=path.rsplit("/",1)[-1]
+        eta="2–4" if city in ("karachi","islamabad") else "1–2"
+        assert "Estimated delivery to "+city.title()+": "+eta in "".join(page.main_text),(path,"city estimate")
+        assert any(n.get("@type")=="WebPage" and n.get("about",{}).get("@type")=="City" for schema in page.schema for n in schema.get("@graph",[schema])),(path,"city schema")
+    if path=="/collections":assert priority_products<=set(page.links),"Missing featured product links"
     assert page.description and page.description[0].strip(),(path,"description missing")
     assert not any("noindex" in x for x in page.robots),(path,"sitemap page is noindex")
     if path.startswith("/products/"):
@@ -96,8 +114,13 @@ for missing in ["/eclat-ci-page-not-found","/products/eclat-ci-missing-product",
 for path in ["/feeds/products.jsonl","/feeds/google.xml","/delivery/not-a-city"]:
     try:get(path);raise AssertionError(path)
     except urllib.error.HTTPError as e:assert e.code==404,(path,e.code)
-for old in ["/collections/eye-makeup","/pages/eyes"]:
-    with urllib.request.urlopen(base+old,timeout=30) as response:assert urllib.parse.urlsplit(response.url).path=="/collections/eyes",old
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):return None
+for old,target in {"/collections/eye-makeup":"/collections/eyes","/pages/eyes":"/collections/eyes","/collections/lips":"/collections/lip-gloss","/pages/lips":"/collections/lip-gloss","/pages/face":"/collections/face"}.items():
+    assert old not in urls and target in urls
+    try:urllib.request.build_opener(NoRedirect()).open(base+old,timeout=30);raise AssertionError((old,"expected 301"))
+    except urllib.error.HTTPError as e:assert e.code==301 and urllib.parse.urlsplit(e.headers["Location"]).path==target,(old,e.code)
+    with urllib.request.urlopen(base+old,timeout=30) as response:assert urllib.parse.urlsplit(response.url).path==target,old
 shared=Page();shared.feed(get("/products?selection=rhode-lip-tint"));assert any("noindex" in x for x in shared.robots),"Shared list must not be indexed"
 shop=Page();shop.feed(get("/products"));assert len(shop.canon)==1 and urllib.parse.urlsplit(shop.canon[0]).path=="/products" and not urllib.parse.urlsplit(shop.canon[0]).query,shop.canon
 assert shared.canon==shop.canon,("Shared list canonical",shared.canon,shop.canon)
