@@ -99,6 +99,12 @@ for path in urls:
         product=next(n for n in nodes if n.get("@type") in ("Product","ProductGroup"))
         offers=[v["offers"] for v in product["hasVariant"]] if product["@type"]=="ProductGroup" else [product["offers"]]
         assert all(o["priceCurrency"]=="PKR" and float(o["price"])>0 and o["availability"].endswith("/OutOfStock") for o in offers),path
+        for offer in offers:
+            shipping=offer["shippingDetails"];assert shipping["shippingRate"]=={"@type":"MonetaryAmount","value":250,"currency":"PKR"},path
+            assert shipping["shippingDestination"]["addressCountry"]=="PK",path
+            transit=shipping["deliveryTime"]["transitTime"];assert (transit["minValue"],transit["maxValue"],transit["unitCode"])==(1,4,"DAY"),path
+            returns=offer["hasMerchantReturnPolicy"];assert returns["applicableCountry"]=="PK" and returns["merchantReturnDays"]==7 and returns["merchantReturnLink"].endswith("/returns"),path
+        assert "aggregateRating" not in product and "review" not in product,(path,"Unexpected reviews in unreviewed seed catalogue")
         if product["@type"]=="ProductGroup":
             assert all(urllib.parse.urlsplit(o["url"]).query.startswith("shade=") for o in offers),path
             for o in offers:
