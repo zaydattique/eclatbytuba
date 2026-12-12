@@ -37,7 +37,18 @@ def public(url):
         assert len(p.canonical)==1 and p.canonical[0].rstrip("/")==url.rstrip("/"),"canonical"
         assert p.title and p.description,"missing metadata"
         if "/products/" in url:
-            assert any(n.get("@type") in ("Product","ProductGroup") for schema in p.schema for n in schema.get("@graph",[schema])),"product schema"
+            nodes=[n for schema in p.schema for n in schema.get("@graph",[schema]) if n.get("@type") in ("Product","ProductGroup")]
+            assert nodes,"product schema"
+            for node in nodes:
+                options=node["hasVariant"] if node["@type"]=="ProductGroup" else [node]
+                for option in options:
+                    offer=option["offers"]
+                    assert offer["priceCurrency"]=="PKR" and float(offer["price"])>0,"offer price"
+                    shipping=offer["shippingDetails"]
+                    assert shipping["shippingRate"]["value"]==250 and shipping["shippingRate"]["currency"]=="PKR","shipping rate"
+                    assert shipping["shippingDestination"]["addressCountry"]=="PK","shipping country"
+                    assert shipping["deliveryTime"]["transitTime"]["maxValue"]==4,"delivery time"
+                    assert offer["hasMerchantReturnPolicy"]["merchantReturnDays"]==7,"return window"
         assert "DATABASE_URL=" not in body.decode("utf-8") and "PrismaClientKnownRequestError" not in body.decode("utf-8"),"internal details"
         return url,None
     except Exception as e:return url,str(e) if isinstance(e,AssertionError) else type(e).__name__
