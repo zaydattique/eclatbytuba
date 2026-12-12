@@ -43,6 +43,47 @@ curl -fsS -H "Cookie: $cookie" -H 'Origin: https://admin.example.test' -X POST h
 "${d[@]}" exec -T db psql -U eclat -d eclat -v ON_ERROR_STOP=1 -c "UPDATE products SET inventory=2 WHERE slug='rhode-lip-tint'"
 COD_CHECKOUT_ENABLED=true "${d[@]}" up -d --no-deps --force-recreate web
 for i in {1..40}; do curl -fsS http://127.0.0.1:3300/api/health >/dev/null && break; sleep 2; done
-if [[ -n "${ECLAT_BROWSER_MODULE:-}" ]]; then node scripts/checkout-browser-smoke.cjs; fi
+if [[ -n "${ECLAT_BROWSER_MODULE:-}" ]]; then
+  node scripts/checkout-browser-smoke.cjs
+  # Disposable CI database ONLY: exercise the review lifecycle on the real synthetic order.
+  NUMBER=$("${d[@]}" exec -T db psql -U eclat -d eclat -XAt -c "SELECT \"orderNumber\" FROM orders WHERE email='checkout@example.test'")
+  [[ "$NUMBER" =~ ^EBT-[A-Z0-9-]+$ ]]
+  "${d[@]}" exec -T db psql -U eclat -d eclat -v ON_ERROR_STOP=1 -c "UPDATE orders SET status='DELIVERED' WHERE email='checkout@example.test'"
+  REVIEW_NUMBER="$NUMBER" python3 - <<'PY'
+import json,os,urllib.request,urllib.error
+from html.parser import HTMLParser
+base="http://127.0.0.1:3300"
+def get(path):
+    with urllib.request.urlopen(base+path,timeout=30) as r:return r.read().decode()
+p=json.loads(get("/api/shopping?slug=rhode-lip-tint"))["product"]
+payload={"productId":p["id"],"orderId":os.environ["REVIEW_NUMBER"],"authorEmail":"checkout@example.test","authorName":"CI Reviewer","rating":4,"title":"CI approved review marker","body":"Synthetic review in the isolated test database."}
+req=urllib.request.Request(base+"/api/reviews",data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"},method="POST")
+with urllib.request.urlopen(req,timeout=30) as r:assert r.status==201
+assert "CI approved review marker" not in get("/products/rhode-lip-tint")
+try:urllib.request.urlopen(req,timeout=30);raise AssertionError("Duplicate review accepted")
+except urllib.error.HTTPError as e:assert e.code==400
+PY
+  "${d[@]}" exec -T db psql -U eclat -d eclat -v ON_ERROR_STOP=1 -c "UPDATE reviews SET \"isApproved\"=true WHERE \"authorEmail\"='checkout@example.test'"
+  python3 - <<'PY'
+import json,urllib.request
+from html.parser import HTMLParser
+class Schema(HTMLParser):
+    def __init__(self):super().__init__();self.nodes=[];self.buf=None
+    def handle_starttag(self,tag,attrs):
+        if tag=="script" and dict(attrs).get("type")=="application/ld+json":self.buf=""
+    def handle_data(self,data):
+        if self.buf is not None:self.buf+=data
+    def handle_endtag(self,tag):
+        if tag=="script" and self.buf is not None:
+            x=json.loads(self.buf);self.nodes.extend(x.get("@graph",[x]));self.buf=None
+with urllib.request.urlopen("http://127.0.0.1:3300/products/rhode-lip-tint",timeout=30) as r:html=r.read().decode()
+p=Schema();p.feed(html)
+product=next(n for n in p.nodes if n.get("@type")=="Product")
+assert product["aggregateRating"]["reviewCount"]==1 and product["aggregateRating"]["ratingValue"]==4
+assert product["review"][0]["name"]=="CI approved review marker"
+assert "CI approved review marker" in html and "checkout@example.test" not in html
+print("Verified review moderation, duplicate prevention, public schema and email privacy passed.")
+PY
+fi
 curl -fsS http://127.0.0.1:3300/api/health >/dev/null
 echo "Container staging smoke checks passed"
