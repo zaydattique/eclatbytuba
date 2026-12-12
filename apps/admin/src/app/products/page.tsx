@@ -5,15 +5,26 @@ import { getAdminProducts } from "@/lib/data";
 
 export const metadata = { title: "Products" };
 
+function searchGaps(p:any){
+  const active=(p.variants||[]).filter((v:any)=>v.isActive);
+  const photoGap=active.length?active.some((v:any)=>!v.imageUrl):!(p.images||[]).some(Boolean);
+  const metadata=p.metadata||{},merchant=metadata.merchant||{};
+  const identityGap=metadata.discoveryApproved!==true||!metadata.brand?.trim?.()||merchant.approved!==true||(active.length?active.some((v:any)=>!merchant.variants?.[v.id]?.gtin&&!merchant.variants?.[v.id]?.mpn):!merchant.gtin&&!merchant.mpn);
+  return {photoGap,identityGap};
+}
+
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ q?: string }>;
+  searchParams?: Promise<{ q?: string; readiness?: string }>;
 }) {
   await requirePage("/products");
   const sp = (await searchParams) || {};
   const q = (sp.q || "").toLowerCase().trim();
   let products = await getAdminProducts();
+  const live=products.filter(p=>p.isActive);
+  const missingPhotos=live.filter(p=>searchGaps(p).photoGap).length;
+  const missingIdentity=live.filter(p=>searchGaps(p).identityGap).length;
   if (q) {
     products = products.filter(
       (p: any) =>
@@ -23,6 +34,8 @@ export default async function ProductsPage({
     );
   }
 
+  if(sp.readiness==="photos")products=products.filter(p=>p.isActive&&searchGaps(p).photoGap);
+  if(sp.readiness==="identity")products=products.filter(p=>p.isActive&&searchGaps(p).identityGap);
   return (
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -35,7 +48,17 @@ export default async function ProductsPage({
         </Link></div>
       </div>
 
-      <form className="mt-6" method="get">
+      <section aria-label="Search listing checks" className="mt-4 rounded-xl border bg-white p-3">
+        <h2 className="font-semibold">Search listing checks</h2>
+        <p className="mt-1 text-xs">Active catalogue only. These checks flag missing fields, not Google acceptance. Verify actual product packaging and photographs before approval.</p>
+        <div className="mt-3 flex flex-wrap gap-2 text-sm">
+          <Link href="/products" className="rounded-lg border px-3 py-2">All products</Link>
+          <Link href="/products?readiness=photos" className="rounded-lg border px-3 py-2">Missing photos: {missingPhotos}</Link>
+          <Link href="/products?readiness=identity" className="rounded-lg border px-3 py-2">Identity details to check: {missingIdentity}</Link>
+        </div>
+      </section>
+      <form className="mt-4" method="get">
+        {sp.readiness&&<input type="hidden" name="readiness" value={sp.readiness}/>} 
         <input
           name="q"
           defaultValue={sp.q || ""}
@@ -103,6 +126,8 @@ export default async function ProductsPage({
                       <Badge variant="outline">Inactive</Badge>
                     )}
                     {product.isFeatured && <Badge variant="secondary">Featured</Badge>}
+                    {product.isActive&&searchGaps(product).photoGap&&<Badge variant="outline">Photo needed</Badge>}
+                    {product.isActive&&searchGaps(product).identityGap&&<Badge variant="outline">Check identity</Badge>}
                   </div>
                 </td>
               </tr>
