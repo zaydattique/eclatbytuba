@@ -50,4 +50,8 @@ assert slug in storefront("/products?look=pink&budget=1000&stock=1")
 assert slug in storefront("/products?selection="+slug)
 assert slug in storefront("/sitemap.xml")
 assert slug in storefront("/")
-print("Dynamic admin product reaches quick shop, mood/budget, shared selection, featured home and sitemap.")
+photo_page,_=request("/products?readiness=photos")
+assert slug.encode() in photo_page and b"Missing photos:" in photo_page
+identity_page,_=request("/products?readiness=identity")
+assert slug.encode() in identity_page and b"Identity details to check:" in identity_page
+print("Dynamic admin product reaches quick shop, mood/budget, shared selection, featured home, sitemap and listing checks.")
