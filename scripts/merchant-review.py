@@ -148,7 +148,7 @@ END $check$;
 UPDATE products p SET metadata=r.row->'metadata',"updatedAt"=now()
 FROM reviewed r WHERE p.id=r.row->'snapshot'->>'id';
 INSERT INTO admin_audit(id,actor,action,target,detail)
-SELECT 'merchant-'||md5(random()::text||clock_timestamp()::text||r.row->'snapshot'->>'id'),
+SELECT 'merchant-'||md5(random()::text||clock_timestamp()::text||(r.row->'snapshot'->>'id')),
 'owner-cli','MERCHANT_REVIEW',r.row->'snapshot'->>'id',
 jsonb_build_object('evidence',r.row->>'evidence','method','explicit owner manifest')
 FROM reviewed r;
@@ -168,8 +168,8 @@ def main():
     if args.mode=="export":
         if os.geteuid()!=0:
             parser.error("Export must be run by the VPS owner as root.")
+        rows=export_rows()
         with args.manifest.open("x") as f:
-            rows=export_rows()
             json.dump(rows,f,ensure_ascii=False,indent=2)
         print("Exported",len(rows),"products and",sum(len(options(r["snapshot"])) for r in rows),"offers.")
         print("Review only the editable review section; do not modify snapshots. No database writes.")
