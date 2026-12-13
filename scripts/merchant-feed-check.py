@@ -12,7 +12,12 @@ def main():
     except urllib.error.HTTPError as e:
         print("Merchant feed HTTP",e.code)
         if e.code==404:print("Check explicit feed/COD environment settings on web service.")
-        if e.code==503:print("Feed unavailable or no eligible catalogue items. Check CMS Products > Search listing checks.")
+        if e.code==503:
+            reason=e.read(128).decode("utf-8",errors="replace").strip()
+            if reason=="No eligible products":
+                print("Catalogue approval pending: zero eligible offers. Open CMS Products > Search listing checks.")
+                return 2
+            print("Feed unavailable: investigate web service logs; do not assume catalogue approval is the cause.")
         return 1
     items=root.findall("./channel/item")
     assert items,"Empty merchant feed"
