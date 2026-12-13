@@ -23,3 +23,5 @@ Owner-confirmed official WhatsApp: +92 328 4824079 for all order, return and sup
 Owner correction 2026-12-09: 20 units per simple product AND 20 per individual shade (not 20 shared across shades). Variant parent holds no separate inventory. Initialize once, never reset on deployment.
 
 2026-12-13 owner request: use the existing SMTP worker for email-verified, product-local reviews, explicitly credit Threezero Agency as manager on behalf of the store, and moderate genuine positive and negative feedback equally. GitHub Actions quota is exhausted; retain release gates using an owner-operated isolated Linux build and tests, not an untested live switch. Never run synthetic tests or seed against production.
+
+Owner preference 2026-12-13: use one direct VPS pull/build/promote workflow, without redundant release archives or persistent staging deployments. Preserve the currently active site during build, use only a disposable isolated database for synthetic tests, keep previous active release for rollback, and abort when resource headroom is insufficient. Never delete production media/data or shared service files to make room.
