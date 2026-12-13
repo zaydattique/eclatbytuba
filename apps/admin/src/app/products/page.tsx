@@ -5,12 +5,25 @@ import { getAdminProducts } from "@/lib/data";
 
 export const metadata = { title: "Products" };
 
+const premium=new Set(["rhode-lip-tint","4-rhode-lip-peptide","kiko-3d-hydra-lipgloss","3-givenchy-rouge-grain-lipstick-set","givenchy-matte-lipstick-nude"]);
+function group(p:any){return premium.has(p.slug)||p.category?.slug==="premium"?0:p.category?.slug==="cosmetic-kits"||/\b(?:makeup|glam|beauty|lip essentials|lip tint)\b.*\b(?:kit|bundle|deal)\b/i.test(p.name)?1:2}
+function localPhoto(v:unknown){
+  if(typeof v!=="string")return false;
+  try{const base=process.env.NEXT_PUBLIC_APP_URL||"https://eclatbytuba.store";const u=new URL(v,base);return u.origin===new URL(base).origin&&!u.search&&!u.hash&&!u.username&&!u.password&&/^\/media\/(catalog|uploads)\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$/i.test(u.pathname)}catch{return false}
+}
+function hasIdentifier(v:any){
+  const g=v?.gtin,mpn=typeof v?.mpn==="string"?v.mpn.trim():"";
+  const gtin=typeof g==="string"&&/^(?:\d{8}|\d{12,14})$/.test(g)&&Number(g)>0&&(10-[...g.slice(0,-1)].reverse().reduce((n,d,i)=>n+Number(d)*(i%2===0?3:1),0)%10)%10===Number(g.slice(-1));
+  return gtin||!!mpn&&mpn.length<=70||v?.noIdentifiers===true;
+}
 function searchGaps(p:any){
-  const active=(p.variants||[]).filter((v:any)=>v.isActive);
-  const photoGap=!(p.images||[]).some(Boolean)||active.some((v:any)=>!v.imageUrl);
+  const variants=p.variants||[],active=variants.filter((v:any)=>v.isActive);
   const metadata=p.metadata||{},merchant=metadata.merchant||{};
-  const identityGap=metadata.discoveryApproved!==true||!metadata.brand?.trim?.()||merchant.approved!==true||(active.length?active.some((v:any)=>!merchant.variants?.[v.id]?.gtin&&!merchant.variants?.[v.id]?.mpn&&merchant.variants?.[v.id]?.noIdentifiers!==true):!merchant.gtin&&!merchant.mpn&&merchant.noIdentifiers!==true);
-  return {photoGap,identityGap};
+  const brand=typeof metadata.brand==="string"&&!!metadata.brand.trim()&&metadata.brand.length<=100;
+  const approved=metadata.discoveryApproved===true&&merchant.approved===true&&merchant.condition==="new"&&brand;
+  const options=variants.length?active.map((v:any)=>({photo:v.imageUrl,id:merchant.variants?.[v.id],price:Number(v.price??p.price)})):[{photo:p.images?.[0],id:merchant,price:Number(p.price)}];
+  const eligible=approved?options.filter((v:any)=>localPhoto(v.photo)&&hasIdentifier(v.id)&&Number.isFinite(v.price)&&v.price>0).length:0;
+  return {photoGap:!localPhoto(p.images?.[0])||options.some((v:any)=>!localPhoto(v.photo)),identityGap:!approved||!options.length||options.some((v:any)=>!hasIdentifier(v.id)),eligible,total:options.length,brand};
 }
 
 export default async function ProductsPage({
@@ -25,7 +38,8 @@ export default async function ProductsPage({
   const live=products.filter(p=>p.isActive);
   const missingPhotos=live.filter(p=>searchGaps(p).photoGap).length;
   const missingIdentity=live.filter(p=>searchGaps(p).identityGap).length;
-  const merchantReady=live.filter(p=>!searchGaps(p).photoGap&&!searchGaps(p).identityGap).length;
+  const merchantReady=live.filter(p=>searchGaps(p).eligible>0).length;
+  const offersReady=live.reduce((n,p)=>n+searchGaps(p).eligible,0);
   if (q) {
     products = products.filter(
       (p: any) =>
@@ -37,6 +51,8 @@ export default async function ProductsPage({
 
   if(sp.readiness==="photos")products=products.filter(p=>p.isActive&&searchGaps(p).photoGap);
   if(sp.readiness==="identity")products=products.filter(p=>p.isActive&&searchGaps(p).identityGap);
+  if(sp.readiness==="blocked")products=products.filter(p=>p.isActive&&searchGaps(p).eligible===0);
+  products.sort((a,b)=>group(a)-group(b)||a.name.localeCompare(b.name));
   return (
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -54,7 +70,8 @@ export default async function ProductsPage({
         <p className="mt-1 text-xs">Active catalogue only. These checks flag missing fields, not Google acceptance. Verify actual product packaging and photographs before approval.</p>
         <div className="mt-3 flex flex-wrap gap-2 text-sm">
           <Link href="/products" className="rounded-lg border px-3 py-2">All products</Link>
-          <span className="rounded-lg border px-3 py-2">Photo &amp; identity checks complete: {merchantReady}/{live.length}</span>
+          <span className="rounded-lg border px-3 py-2">Merchant-ready products: {merchantReady}/{live.length} · {offersReady} offers</span>
+          <Link href="/products?readiness=blocked" className="rounded-lg border px-3 py-2">No eligible offers: {live.length-merchantReady}</Link>
           <Link href="/products?readiness=photos" className="rounded-lg border px-3 py-2">Missing photos: {missingPhotos}</Link>
           <Link href="/products?readiness=identity" className="rounded-lg border px-3 py-2">Identity details to check: {missingIdentity}</Link>
         </div>
@@ -107,6 +124,7 @@ export default async function ProductsPage({
                     {product.name}
                   </Link>
                   <div className="text-xs text-[#6B5E62]">{product.slug}</div>
+                  {product.isActive&&<div className="mt-1 text-xs">{group(product)===0?"Premium · ":group(product)===1?"Makeup deals · ":""}{searchGaps(product).eligible}/{searchGaps(product).total} eligible offers · {searchGaps(product).brand?product.metadata.brand:"Brand missing"}</div>}
                 </td>
                 <td className="whitespace-nowrap px-6 py-4 text-sm text-[#6B5E62]">
                   {product.category?.name || "—"}
