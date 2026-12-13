@@ -17,7 +17,9 @@ export ECLAT_MEDIA_DIR="$work/media"
 mkdir -p "$ECLAT_MEDIA_DIR/uploads" "$ECLAT_MEDIA_DIR/catalog"
 pg=/usr/lib/postgresql/16/bin
 web=""
+admin=""
 cleanup(){
+  if [[ -n "$admin" ]]; then kill "$admin" 2>/dev/null || true; wait "$admin" 2>/dev/null || true; fi
   if [[ -n "$web" ]]; then kill "$web" 2>/dev/null || true; wait "$web" 2>/dev/null || true; fi
   if [[ -f "$work/db/postmaster.pid" ]]; then "$pg/pg_ctl" -D "$work/db" -m immediate -w stop >/dev/null || true; fi
   rm -rf -- "$work"
@@ -66,6 +68,12 @@ done
 curl -fsS http://127.0.0.1:13300/api/health >/dev/null
 python3 scripts/seo-smoke.py http://127.0.0.1:13300
 kill "$web"; wait "$web" || true; web=""
+(cd apps/admin; exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 13301) > "$work/admin.log" 2>&1 &
+admin=$!
+for i in {1..45}; do kill -0 "$admin"; curl -fsS --max-time 2 http://127.0.0.1:13301/login >/dev/null && break; sleep 1; done
+curl -fsS http://127.0.0.1:13301/login >/dev/null
+python3 scripts/merchant-batch-smoke.py
+kill "$admin"; wait "$admin" || true; admin=""
 export COD_CHECKOUT_ENABLED=true
 pnpm --filter @eclat/db exec tsx src/checkout.integration.test.ts
 python3 - <<'PY'
