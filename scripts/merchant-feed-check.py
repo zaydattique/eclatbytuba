@@ -1,11 +1,32 @@
 #!/usr/bin/env python3
 """Read-only production feed checks. No customer details or credentials."""
-import re,sys,urllib.request,urllib.error,urllib.parse
+import argparse,decimal,re,sys,urllib.request,urllib.error,urllib.parse
 import xml.etree.ElementTree as ET
 
 BASE="https://eclatbytuba.store"
 NS={"g":"http://base.google.com/ns/1.0"}
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+def check_image(url):
+    # URL allowlist validated before calling; never follow redirects to arbitrary hosts.
+    req=urllib.request.Request(url,headers={"User-Agent":"Googlebot-Image/1.0","Accept":"image/*","Range":"bytes=0-31"})
+    with urllib.request.build_opener(NoRedirect()).open(req,timeout=12) as response:
+        data=response.read(32)
+        kind=response.headers.get_content_type()
+        valid=(kind=="image/jpeg" and data.startswith(b"\xff\xd8\xff")) or (kind=="image/png" and data.startswith(b"\x89PNG\r\n\x1a\n")) or (kind=="image/webp" and data[:4]==b"RIFF" and data[8:12]==b"WEBP")
+        if response.status not in (200,206) or not valid:
+            raise ValueError("Response is not a supported image")
+
+def valid_gtin(value):
+    return bool(re.fullmatch(r"(?:[0-9]{8}|[0-9]{12,14})",value)) and int(value)>0 and (10-sum(int(d)*(3 if i%2==0 else 1) for i,d in enumerate(reversed(value[:-1])))%10)%10==int(value[-1])
+
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify-images",action="store_true",help="Check actual public image responses for exported offers.")
+    parser.add_argument("--require-all",action="store_true",help="Fail if any public product page is not exported.")
+    args=parser.parse_args()
     try:
         with urllib.request.urlopen(BASE+"/feeds/google.xml",timeout=40) as response:
             root=ET.fromstring(response.read(8*1024*1024))
@@ -15,13 +36,13 @@ def main():
         if e.code==503:
             reason=e.read(128).decode("utf-8",errors="replace").strip()
             if reason=="No eligible products":
-                print("Catalogue approval pending: zero eligible offers. Open CMS Products > Search listing checks.")
+                print("Catalogue approval pending: zero eligible offers. Open CMS Products > Bulk Merchant review.")
                 return 2
             print("Feed unavailable: investigate web service logs; do not assume catalogue approval is the cause.")
         return 1
     items=root.findall("./channel/item")
     assert items,"Empty merchant feed"
-    ids=set();products=set();groups={}
+    ids=set();products=set();groups={};images={}
     for item in items:
         def g(key):return item.findtext("g:"+key,default="",namespaces=NS)
         ident=g("id");assert ident and ident not in ids,"Duplicate/missing feed ID";ids.add(ident)
@@ -31,7 +52,11 @@ def main():
             u=urllib.parse.urlsplit(g(key));assert u.scheme=="https" and not u.username and not u.password and not u.fragment,key
             if key=="link":assert u.netloc=="eclatbytuba.store",key
             else:assert (u.netloc=="eclatbytuba.store" and not u.query and re.fullmatch(r"/media/(catalog|uploads)/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)",u.path,re.I)) or (u.netloc=="cdn.shopify.com" and re.fullmatch(r"/s/files/1/0765/0679/1981/files/[^/]+\.(jpg|jpeg|png|webp)",u.path,re.I) and (not u.query or re.fullmatch(r"v=\d+",u.query))),key
-        assert g("price").endswith(" PKR") and float(g("price").split()[0])>0
+        assert re.fullmatch(r"[0-9]+\.[0-9]{2} PKR",g("price")) and decimal.Decimal(g("price").split()[0])>0
+        assert len(ident)<=50 and len(g("title"))<=150 and len(g("description"))<=5000
+        if g("gtin"):assert valid_gtin(g("gtin")),"Invalid GTIN: "+ident
+        if g("mpn"):assert len(g("mpn"))<=70 and bool(g("brand")),"MPN without brand: "+ident
+        images.setdefault(g("image_link"),[]).append(ident)
         assert g("availability") in ("in_stock","out_of_stock")
         assert g("condition")=="new"
         assert g("gtin") or g("mpn") or g("identifier_exists")=="no","No confirmed identifiers"
@@ -48,8 +73,17 @@ def main():
     print("Merchant group counts:",", ".join(k+"="+str(v) for k,v in sorted(groups.items())))
     print("Unique product pages exported:",len(products),"of",len(catalogue))
     print("Product pages not exported:",len(catalogue-products))
+    assert not products-catalogue,"Feed includes product pages outside sitemap"
+    failed=0
+    if args.verify_images:
+        for url,offers in images.items():
+            try:check_image(url)
+            except Exception as e:
+                failed+=1
+                print("IMAGE FAILED",",".join(offers),type(e).__name__,url)
+        print("Public image responses passed:",len(images)-failed,"/",len(images))
     print("This is feed eligibility, not Merchant Center acceptance.")
-    return 0
+    return 1 if failed or (args.require_all and catalogue-products) else 0
 if __name__=="__main__":
     try:sys.exit(main())
     except Exception as e:
