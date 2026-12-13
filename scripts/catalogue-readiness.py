@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Owner-operated, read-only catalogue coverage and Merchant gate audit."""
-import collections,json,subprocess,urllib.request,urllib.error,urllib.parse,xml.etree.ElementTree as ET
+import argparse,collections,json,subprocess,urllib.request,urllib.error,urllib.parse,xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 BASE="https://eclatbytuba.store"
 PREMIUM={"rhode-lip-tint","4-rhode-lip-peptide","kiko-3d-hydra-lipgloss","3-givenchy-rouge-grain-lipstick-set","givenchy-matte-lipstick-nude"}
@@ -33,13 +33,16 @@ class Links(HTMLParser):
             href=dict(attrs).get("href")
             if href:self.paths.add(urllib.parse.urlsplit(href).path)
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--require-all',action='store_true',help='Require every active offer to be eligible and exported exactly once.')
+    args=parser.parse_args()
     products=load()
     paths={"/products/"+p["slug"] for p in products}
     sitemap={urllib.parse.urlsplit(n.text).path for n in ET.fromstring(fetch("/sitemap.xml")).findall("{*}url/{*}loc")}
     links=Links();links.feed(fetch("/site-map").decode())
     print("Active products:",len(paths),"XML sitemap coverage:",len(paths&sitemap),"HTML sitemap coverage:",len(paths&links.paths))
     for path in sorted((paths-sitemap)|(paths-links.paths)):print("DISCOVERY GAP:",path)
-    totals=collections.Counter();eligible=set();count=0
+    totals=collections.Counter();eligible=set();count=0;expected=set();feed_ok=False
     for p in sorted(products,key=lambda p:(group(p),p["slug"])):
         m=record(p["metadata"]);merchant=record(m.get("merchant"))
         common=[]
@@ -51,6 +54,7 @@ def main():
         if not options:totals["no active shade"]+=1;print("BLOCKED",p["slug"],"| no active shade");continue
         issues=collections.Counter();ready=0
         for oid,img,price,identity in options:
+            expected.add(oid)
             missing=list(common)
             if not photo(img):missing.append("permitted product photo URL")
             if not isinstance(price,(int,float)) or price<=0:missing.append("price")
@@ -60,13 +64,18 @@ def main():
             else:ready+=1;eligible.add(oid)
         count+=ready
         print(("READY" if ready==len(options) else "PARTIAL" if ready else "BLOCKED"),p["slug"],str(ready)+"/"+str(len(options)),"|",", ".join(k+" ("+str(v)+")" for k,v in issues.items()))
-    print("Expected eligible offers:",count)
+    print("Expected eligible offers:",count,"/",len(expected))
     print("Missing fields across offers:",dict(totals))
     try:
         root=ET.fromstring(fetch("/feeds/google.xml"))
-        ids={i.findtext("{http://base.google.com/ns/1.0}id") for i in root.findall("./channel/item")}
+        listed=[i.findtext("{http://base.google.com/ns/1.0}id") for i in root.findall("./channel/item")]
+        ids=set(listed)
+        feed_ok=bool(ids) and None not in ids and len(ids)==len(listed) and ids==eligible
+        if len(ids)!=len(listed):print("Duplicate live feed IDs")
+        for oid in sorted(eligible-ids):print("MISSING FEED ID",oid)
+        for oid in sorted(ids-eligible,key=str):print("UNEXPECTED FEED ID",oid)
         print("Live feed offers:",len(ids),"missing expected IDs:",len(eligible-ids),"unexpected IDs:",len(ids-eligible))
     except urllib.error.HTTPError as e:print("Live Merchant feed HTTP",e.code)
     print("This is technical coverage and catalogue eligibility, not Google's indexed-page count or acceptance.")
-    if paths-sitemap or paths-links.paths:raise SystemExit(1)
+    if paths-sitemap or paths-links.paths or (args.require_all and (not expected or expected!=eligible or not feed_ok or totals)):raise SystemExit(1)
 if __name__=="__main__":main()
