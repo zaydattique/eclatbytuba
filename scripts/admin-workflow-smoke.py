@@ -55,3 +55,21 @@ assert slug.encode() in photo_page and b"Missing photos:" in photo_page
 identity_page,_=request("/products?readiness=identity")
 assert slug.encode() in identity_page and b"Identity details to check:" in identity_page
 print("Dynamic admin product reaches quick shop, mood/budget, shared selection, featured home, sitemap and listing checks.")
+
+# Verify real uploaded CMS image URLs work with identity approval and public schema.
+import base64,uuid
+boundary="eclat-ci-"+uuid.uuid4().hex
+png=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jhZkAAAAASUVORK5CYII=")
+payload=("--"+boundary+'\r\nContent-Disposition: form-data; name="file"; filename="ci-pixel.png"\r\nContent-Type: image/png\r\n\r\n').encode()+png+("\r\n--"+boundary+"--\r\n").encode()
+req=urllib.request.Request(base+"/api/upload",data=payload,headers={"Origin":os.environ.get("NEXT_PUBLIC_ADMIN_URL","https://admin.example.test"),"Cookie":owner,"Content-Type":"multipart/form-data; boundary="+boundary},method="POST")
+with urllib.request.urlopen(req,timeout=30) as response:
+    assert response.status==200
+    photo=json.load(response)["url"]
+assert "/media/uploads/" in photo
+p,_=request("/api/products?id="+created["product"]["id"])
+p=p["product"]
+updated,_=request("/api/products","PUT",{"id":p["id"],"expectedUpdatedAt":p["updatedAt"],"name":p["name"],"slug":slug,"price":500,"compareAtPrice":None,"inventory":3,"description":"Synthetic approved catalogue description.","categoryId":p["categoryId"],"isActive":True,"isFeatured":True,"images":[photo],"variants":[],"discovery":{"approved":True,"merchantApproved":True,"brand":"CI only synthetic brand","base":{"gtin":"","mpn":"CI-TEST-MPN"},"identifiers":{}}})
+assert updated["product"]["metadata"]["merchant"]["approved"] is True
+html=storefront("/products/"+slug)
+assert "CI-TEST-MPN" in html and "CI only synthetic brand" in html and photo in html
+print("CMS upload and verified photo/identity approval checks passed.")
