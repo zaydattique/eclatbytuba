@@ -228,12 +228,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
 
           <p className="mt-2 text-sm leading-relaxed text-[#2D2A2B]">{answerFirst}</p>
 
-          {stats.count > 0 && (
-            <p className="mt-2 text-sm text-[#6B5E62]">
-              <span className="text-[#F5A623]">★</span> {stats.average.toFixed(1)}{" "}
-              ({stats.count} verified reviews)
-            </p>
-          )}
+          <a href="#reviews" className="mt-2 inline-flex w-fit items-center gap-2 text-sm text-[#792845] underline underline-offset-2"><span aria-hidden="true">{stats.count?"★":"☆☆☆☆☆"}</span>{stats.count?stats.average.toFixed(1)+" / 5 · "+stats.count+" reviews":"0 reviews · Share your experience"}</a>
 
           {!selectedVariants.length&&<div className="mt-2 flex items-center gap-3">
             <span className="text-xl font-semibold text-[#2D2A2B]">
