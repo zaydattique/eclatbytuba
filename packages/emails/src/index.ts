@@ -26,7 +26,14 @@ export async function sendQueuedOrderEmail(order:Order,kind:string,jobId:string)
  if(!["CUSTOMER_CONFIRMATION","MERCHANT_NOTIFICATION","ORDER_CONFIRMED","ORDER_SHIPPED","ORDER_DELIVERED","ORDER_CANCELLED","ORDER_REFUNDED"].includes(kind)||!smtpConfigured())throw new Error("SMTP_REJECTED");
  const merchant=kind==="MERCHANT_NOTIFICATION",to=merchant?process.env.MERCHANT_ORDER_EMAIL:order.email;
  if(!to)throw new Error("SMTP_REJECTED");
- const payload=JSON.stringify({to,jobId,...(kind.startsWith("ORDER_")?buildStatusEmail(order,kind):buildOrderEmail(order,merchant))});
+ return sendMessage({to,jobId,...(kind.startsWith("ORDER_")?buildStatusEmail(order,kind):buildOrderEmail(order,merchant))});
+}
+export async function sendReviewVerificationEmail(to:string,code:string,jobId:string){
+ if(!smtpConfigured()||!/^[A-F0-9]{12}$/.test(code))throw Error("SMTP_REJECTED");
+ return sendMessage({to,jobId,subject:"Your Éclat review verification code",text:"Your review verification code is "+code+". Enter it on the product page within 15 minutes. If you did not request it, ignore this email.",html:"<div style=\"background:#FFF4F6;padding:24px;font-family:Arial,sans-serif\"><div style=\"max-width:480px;background:white;margin:auto;padding:24px;border-radius:20px\"><p style=\"color:#792845;letter-spacing:3px\">ÉCLAT BY TUBA</p><h2>Share your beauty experience</h2><p>Enter this code on the product page:</p><p style=\"font-size:26px;font-weight:bold;letter-spacing:2px;color:#792845\">"+esc(code)+"</p><p>Expires in 15 minutes. If you did not request a code, ignore this email.</p></div></div>"});
+}
+function sendMessage(message:{to:string;jobId:string;subject:string;text:string;html:string}):Promise<string>{
+ const payload=JSON.stringify(message);
  return new Promise((resolveResult,reject)=>{
    const child=spawn("/usr/bin/python3",[resolve(__dirname,"smtp.py")],{stdio:["pipe","pipe","ignore"],timeout:50000});
    let output="";
