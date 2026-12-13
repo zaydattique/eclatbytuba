@@ -21,6 +21,7 @@ export default function AdminReviewsPage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [error,setError]=useState("");
+  const [delivery,setDelivery]=useState<{status:string;count:number}[]>([]);
   const [filter,setFilter]=useState("all");
   const [reasons,setReasons]=useState<Record<string,string>>({});
   const [busy,setBusy]=useState("");
@@ -31,7 +32,7 @@ export default function AdminReviewsPage() {
       const res = await fetch(`/api/reviews`);
       const data = await res.json();
       if(!res.ok)throw Error("Unable to load reviews.");
-      setReviews(data.reviews || []);
+      setReviews(data.reviews || []);setDelivery(data.delivery||[]);
     } catch {setError("Unable to load reviews.");} finally {
       setLoading(false);
     }
@@ -54,6 +55,7 @@ export default function AdminReviewsPage() {
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">{["all","pending","approved"].map(f=><button type="button" key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)} className={"rounded-lg border px-3 py-2 text-sm "+(filter===f?"bg-[#FFF0F5] font-semibold":"bg-white")}>{f==="all"?"All":f==="pending"?"Pending":"Approved"} ({reviews.filter(r=>f==="all"||(f==="approved"?r.isApproved:!r.isApproved)).length})</button>)}</div>
+      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border bg-white p-3 text-xs"><strong>Verification emails (last 24h)</strong>{["PENDING","SENDING","SENT","FAILED","EXPIRED","USED"].map(status=><span key={status} className="rounded-lg border px-2 py-1">{status.toLowerCase()}: {delivery.find(x=>x.status===status)?.count||0}</span>)}<button type="button" onClick={load} className="underline font-semibold">Refresh</button></div>
       {error&&<p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       {loading ? (
         <p className="mt-8 text-sm text-[#6B5E62]">Loading…</p>
