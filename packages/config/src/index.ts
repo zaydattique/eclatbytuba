@@ -5,3 +5,5 @@ export * from "./search";
 export * from "./analytics";
 export * from "./shipping";
 export { siteConfig } from "./site";
+
+export * from "./merchant";
