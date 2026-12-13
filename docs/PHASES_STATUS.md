@@ -174,3 +174,6 @@ Owner-supplied VPS logs: direct deployment failed before build (exit 127), activ
 
 ### Catalogue brand and priority update — 2026-12-13
 Owner approved title-based brand entry and Kiko white-background main image. 42/68 seed titles mapped; 26 generic titles left without inferred manufacturer. Added direct-data update script (no rebuild needed for metadata/image), private pre-update field snapshot, checksum and live image delivery verification. Merchant feed priority labels implemented in source for premium and makeup deals; next verified deployment required. Actual production catalogue write, photo/identity approval and Merchant import unverified.
+
+### All-product coverage — 2026-12-13
+Latest owner-confirmed live 871f48d passed 122/122 technical public checks; empty Merchant feed confirmed. New source adds live database-to-sitemap reconciliation, mobile crawler-user-agent checks, accurate per-offer readiness and priority sorting, group image coverage and deployment report. Review warnings are recommended-property warnings, not evidence of an indexing block. New build and Google inspection pending; no Search Console account connected in OpenSEO. Do not claim all indexed or all Merchant-approved.
