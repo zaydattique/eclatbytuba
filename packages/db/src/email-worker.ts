@@ -5,7 +5,7 @@ async function work(){
   if(!smtpConfigured())throw new Error("Email worker is not configured");
   const now=new Date();
   const available={OR:[{status:"PENDING",nextAttempt:{lte:now}},{status:"SENDING",lockedUntil:{lte:now}}]};
-  const jobs=await prisma.emailJob.findMany({where:available,orderBy:{createdAt:"asc"},take:25});
+  const jobs=await prisma.emailJob.findMany({where:available,orderBy:{createdAt:"asc"},take:6});
   for(const job of jobs){
     // SMTP does not guarantee deduplication. An expired in-flight job is ambiguous.
     if(job.status==="SENDING"){
