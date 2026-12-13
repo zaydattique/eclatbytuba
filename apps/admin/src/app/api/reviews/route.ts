@@ -9,9 +9,9 @@ export async function GET(req: NextRequest) {
   }
   try {
     const reviews = await getAllReviews();
-    return NextResponse.json({ reviews });
+    return NextResponse.json({ reviews },{headers:{"Cache-Control":"no-store"}});
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Failed to load reviews";
+    const message = "Failed to load reviews";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -23,19 +23,19 @@ export async function PATCH(req: NextRequest) {
   }
   try {
     const body = await req.json();
-    if (!body.id || typeof body.isApproved !== "boolean") {
+    if (typeof body.id!=="string" || typeof body.isApproved !== "boolean" || (!body.isApproved && (typeof body.reason!=="string" || !["Spam or duplicate","Personal information","Abusive or unrelated content"].includes(body.reason)))) {
       return NextResponse.json(
         { error: "id and isApproved (boolean) required" },
         { status: 400 }
       );
     }
-    const review = await moderateReview(body.id, body.isApproved);
+    const review = await moderateReview(body.id, body.isApproved,user.id,body.reason);
     if (!review) {
       return NextResponse.json({ error: "Review not found" }, { status: 404 });
     }
-    return NextResponse.json({ review });
+    return NextResponse.json({ review },{headers:{"Cache-Control":"no-store"}});
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "Failed to moderate review";
+    const message = "Failed to moderate review";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
