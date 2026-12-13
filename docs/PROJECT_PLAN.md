@@ -322,3 +322,7 @@ Use owner-authorized title brand backfill on exact known slugs; preserve existin
 
 ### Merchant batch completion — 2026-12-14
 Use one owner-only bulk review screen rather than 68 individual editors. Existing store Shopify CDN URLs are permitted without media duplication, subject to actual image accuracy, rights and required AI provenance. Preserve explicit product identity, new-condition and identifier attestations; allow a truly unbranded product to omit brand rather than assigning the store name to unrelated goods. Never mark unknown identifiers absent. Apply metadata-only transactional batch changes with audit and version checks. Add isolated batch API regressions to direct VPS build; no synthetic production data. Google source fetch after eligible offers exist; distinguish sitemap coverage from actual indexing.
+
+
+### Merchant final acceptance — Phase 7
+After owner review, run `python3 scripts/catalogue-readiness.py --require-all` and `python3 scripts/merchant-feed-check.py --verify-images --require-all`. Require exact active product/offer ID coverage, no duplicate/missing/unexpected IDs, and reachable exported image responses. Image MIME/signature checks do not establish authenticity, rights, dimensions or Google approval. Confirm Pakistan destination eligibility in Merchant Center before importing; never target a market not actually served. Keep organic Product/Offer schema regardless of Shopping destination eligibility.
