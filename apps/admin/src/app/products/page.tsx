@@ -1,4 +1,5 @@
 import {requirePage} from "@/lib/access";
+import {merchantPhotoUrl} from "@eclat/config";
 import Link from "next/link";
 import { Badge, Button } from "@eclat/ui";
 import { getAdminProducts } from "@/lib/data";
@@ -7,10 +8,7 @@ export const metadata = { title: "Products" };
 
 const premium=new Set(["rhode-lip-tint","4-rhode-lip-peptide","kiko-3d-hydra-lipgloss","3-givenchy-rouge-grain-lipstick-set","givenchy-matte-lipstick-nude"]);
 function group(p:any){return premium.has(p.slug)||p.category?.slug==="premium"?0:p.category?.slug==="cosmetic-kits"||/\b(?:makeup|glam|beauty|lip essentials|lip tint)\b.*\b(?:kit|bundle|deal)\b/i.test(p.name)?1:2}
-function localPhoto(v:unknown){
-  if(typeof v!=="string")return false;
-  try{const base=process.env.NEXT_PUBLIC_APP_URL||"https://eclatbytuba.store";const u=new URL(v,base);return u.origin===new URL(base).origin&&!u.search&&!u.hash&&!u.username&&!u.password&&/^\/media\/(catalog|uploads)\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$/i.test(u.pathname)}catch{return false}
-}
+const localPhoto=(v:unknown)=>!!merchantPhotoUrl(v);
 function hasIdentifier(v:any){
   const g=v?.gtin,mpn=typeof v?.mpn==="string"?v.mpn.trim():"";
   const gtin=typeof g==="string"&&/^(?:\d{8}|\d{12,14})$/.test(g)&&Number(g)>0&&(10-[...g.slice(0,-1)].reverse().reduce((n,d,i)=>n+Number(d)*(i%2===0?3:1),0)%10)%10===Number(g.slice(-1));
@@ -66,7 +64,7 @@ export default async function ProductsPage({
       </div>
 
       <section aria-label="Search listing checks" className="mt-4 rounded-xl border bg-white p-3">
-        <h2 className="font-semibold">Search listing checks</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Search listing checks</h2><Link href="/products/merchant" className="rounded-lg bg-[#792845] px-3 py-2 text-sm text-white">Bulk Merchant review</Link></div>
         <p className="mt-1 text-xs">Active catalogue only. These checks flag missing fields, not Google acceptance. Verify actual product packaging and photographs before approval.</p>
         <div className="mt-3 flex flex-wrap gap-2 text-sm">
           <Link href="/products" className="rounded-lg border px-3 py-2">All products</Link>
