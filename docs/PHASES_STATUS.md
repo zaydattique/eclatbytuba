@@ -171,3 +171,6 @@ Owner requested one production workflow to avoid duplicate archives and separate
 
 ### Merchant recovery — 2026-12-13
 Owner-supplied VPS logs: direct deployment failed before build (exit 127), active 55afc2f, merchant feed 404. Source now supports owner-confirmed identifier absence and enables the approved-product feed in native web unit unless explicitly overridden. Post-deploy XML checker counts unique product pages and shade offers versus sitemap, not Google approval. Corrected working-directory instructions and bounded build preflight. New changes not executed; actual Merchant Center source connection, catalogue approvals, fresh live schema and email verification remain pending.
+
+### Catalogue brand and priority update — 2026-12-13
+Owner approved title-based brand entry and Kiko white-background main image. 42/68 seed titles mapped; 26 generic titles left without inferred manufacturer. Added direct-data update script (no rebuild needed for metadata/image), private pre-update field snapshot, checksum and live image delivery verification. Merchant feed priority labels implemented in source for premium and makeup deals; next verified deployment required. Actual production catalogue write, photo/identity approval and Merchant import unverified.
