@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
+import {requestReviewCode,submitVerifiedReview,reviewCodeHash} from "./review-verification";
+import {getProductReviews,moderateReview} from "./index";
 import {prisma,createOrder,updateSettings,getPublicSettings,updateOrderStatus,manageReturn} from "./index";
 async function main(){
   // This test changes inventory and creates orders: refuse every non-isolated DB.
@@ -38,6 +40,35 @@ async function main(){
   await updateOrderStatus(a.id,"SHIPPED",{trackingNumber:"TEST-1"});
   const delivered=await updateOrderStatus(a.id,"DELIVERED");assert.equal(delivered?.paymentStatus,"PENDING");
   const paid=await updateOrderStatus(a.id,"DELIVERED",{markCollected:true});assert.equal(paid?.paymentStatus,"PAID");assert.equal(paid?.payments[0].status,"PAID");
+  // Real database verification flow; SMTP delivery itself requires live inbox acceptance.
+  const unknown=await requestReviewCode(p.id,"unknown@example.test");
+  assert.equal(await prisma.reviewChallenge.count({where:{id:unknown}}),0);
+  const requestId=await requestReviewCode(p.id,input.email);
+  const challenge=await prisma.reviewChallenge.findUniqueOrThrow({where:{id:requestId}});
+  assert.equal(challenge.orderId,a.id);assert.equal(challenge.status,"PENDING");assert.equal(challenge.codeHash,null);
+  const code="ABCDEF123456",review={requestId,productId:p.id,code,authorName:"CI reviewer",rating:4,body:"Synthetic review for isolated verification."};
+  assert.equal(await submitVerifiedReview(review),false);
+  const limited=await requestReviewCode(p.id,input.email);
+  assert.equal(await prisma.reviewChallenge.count({where:{id:limited}}),0);
+  await prisma.reviewChallenge.update({where:{id:requestId},data:{status:"SENT",codeHash:reviewCodeHash(requestId,code),expiresAt:new Date(Date.now()-1000)}});
+  assert.equal(await submitVerifiedReview(review),false);
+  await prisma.reviewChallenge.update({where:{id:requestId},data:{expiresAt:new Date(Date.now()+60000)}});
+  for(let i=0;i<5;i++)assert.equal(await submitVerifiedReview({...review,code:"000000000000"}),false);
+  assert.equal(await submitVerifiedReview(review),false);
+  // Reset test-only attempt counter to exercise atomic concurrent redemption.
+  await prisma.reviewChallenge.update({where:{id:requestId},data:{attempts:0}});
+  assert.equal(await submitVerifiedReview({...review,productId:v.id}),false);
+  const submitted=await Promise.all([submitVerifiedReview(review),submitVerifiedReview(review)]);
+  assert.equal(submitted.filter(Boolean).length,1);
+  assert.equal(await prisma.review.count({where:{productId:p.id,orderId:a.id}}),1);
+  assert.equal((await getProductReviews(p.id)).length,0);
+  const saved=await prisma.review.findUniqueOrThrow({where:{productId_orderId:{productId:p.id,orderId:a.id}}});
+  await moderateReview(saved.id,true,"ci");
+  assert.equal((await getProductReviews(p.id)).length,1);
+  assert.equal(await prisma.adminAudit.count({where:{action:"REVIEW_MODERATION",target:saved.id}}),1);
+  await moderateReview(saved.id,false,"ci","Personal information");
+  assert.equal((await getProductReviews(p.id)).length,0);
+  console.log("Email review expiry, attempts, purchase matching, replay and moderation assertions passed");
   await assert.rejects(()=>updateOrderStatus(a.id,"CANCELLED"));
   await Promise.all([updateOrderStatus(shade.id,"CANCELLED"),updateOrderStatus(shade.id,"CANCELLED")]);
   assert.equal((await prisma.productVariant.findUniqueOrThrow({where:{id:v.variants[0].id}})).inventory,1);
