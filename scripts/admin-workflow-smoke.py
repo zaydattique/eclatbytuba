@@ -4,7 +4,7 @@ assert os.environ.get("CI") == "true"
 base="http://127.0.0.1:3301"
 owner=sys.argv[1]
 def request(path, method="GET", data=None, cookie=owner, expected=200):
-    headers={"Origin":"https://admin.example.test","Content-Type":"application/json"}
+    headers={"Origin":os.environ.get("NEXT_PUBLIC_ADMIN_URL","https://admin.example.test"),"Content-Type":"application/json"}
     if cookie:headers["Cookie"]=cookie
     req=urllib.request.Request(base+path,headers=headers,data=None if data is None else json.dumps(data).encode(),method=method)
     try:
