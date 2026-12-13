@@ -119,9 +119,9 @@ with tarfile.open(p/"eclat-native.tar.gz") as a:size=sum(m.size for m in a if m.
 (p/"UNPACKED_BYTES").write_text(str(size)+"\n")
 PY
 cp deploy/native/{bootstrap.py,configure-smtp.py,install-release.sh,upgrade-release.sh,install-node-runtime.sh,README.md} "$dest/"
-(cd "$dest"; sha256sum eclat-native.tar.gz COMMIT UNPACKED_BYTES bootstrap.py configure-smtp.py install-release.sh upgrade-release.sh install-node-runtime.sh README.md > SHA256SUMS; sha256sum -c SHA256SUMS)
 cp "$work/dependency-audit.json" "$dest/"
 cp -r mobile-evidence "$dest/"
 printf '%s\n' "Local source build, audit, isolated DB/checkout/review tests, SEO crawl, mobile/browser checkout and restore checks passed for $sha. Admin workflow also checked. Production inbox and field performance acceptance remain required." > "$dest/LOCAL_VERIFICATION.txt"
+(cd "$dest"; sha256sum eclat-native.tar.gz COMMIT UNPACKED_BYTES bootstrap.py configure-smtp.py install-release.sh upgrade-release.sh install-node-runtime.sh README.md LOCAL_VERIFICATION.txt dependency-audit.json > SHA256SUMS; sha256sum -c SHA256SUMS)
 echo "Owner-built artifact: $dest"
 echo "No production deployment performed. Review local evidence and transfer artifact privately."
