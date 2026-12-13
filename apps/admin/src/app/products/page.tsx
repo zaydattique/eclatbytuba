@@ -9,7 +9,7 @@ function searchGaps(p:any){
   const active=(p.variants||[]).filter((v:any)=>v.isActive);
   const photoGap=!(p.images||[]).some(Boolean)||active.some((v:any)=>!v.imageUrl);
   const metadata=p.metadata||{},merchant=metadata.merchant||{};
-  const identityGap=metadata.discoveryApproved!==true||!metadata.brand?.trim?.()||merchant.approved!==true||(active.length?active.some((v:any)=>!merchant.variants?.[v.id]?.gtin&&!merchant.variants?.[v.id]?.mpn):!merchant.gtin&&!merchant.mpn);
+  const identityGap=metadata.discoveryApproved!==true||!metadata.brand?.trim?.()||merchant.approved!==true||(active.length?active.some((v:any)=>!merchant.variants?.[v.id]?.gtin&&!merchant.variants?.[v.id]?.mpn&&merchant.variants?.[v.id]?.noIdentifiers!==true):!merchant.gtin&&!merchant.mpn&&merchant.noIdentifiers!==true);
   return {photoGap,identityGap};
 }
 
@@ -25,6 +25,7 @@ export default async function ProductsPage({
   const live=products.filter(p=>p.isActive);
   const missingPhotos=live.filter(p=>searchGaps(p).photoGap).length;
   const missingIdentity=live.filter(p=>searchGaps(p).identityGap).length;
+  const merchantReady=live.filter(p=>!searchGaps(p).photoGap&&!searchGaps(p).identityGap).length;
   if (q) {
     products = products.filter(
       (p: any) =>
@@ -53,6 +54,7 @@ export default async function ProductsPage({
         <p className="mt-1 text-xs">Active catalogue only. These checks flag missing fields, not Google acceptance. Verify actual product packaging and photographs before approval.</p>
         <div className="mt-3 flex flex-wrap gap-2 text-sm">
           <Link href="/products" className="rounded-lg border px-3 py-2">All products</Link>
+          <span className="rounded-lg border px-3 py-2">Photo &amp; identity checks complete: {merchantReady}/{live.length}</span>
           <Link href="/products?readiness=photos" className="rounded-lg border px-3 py-2">Missing photos: {missingPhotos}</Link>
           <Link href="/products?readiness=identity" className="rounded-lg border px-3 py-2">Identity details to check: {missingIdentity}</Link>
         </div>
