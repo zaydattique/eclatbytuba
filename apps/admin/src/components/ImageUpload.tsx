@@ -4,10 +4,11 @@ import { useState } from "react";
 
 interface ImageUploadProps {
   value?: string[];
+  single?: boolean;
   onChange: (urls: string[]) => void;
 }
 
-export function ImageUpload({ value = [], onChange }: ImageUploadProps) {
+export function ImageUpload({ value = [], onChange, single=false }: ImageUploadProps) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");const [reuse,setReuse]=useState("");
 
@@ -29,7 +30,7 @@ export function ImageUpload({ value = [], onChange }: ImageUploadProps) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Upload failed");
 
-      onChange([...value, data.url]);
+      onChange(single?[data.url]:[...new Set([...value,data.url])]);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -62,7 +63,7 @@ export function ImageUpload({ value = [], onChange }: ImageUploadProps) {
           </div>
         ))}
         <label className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-[12px] border border-dashed border-[#F0D6E0] text-xs text-[#6B5E62] hover:border-[#C45C7A] hover:text-[#C45C7A]">
-          {uploading ? "Uploading..." : "+ Image"}
+          {uploading ? "Uploading..." : single&&value.length?"Replace photo":"+ Image"}
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -72,8 +73,8 @@ export function ImageUpload({ value = [], onChange }: ImageUploadProps) {
           />
         </label>
       </div>
-      <div className="mt-2 flex gap-2"><input aria-label="Existing image URL" placeholder="Paste a media library URL" value={reuse} onChange={e=>setReuse(e.target.value)} className="min-w-0 flex-1 rounded border p-2 text-xs"/><button type="button" className="rounded border p-2 text-xs" onClick={()=>{try{const u=new URL(reuse,"https://eclatbytuba.store");if(u.origin!=="https://eclatbytuba.store"||!/^\x2fmedia\x2f(?:uploads|catalog)\x2f[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)$/i.test(u.pathname)||u.search||u.hash)throw Error();onChange([...new Set([...value,u.href])]);setReuse("");setError("")}catch{setError("Use a local media library image URL.")}}}>Use image</button></div>
-      {error && <p className="mt-2 text-sm text-[#C45C5C]">{error}</p>}
+      <div className="mt-2 flex gap-2"><input aria-label="Existing image URL" placeholder="Paste a media library URL" value={reuse} onChange={e=>setReuse(e.target.value)} className="min-w-0 flex-1 rounded border p-2 text-xs"/><button type="button" className="rounded border p-2 text-xs" onClick={()=>{try{const u=new URL(reuse,"https://eclatbytuba.store");if(u.origin!=="https://eclatbytuba.store"||!/^\x2fmedia\x2f(?:uploads|catalog)\x2f[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)$/i.test(u.pathname)||u.search||u.hash)throw Error();onChange(single?[u.href]:[...new Set([...value,u.href])]);setReuse("");setError("")}catch{setError("Use a local media library image URL.")}}}>Use image</button></div>
+      {error && <p role="alert" className="mt-2 text-sm text-[#C45C5C]">{error}</p>}
     </div>
   );
 }
