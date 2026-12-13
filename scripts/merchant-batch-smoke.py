@@ -1,0 +1,38 @@
+"""Disposable build database only; no external requests or real catalogue writes."""
+import json,os,urllib.parse,urllib.request,urllib.error,sys
+assert os.environ.get("CI")=="true"
+db=urllib.parse.urlsplit(os.environ["DATABASE_URL"])
+assert db.hostname=="127.0.0.1" and db.path=="/eclat_test"
+base="http://127.0.0.1:13301"
+origin=os.environ["NEXT_PUBLIC_ADMIN_URL"]
+def request(path,method="GET",data=None,cookie=None,expected=200):
+    headers={"Origin":origin,"Content-Type":"application/json"}
+    if cookie:headers["Cookie"]=cookie
+    req=urllib.request.Request(base+path,data=json.dumps(data).encode() if data is not None else None,method=method,headers=headers)
+    try:
+        with urllib.request.urlopen(req,timeout=30) as r:
+            assert r.status==expected,(r.status,expected)
+            return json.load(r),r.headers
+    except urllib.error.HTTPError as e:
+        assert e.code==expected,(e.code,expected,e.read())
+        return None,e.headers
+_,headers=request("/api/auth/login","POST",{"email":"owner@example.test","password":"isolated-ci-password-long"})
+cookie=headers["Set-Cookie"].split(";",1)[0]
+photo="https://cdn.shopify.com/s/files/1/0765/0679/1981/files/ci-example.jpg?v=123"
+created,_=request("/api/products","POST",{"name":"CI Merchant sample","slug":"ci-merchant-batch","description":"Isolated test only.","price":500,"inventory":7,"isActive":True,"isFeatured":False,"images":[photo]},cookie,201)
+p=created["product"]
+row={"id":p["id"],"expectedUpdatedAt":p["updatedAt"],"brand":"CI sample brand","base":{"gtin":"","mpn":"","noIdentifiers":False},"identifiers":{}}
+payload={"action":"merchantBatch","confirm":True,"rows":[row]}
+request("/api/products","PATCH",payload,None,401)
+request("/api/products","PATCH",payload,cookie,400)
+row["base"]["mpn"]="CI-SAMPLE-001"
+request("/api/products","PATCH",{**payload,"confirm":False},cookie,400)
+response,_=request("/api/products","PATCH",payload,cookie)
+assert response=={"products":1,"offers":1}
+request("/api/products","PATCH",payload,cookie,409)
+result,_=request("/api/products?id="+p["id"],cookie=cookie)
+after=result["product"]
+assert after["inventory"]==7 and float(after["price"])==500
+assert after["images"]==[photo] and after["metadata"]["merchant"]["approved"] is True
+assert after["metadata"]["merchant"]["mpn"]=="CI-SAMPLE-001"
+print("Owner batch approval: authorization, explicit confirmation, missing identifier, stale version, CDN image and stock/price preservation passed.")
