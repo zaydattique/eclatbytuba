@@ -263,6 +263,7 @@ export async function getProductReviews(productId: string) {
   const { prisma } = await import("./index");
   return prisma.review.findMany({
     where: { productId, isApproved: true },
+    select:{id:true,rating:true,title:true,body:true,authorName:true,imageUrl:true,createdAt:true},
     orderBy: [{ imageUrl: "desc" }, { createdAt: "desc" }],
   });
 }
