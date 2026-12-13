@@ -17,7 +17,7 @@ function hasIdentifier(v:any){
 function searchGaps(p:any){
   const variants=p.variants||[],active=variants.filter((v:any)=>v.isActive);
   const metadata=p.metadata||{},merchant=metadata.merchant||{};
-  const brand=typeof metadata.brand==="string"&&!!metadata.brand.trim()&&metadata.brand.length<=100;
+  const brand=typeof metadata.brand==="string"&&metadata.brand.length<=100&&(metadata.unbranded===true?!metadata.brand.trim():!!metadata.brand.trim());
   const approved=metadata.discoveryApproved===true&&merchant.approved===true&&merchant.condition==="new"&&brand;
   const options=variants.length?active.map((v:any)=>({photo:v.imageUrl,id:merchant.variants?.[v.id],price:Number(v.price??p.price)})):[{photo:p.images?.[0],id:merchant,price:Number(p.price)}];
   const eligible=approved?options.filter((v:any)=>localPhoto(v.photo)&&hasIdentifier(v.id)&&Number.isFinite(v.price)&&v.price>0).length:0;
@@ -122,7 +122,7 @@ export default async function ProductsPage({
                     {product.name}
                   </Link>
                   <div className="text-xs text-[#6B5E62]">{product.slug}</div>
-                  {product.isActive&&<div className="mt-1 text-xs">{group(product)===0?"Premium · ":group(product)===1?"Makeup deals · ":""}{searchGaps(product).eligible}/{searchGaps(product).total} eligible offers · {searchGaps(product).brand?product.metadata.brand:"Brand missing"}</div>}
+                  {product.isActive&&<div className="mt-1 text-xs">{group(product)===0?"Premium · ":group(product)===1?"Makeup deals · ":""}{searchGaps(product).eligible}/{searchGaps(product).total} eligible offers · {searchGaps(product).brand?(product.metadata.unbranded===true?"Unbranded confirmed":product.metadata.brand):"Brand missing"}</div>}
                 </td>
                 <td className="whitespace-nowrap px-6 py-4 text-sm text-[#6B5E62]">
                   {product.category?.name || "—"}
