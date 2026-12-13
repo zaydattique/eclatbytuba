@@ -15,7 +15,7 @@ new="$base/releases/$sha"
 [[ -L "$base/current" && "$old" == "$base/releases/"* && -d "$old" ]]
 exec 9>/run/lock/eclat-vps-build.lock
 flock -n 9 || { echo "Eclat build already running"; exit 1; }
-if [[ "$old" == "$new" ]]; then python3 scripts/live-readiness.py; exit; fi
+if [[ "$old" == "$new" ]]; then python3 scripts/live-readiness.py; python3 scripts/merchant-feed-check.py; exit; fi
 [[ ! -e "$new" && ! -L "$new" ]] || { echo "Candidate already exists; inspect before reusing or deleting."; exit 1; }
 systemctl is-active --quiet eclat-web.service
 systemctl is-active --quiet eclat-admin.service
@@ -30,9 +30,13 @@ avail=$(df --output=avail -B1 "$base" | tail -1)
 (( avail >= 3221225472 )) || { echo "Need at least 3 GiB free for one bounded candidate and scratch; no changes made"; exit 1; }
 ram=$(awk '/MemAvailable:/{print int($2/1024)}' /proc/meminfo)
 swap=$(awk '/SwapFree:/{print int($2/1024)}' /proc/meminfo)
-(( ram >= 1024 && ram + swap >= 1840 )) || { echo "Insufficient RAM/swap headroom for safe build; active websites untouched."; free -m; exit 1; }
-cap=$((ram-384)); ((cap>1536)) && cap=1536
-swapcap=$((swap>768?768:swap))
+# Allow the existing 2 GiB VPS to use its available swap under a bounded
+# cgroup. Keep physical RAM and swap reserves for the other live services.
+(( ram >= 960 && ram + swap >= 1840 )) || { echo "Insufficient RAM/swap headroom for safe build; active websites untouched."; free -m; exit 1; }
+cap=$((ram-384)); if ((cap>1536)); then cap=1536; fi
+swapcap=$((swap>128?swap-128:0)); if ((swapcap>1024)); then swapcap=1024; fi
+(( cap+swapcap >= 1280 )) || { echo "Insufficient bounded build memory; active websites untouched."; exit 1; }
+printf 'Build budget: %s MiB RAM + %s MiB swap (384 MiB RAM and at least 128 MiB available swap reserved).\n' "$cap" "$swapcap"
 # Dedicated non-login builder cannot read root credentials or production service environment.
 if ! id eclat-build >/dev/null 2>&1; then useradd --system --no-create-home --shell /usr/sbin/nologin eclat-build; fi
 [[ "$(id -u eclat-build)" != 0 && "$(id -Gn eclat-build)" == eclat-build ]] || exit 1
