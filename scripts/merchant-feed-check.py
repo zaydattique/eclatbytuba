@@ -21,7 +21,7 @@ def main():
         return 1
     items=root.findall("./channel/item")
     assert items,"Empty merchant feed"
-    ids=set();products=set();missing=0
+    ids=set();products=set();groups={}
     for item in items:
         def g(key):return item.findtext("g:"+key,default="",namespaces=NS)
         ident=g("id");assert ident and ident not in ids,"Duplicate/missing feed ID";ids.add(ident)
@@ -36,11 +36,14 @@ def main():
         if g("identifier_exists")=="no":assert not g("gtin") and not g("mpn")
         assert item.findtext("g:shipping/g:country",namespaces=NS)=="PK"
         assert item.findtext("g:shipping/g:price",namespaces=NS)=="250.00 PKR"
+        group=g("custom_label_0") or "UNLABELLED"
+        groups[group]=groups.get(group,0)+1
         products.add(urllib.parse.urlsplit(g("link")).path)
     with urllib.request.urlopen(BASE+"/sitemap.xml",timeout=30) as response:
         catalogue={urllib.parse.urlsplit(n.text).path for n in ET.fromstring(response.read()).findall("{*}url/{*}loc") if "/products/" in n.text}
     print("Merchant feed: HTTP 200, valid XML")
     print("Exported offers (including shades):",len(items))
+    print("Merchant group counts:",", ".join(k+"="+str(v) for k,v in sorted(groups.items())))
     print("Unique product pages exported:",len(products),"of",len(catalogue))
     print("Product pages not exported:",len(catalogue-products))
     print("This is feed eligibility, not Merchant Center acceptance.")
