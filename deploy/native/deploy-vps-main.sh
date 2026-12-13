@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Single owner-operated VPS build + release. No release archives or public staging.
+set -Eeuo pipefail
+umask 077
+[[ $EUID == 0 && $# == 0 ]] || { echo "Run as root from the synced Eclat source"; exit 1; }
+cd "$(dirname "$0")/../.."
+repo=$(pwd -P)
+[[ "$repo" == /root/eclat-deploy/smtp-source ]] || { echo "Unexpected source directory"; exit 1; }
+[[ "$(git branch --show-current)" == main && -z "$(git status --porcelain)" ]] || { echo "Clean main checkout required"; exit 1; }
+sha=$(git rev-parse HEAD)
+[[ "$sha" == "$(git rev-parse origin/main)" && "$sha" =~ ^[a-f0-9]{40}$ ]]
+base=/opt/eclatbytuba
+old=$(readlink -f "$base/current")
+new="$base/releases/$sha"
+[[ -L "$base/current" && "$old" == "$base/releases/"* && -d "$old" ]]
+exec 9>/run/lock/eclat-vps-build.lock
+flock -n 9 || { echo "Eclat build already running"; exit 1; }
+if [[ "$old" == "$new" ]]; then python3 scripts/live-readiness.py; exit; fi
+[[ ! -e "$new" && ! -L "$new" ]] || { echo "Candidate already exists; inspect before reusing or deleting."; exit 1; }
+systemctl is-active --quiet eclat-web.service
+systemctl is-active --quiet eclat-admin.service
+systemctl is-active --quiet eclat-email.timer
+pid=$(systemctl show eclat-web -p MainPID --value)
+nodebin=$(readlink -f "/proc/$pid/exe")
+[[ "$nodebin" =~ ^/opt/eclatbytuba/runtime/node-v22\.[0-9]+\.[0-9]+-linux-(x64|arm64)/bin/node$ && -x "$nodebin" ]]
+[[ $(stat -c %u "$nodebin") == 0 && $("$nodebin" -p 'process.versions.node.split(".")[0]') == 22 ]]
+nodedir=$(dirname "$nodebin")
+[[ -x "$nodedir/corepack" && -x /usr/lib/postgresql/16/bin/initdb ]] || { echo "Private Node Corepack and PostgreSQL 16 tools required"; exit 1; }
+avail=$(df --output=avail -B1 "$base" | tail -1)
+(( avail >= 4294967296 )) || { echo "Need 4 GiB free for one candidate and build scratch; no changes made"; exit 1; }
+ram=$(awk '/MemAvailable:/{print int($2/1024)}' /proc/meminfo)
+swap=$(awk '/SwapFree:/{print int($2/1024)}' /proc/meminfo)
+(( ram >= 1280 && ram + swap >= 2048 )) || { echo "Insufficient RAM/swap headroom for safe build; active websites untouched."; free -m; exit 1; }
+cap=$((ram-384)); ((cap>1536)) && cap=1536
+swapcap=$((swap>768?768:swap))
+# Dedicated non-login builder cannot read root credentials or production service environment.
+if ! id eclat-build >/dev/null 2>&1; then useradd --system --no-create-home --shell /usr/sbin/nologin eclat-build; fi
+[[ "$(id -u eclat-build)" != 0 && "$(id -Gn eclat-build)" == eclat-build ]] || exit 1
+candidate=$(mktemp -d "$base/releases/.build-$sha.XXXXXX")
+cleanup(){ if [[ -n "$candidate" && -d "$candidate" && "$candidate" == "$base/releases/.build-$sha."* ]]; then rm -rf --one-file-system -- "$candidate"; fi; }
+trap cleanup EXIT
+git archive "$sha" | tar -xf - -C "$candidate"
+chown -Rh eclat-build:eclat-build "$candidate"
+echo "Building exact main $sha; current release remains live."
+systemd-run --wait --pipe --collect --unit="eclat-build-$sha" \
+  -p User=eclat-build -p Group=eclat-build -p MemoryMax="$cap"M -p MemorySwapMax="$swapcap"M \
+  -p CPUQuota=100% -p Nice=10 -p IOWeight=25 -p PrivateTmp=true -p NoNewPrivileges=true \
+  -p ProtectHome=true -p ProtectSystem=strict -p "ReadWritePaths=$candidate" \
+  -p "InaccessiblePaths=/etc/eclatbytuba /srv/eclatbytuba" \
+  /usr/bin/env -i PATH="$nodedir:/usr/bin:/bin" /bin/bash "$candidate/deploy/native/build-vps-candidate.sh" "$candidate"
+[[ ! -e "$candidate/.build-work" && -f "$candidate/apps/web/.next/BUILD_ID" && -f "$candidate/apps/admin/.next/BUILD_ID" ]]
+[[ "$(git rev-parse HEAD)" == "$sha" && "$(git rev-parse origin/main)" == "$sha" ]]
+# Preserve live DB and media. Do not reset inventory or seed production.
+backup_output=$(bash deploy/native/backup-store.sh)
+printf '%s\n' "$backup_output"
+backup=$(printf '%s\n' "$backup_output" | sed -n 's/^Private backup: //p')
+[[ "$backup" == /var/backups/eclatbytuba/* ]]
+bash deploy/native/verify-restore.sh "$backup"
+(( $(df --output=avail -B1 "$base" | tail -1) >= 1073741824 )) || { echo "Disk safety reserve too low; no switch"; exit 1; }
+chown -Rh root:root "$candidate"
+chmod 0755 "$candidate"
+for app in web admin; do install -d -o eclat -g eclat -m 0750 "$candidate/apps/$app/.next/cache"; done
+printf '%s\n' "$sha" > "$candidate/.vps-build-verified"
+chmod 0600 "$candidate/.vps-build-verified"
+mv -T "$candidate" "$new"
+candidate=""
+export ECLAT_NODE_BIN="$nodebin"
+bash deploy/native/upgrade-release.sh "$sha" --apply-additive --prepared
+systemctl is-active eclat-web.service eclat-admin.service eclat-email.timer
+python3 scripts/live-readiness.py
+df -h /
+echo "Active release: $(readlink -f "$base/current")"
+echo "No archive created. Previous active release retained for rollback; build scratch removed."
+echo "Live buyer inbox, mobile/browser acceptance and GSC validation remain separate evidence checks."
