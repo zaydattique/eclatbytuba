@@ -39,6 +39,7 @@ def public(url):
         if "/products/" in url:
             nodes=[n for schema in p.schema for n in schema.get("@graph",[schema]) if n.get("@type") in ("Product","ProductGroup")]
             assert nodes,"product schema"
+            assert b'id="reviews"' in body and b"Threezero Agency" in body,"review section missing"
             for node in nodes:
                 options=node["hasVariant"] if node["@type"]=="ProductGroup" else [node]
                 for option in options:
@@ -95,7 +96,10 @@ def main():
         if url.startswith(ADMIN):assert "noindex" in h.get("X-Robots-Tag","").lower(),"admin noindex"
     health=json.loads(get(BASE+"/api/health")[3]);assert health.get("status")=="ok"
     settings=json.loads(get(BASE+"/api/settings")[3]);assert settings["payments"]["cod"]["enabled"] is True
-    print("Private noindex, security headers, health and COD verified.")
+    for url in (BASE+"/api/settings?admin=1",ADMIN+"/api/reviews"):
+        try:get(url);raise AssertionError("unauthorized private API accessible")
+        except urllib.error.HTTPError as e:assert e.code in (401,403),"private API status"
+    print("Private noindex, security headers, health, COD and review/settings access verified.")
     if errors:sys.exit(1)
     print("PASS: production crawl eligibility (not Google indexing or ranking).")
 if __name__=="__main__":
