@@ -319,3 +319,7 @@ Do not merge obsolete storage branch #2 (five unique commits, 307 commits behind
 
 ### Catalogue bulk operations — 2026-12-13
 Use owner-authorized title brand backfill on exact known slugs; preserve existing approved brand and do not infer unknown manufacturer or assert image/identifier verification. Kiko requested main image is AI-edited, keep provenance and no shade assignment. Group eligible feed offers using custom labels for premium and makeup deals; Google placement is not controlled by feed ordering. Perform direct narrow data update without seed or redundant build; deploy code labels with the next verified production release.
+
+
+### Phase 7 follow-up — merchant review
+Owner may export an exclusive private manifest using `python3 scripts/merchant-review.py export /root/merchant-review.json`. Edit only review fields for evidence-backed products; verify all shades, condition, actual brand, image accuracy/rights and manufacturer identifiers (or genuine absence). Run `python3 scripts/merchant-review.py validate /root/merchant-review.json`; after isolated DB regression tests pass, explicitly apply with `python3 scripts/merchant-review.py apply /root/merchant-review.json --confirm-reviewed`. Never approve by title alone or invent identifiers. Re-export on stale snapshot rejection; verify live feed and Google acceptance independently.
