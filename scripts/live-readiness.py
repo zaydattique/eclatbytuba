@@ -15,7 +15,7 @@ class Page(HTMLParser):
         a=dict(attrs)
         if tag=="title":self.title=True
         if tag=="link" and a.get("rel")=="canonical":self.canonical.append(a.get("href",""))
-        if tag=="meta" and a.get("name")=="robots":self.robots.append(a.get("content",""))
+        if tag=="meta" and a.get("name","").lower() in ("robots","googlebot"):self.robots.append(a.get("content",""))
         if tag=="meta" and a.get("name")=="description":self.description=bool(a.get("content"))
         if tag=="meta" and a.get("property")=="og:image":self.og.append(a.get("content",""))
         if tag=="script" and a.get("type")=="application/ld+json":self.buffer=""
@@ -24,13 +24,13 @@ class Page(HTMLParser):
     def handle_endtag(self,tag):
         if tag=="script" and self.buffer is not None:
             self.schema.append(json.loads(self.buffer));self.buffer=None
-def get(url):
-    request=urllib.request.Request(url,headers={"User-Agent":"EclatOwnerReadiness/1.0"})
+def get(url,user_agent="EclatOwnerReadiness/1.0"):
+    request=urllib.request.Request(url,headers={"User-Agent":user_agent})
     with urllib.request.urlopen(request,timeout=25) as r:
         return r.status,r.url,r.headers,r.read(8*1024*1024+1)
 def public(url):
     try:
-        status,final,h,body=get(url)
+        status,final,h,body=get(url,"Mozilla/5.0 (Linux; Android 12; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)")
         p=Page();p.feed(body.decode("utf-8"))
         assert status==200 and final.rstrip("/")==url.rstrip("/"),"status or redirect"
         assert not any("noindex" in x.lower() for x in h.get_all("X-Robots-Tag",[])+p.robots),"public noindex"
@@ -41,6 +41,10 @@ def public(url):
             assert nodes,"product schema"
             assert b'id="reviews"' in body and b"Threezero Agency" in body,"review section missing"
             for node in nodes:
+                rating=node.get("aggregateRating")
+                if rating is not None:
+                    assert 1<=float(rating["ratingValue"])<=5 and int(rating["reviewCount"])>0,"invalid aggregate rating"
+                assert "review" not in node or bool(node["review"]),"empty review markup"
                 options=node["hasVariant"] if node["@type"]=="ProductGroup" else [node]
                 for option in options:
                     offer=option["offers"]
@@ -75,7 +79,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         for url,error in pool.map(public,urls):
             if error:errors.append((url,error))
-    print("Public pages passed:",len(urls)-len(errors),"/",len(urls))
+    print("Public pages passed (Googlebot smartphone user agent):",len(urls)-len(errors),"/",len(urls))
     for url,error in errors[:20]:print("FAIL",urllib.parse.urlsplit(url).path,error)
     for old,target in {"/collections/eye-makeup":"/collections/eyes","/pages/eyes":"/collections/eyes","/collections/lips":"/collections/lip-gloss","/pages/lips":"/collections/lip-gloss","/pages/face":"/collections/face"}.items():
         _,final,_,_=get(BASE+old)
