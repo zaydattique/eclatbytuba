@@ -115,6 +115,7 @@ model Product {
   orderItems      OrderItem[]
   cartItems       CartItem[]
   reviews         Review[]
+  reviewChallenges ReviewChallenge[]
 
   @@index([categoryId])
   @@index([isActive, isFeatured])
@@ -206,6 +207,7 @@ model Order {
   items           OrderItem[]
   payments        Payment[]
   reviews         Review[]
+  reviewChallenges ReviewChallenge[]
 
   @@index([userId])
   @@index([status])
@@ -404,4 +406,20 @@ model MarketingEvent {
   createdAt DateTime @default(now())
   @@index([status,nextAttempt])
   @@map("marketing_events")
+}
+
+model ReviewChallenge {
+  id          String   @id
+  productId   String
+  orderId     String
+  status      String   @default("PENDING")
+  codeHash    String?
+  attempts    Int      @default(0)
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  @@index([status, createdAt])
+  @@index([orderId, productId, createdAt])
+  @@map("review_challenges")
 }
