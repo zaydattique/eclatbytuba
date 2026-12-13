@@ -27,7 +27,7 @@ umask 022 # archive contents must be readable by the non-root Eclat service acco
 mkdir "$work/src"
 git -C "$repo" archive "$sha" | tar -xf - -C "$work/src"
 cd "$work/src"
-unset SMTP_USER SMTP_PASSWORD EMAIL_FROM MERCHANT_ORDER_EMAIL RESEND_API_KEY ADMIN_API_SECRET TURBO_TOKEN TURBO_TEAM NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GA_ID GOOGLE_MERCHANT_FEED_ENABLED ECLAT_DISCOVERY_FEED_ENABLED META_CAPI_TOKEN STORE_SUPPORT_EMAIL
+unset SMTP_USER SMTP_PASSWORD EMAIL_FROM MERCHANT_ORDER_EMAIL RESEND_API_KEY ADMIN_API_SECRET TURBO_TOKEN TURBO_TEAM NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GA_ID GOOGLE_MERCHANT_FEED_ENABLED STORE_DISCOVERY_FEED_ENABLED DISCOVERY_PK_MARKET_APPROVED META_CAPI_TOKEN STORE_SUPPORT_EMAIL
 export ECLAT_MEDIA_DIR="$work/media"
 mkdir -p "$ECLAT_MEDIA_DIR/uploads" "$ECLAT_MEDIA_DIR/catalog"
 export CI=true NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_APP_URL=https://eclatbytuba.store NEXT_PUBLIC_ADMIN_URL=https://admin.eclatbytuba.store
@@ -74,6 +74,12 @@ stop_web(){ kill "$web"; wait "$web" || true; web=""; }
 start_web
 python3 scripts/seo-smoke.py http://127.0.0.1:3300
 node scripts/mobile-smoke.cjs
+stop_web
+export COD_CHECKOUT_ENABLED=true
+pnpm --filter @eclat/db exec tsx src/checkout.integration.test.ts
+docker exec "$db" psql -U eclat_test -d eclat_test -v ON_ERROR_STOP=1 -c "UPDATE products SET inventory=2 WHERE slug='rhode-lip-tint'"
+start_web
+node scripts/checkout-browser-smoke.cjs
 (cd apps/admin; exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3301) > "$work/admin.log" 2>&1 &
 admin=$!
 for i in {1..45}; do kill -0 "$admin"; curl -fsS --max-time 2 http://127.0.0.1:3301/login >/dev/null && break; sleep 1; done
@@ -84,12 +90,6 @@ python3 scripts/admin-workflow-smoke.py "$cookie"
 unset cookie
 kill "$admin"; wait "$admin" || true; admin=""
 stop_web
-export COD_CHECKOUT_ENABLED=true
-pnpm --filter @eclat/db exec tsx src/checkout.integration.test.ts
-docker exec "$db" psql -U eclat_test -d eclat_test -v ON_ERROR_STOP=1 -c "UPDATE products SET inventory=2 WHERE slug='rhode-lip-tint'"
-start_web
-node scripts/checkout-browser-smoke.cjs
-stop_web
 docker exec "$db" pg_dump -U eclat_test -Fc --no-owner --no-privileges eclat_test > "$work/restore.dump"
 docker exec "$db" createdb -U eclat_test eclat_restore_check
 docker exec -i "$db" pg_restore -U eclat_test -d eclat_restore_check --exit-on-error --single-transaction --no-owner --no-privileges < "$work/restore.dump"
@@ -97,6 +97,16 @@ q='SELECT (SELECT count(*) FROM products),(SELECT count(*) FROM orders),(SELECT 
 [[ "$(docker exec "$db" psql -XAt -U eclat_test -d eclat_test -c "$q")" == "$(docker exec "$db" psql -XAt -U eclat_test -d eclat_restore_check -c "$q")" ]]
 test -f apps/web/.next/BUILD_ID
 test -f apps/admin/.next/BUILD_ID
+# Keep temporary database credentials and synthetic admin hash out of the shipped artifact.
+python3 - <<'PY'
+import os,pathlib
+secrets=[os.environ[k].encode() for k in ("DATABASE_URL","AUTH_SECRET","ADMIN_PASSWORD_HASH")]
+for app in ("web","admin"):
+    for p in (pathlib.Path("apps")/app/".next").rglob("*"):
+        if p.is_file() and p.suffix in (".js",".json",".html",".rsc",".txt",".map") and "cache" not in p.parts:
+            data=p.read_bytes()
+            if any(s in data for s in secrets):raise SystemExit("Synthetic secret in compiled output; abort packaging")
+PY
 test -f packages/db/node_modules/prisma/build/index.js
 test -f packages/db/node_modules/tsx/dist/cli.mjs
 install -d -m 0700 "$dest"
