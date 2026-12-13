@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader:false,
+  ...(process.env.ECLAT_LOW_MEMORY_BUILD==="1"?{experimental:{cpus:1}}:{}),
   images:{unoptimized:true},
   async headers(){return [{source:"/(.*)",headers:[
     {key:"X-Frame-Options",value:"DENY"},
