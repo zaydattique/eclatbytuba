@@ -1,3 +1,4 @@
+import {workReviewCodes} from "./review-verification";
 import {prisma} from "./index";
 import {sendQueuedOrderEmail,smtpConfigured} from "@eclat/emails";
 async function work(){
@@ -23,5 +24,6 @@ async function work(){
       await prisma.emailJob.updateMany({where:fence,data:{status:!retry||attempts>=8?"FAILED":"PENDING",nextAttempt:new Date(Date.now()+Math.min(3600000,60000*2**(attempts-1))),lockedUntil:null,lastError:retry?"SMTP temporary failure":e instanceof Error&&e.message==="SMTP_REJECTED"?"SMTP rejected; check mailbox configuration":"SMTP outcome unknown; reconcile before resending"}});
     }
   }
+  await workReviewCodes();
 }
 work().catch(()=>{console.error("Email worker failed");process.exitCode=1;}).finally(()=>prisma.$disconnect());
