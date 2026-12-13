@@ -12,7 +12,7 @@ const nextConfig = {
     {key:"X-Robots-Tag",value:"noindex, nofollow"},
     {key:"Cache-Control",value:"private, no-store"},
   ]}]},
-  transpilePackages: ["@eclat/ui", "@eclat/config", "@eclat/db", "@eclat/auth"],
+  transpilePackages: ["@eclat/ui", "@eclat/config", "@eclat/db", "@eclat/auth", "@eclat/emails"],
   typescript: {
     // Surface real errors; do not ignore
     ignoreBuildErrors: false,
