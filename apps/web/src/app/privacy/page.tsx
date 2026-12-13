@@ -21,6 +21,7 @@ export default async function PrivacyPage(){const content=await getStoreContent(
       <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#6B5E62]">
         <li>Order processing and shipping</li>
         <li>Order confirmation and status messages</li>
+        <li>Review email verification and purchase matching. Review codes are temporary. Only your chosen display name, rating and approved review are published; your email and order number stay private.</li>
         <li>Fraud prevention and failed-delivery reduction</li>
         <li>Analytics in aggregate (if pixels are enabled)</li>
       </ul>
