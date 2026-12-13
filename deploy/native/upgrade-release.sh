@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Switch ONLY Eclat services to a verified artifact. Additive migrations require explicit approval.
 set -Eeuo pipefail
-[[ $EUID == 0 && ( $# == 1 || ( $# == 2 && $2 == --apply-additive ) ) && $1 =~ ^[a-f0-9]{40}$ ]] || { echo 'Usage: root bash upgrade-release.sh FULL_SHA (from artifact directory)'; exit 1; }
+[[ $EUID == 0 && $# -ge 1 && $# -le 3 && $1 =~ ^[a-f0-9]{40}$ ]] || { echo 'Usage: root bash upgrade-release.sh FULL_SHA [--apply-additive] [--prepared]'; exit 1; }
+prepared=0; additive=0
+for flag in "${@:2}"; do case "$flag" in --prepared) prepared=1;; --apply-additive) additive=1;; *) exit 1;; esac; done
 sha=$1
 nodebin=${ECLAT_NODE_BIN:-}
 [[ "$nodebin" =~ ^/opt/eclatbytuba/runtime/node-v22\.[0-9]+\.[0-9]+-linux-(x64|arm64)/bin/node$ && -x "$nodebin" && $(stat -c %u "$nodebin") == 0 && $("$nodebin" -p 'process.versions.node.split(".")[0]') == 22 ]] || { echo 'Set ECLAT_NODE_BIN to private Node 22'; exit 1; }
@@ -10,14 +12,18 @@ base=/opt/eclatbytuba
 old=$(readlink -f "$base/current")
 new="$base/releases/$sha"
 [[ -L "$base/current" && "$old" == "$base/releases/"* && -d "$old" && "$old" != "$new" ]] || { echo 'Invalid current release or already installed'; exit 1; }
-sha256sum -c SHA256SUMS
-[[ $(cat COMMIT) == "$sha" ]] || { echo 'Artifact mismatch'; exit 1; }
-if [[ ! -e "$new" ]]; then bash install-release.sh "$sha"; fi
+if ((prepared)); then
+  [[ -d "$new" && ! -L "$new" && $(stat -c %u "$new") == 0 && -f "$new/.vps-build-verified" && ! -L "$new/.vps-build-verified" && $(stat -c %u "$new/.vps-build-verified") == 0 && $(cat "$new/.vps-build-verified") == "$sha" ]] || { echo "Prepared release verification missing"; exit 1; }
+else
+  sha256sum -c SHA256SUMS
+  [[ $(cat COMMIT) == "$sha" ]] || { echo 'Artifact mismatch'; exit 1; }
+  if [[ ! -e "$new" ]]; then bash install-release.sh "$sha"; fi
+fi
 [[ -d "$new" && ! -L "$new" && -f "$new/apps/web/.next/BUILD_ID" && -f "$new/apps/admin/.next/BUILD_ID" ]] || { echo 'Invalid unpacked release'; exit 1; }
 # Only known additive migrations can be enabled, never modify an already shipped migration.
 migrate=0
 if ! diff -qr "$old/packages/db/prisma" "$new/packages/db/prisma" >/dev/null; then
-  [[ "${2:-}" == --apply-additive ]] || { echo 'Schema differs; explicit --apply-additive required'; exit 1; }
+  [[ "$additive" == 1 ]] || { echo 'Schema differs; explicit --apply-additive required'; exit 1; }
   for m in "$old/packages/db/prisma/migrations"/*; do
     [[ -d "$m" ]] || continue
     diff -qr "$m" "$new/packages/db/prisma/migrations/$(basename "$m")" >/dev/null || { echo 'Existing migration changed'; exit 1; }
