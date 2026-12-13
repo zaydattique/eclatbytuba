@@ -177,3 +177,8 @@ Owner approved title-based brand entry and Kiko white-background main image. 42/
 
 ### All-product coverage — 2026-12-13
 Latest owner-confirmed live 871f48d passed 122/122 technical public checks; empty Merchant feed confirmed. New source adds live database-to-sitemap reconciliation, mobile crawler-user-agent checks, accurate per-offer readiness and priority sorting, group image coverage and deployment report. Review warnings are recommended-property warnings, not evidence of an indexing block. New build and Google inspection pending; no Search Console account connected in OpenSEO. Do not claim all indexed or all Merchant-approved.
+
+
+### Merchant bulk review candidate — 2026-12-14
+- Source implemented: export actual active product/offer data, explicit per-product evidence, validate and guarded apply; tests added.
+- Not verified: production database application, image crawl, feed offer count, Google acceptance. Last owner log: 68 products, 73 offers, 42 title-derived brands, 0 eligible.
