@@ -57,13 +57,13 @@ export async function PUT(req:NextRequest){
      let base={gtin:"",mpn:"",noIdentifiers:false};
      if(d.approved){
        if(p.variants.length&&!active.length)bad("No active shade to approve.");
-       if(!String(d.brand).trim()||!verifiedPhoto(nextImages[0])||active.some(v=>!verifiedPhoto(b.variants.find((x:{id:string})=>x.id===v.id)?.imageUrl??v.imageUrl)))bad("A verified brand and permitted product photos, including each active shade, are required.");
+       if((!String(d.brand).trim()&&d.unbranded!==true)||(!!String(d.brand).trim()&&d.unbranded===true)||!verifiedPhoto(nextImages[0])||active.some(v=>!verifiedPhoto(b.variants.find((x:{id:string})=>x.id===v.id)?.imageUrl??v.imageUrl)))bad("A verified brand or confirmed unbranded status, plus permitted photos of the product and active shades, are required.");
        if(d.merchantApproved){
          if(active.length){for(const v of active){const value=identifier(record(d.identifiers)?d.identifiers[v.id]:null);if(!value.gtin&&!value.mpn&&!value.noIdentifiers)bad("Enter a verified GTIN or MPN for every active shade, or confirm that neither exists.");ids[v.id]=value;}}
          else {base=identifier(d.base);if(!base.gtin&&!base.mpn&&!base.noIdentifiers)bad("Enter a verified GTIN or MPN, or confirm that neither exists.");}
        }
      }
-     metadata.brand=String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={approved:d.merchantApproved===true,condition:"new",...base,variants:ids} as Prisma.JsonObject;
+     metadata.brand=String(d.brand).trim();metadata.unbranded=d.unbranded===true&&!String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={approved:d.merchantApproved===true,condition:"new",...base,variants:ids} as Prisma.JsonObject;
    }
    const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{name:nextName,price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,description:description(b.description),metadata:metadata as Prisma.InputJsonValue,...(b.categoryId!==undefined?{categoryId:b.categoryId}:{}),isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:nextImages,...(p.variants.length?{}:{inventory:stock(b.inventory)})}});
    if(result.count!==1)throw new CheckoutError("Product or stock changed. Reload before saving.",409);
@@ -84,7 +84,7 @@ export async function PATCH(req:NextRequest){
   const updated=await prisma.$transaction(async tx=>{
    let offers=0;
    for(const row of b.rows){
-    if(typeof row.id!=="string"||typeof row.brand!=="string"||!row.brand.trim()||row.brand.length>100||/[<>]/.test(row.brand))bad("Enter the actual brand for each selected product.");
+    if(typeof row.id!=="string"||typeof row.brand!=="string"||(!row.brand.trim()&&row.unbranded!==true)||(!!row.brand.trim()&&row.unbranded===true)||row.brand.length>100||/[<>]/.test(row.brand))bad("Enter the actual brand or confirm that the selected product truly has no brand.");
     const expected=version(row.expectedUpdatedAt);
     const p=await tx.product.findUnique({where:{id:row.id},include:{variants:true}});
     if(!p||!p.isActive||p.updatedAt.getTime()!==expected.getTime())throw new CheckoutError("A selected product changed. Reload the batch.",409);
@@ -95,11 +95,11 @@ export async function PATCH(req:NextRequest){
     if(active.length){for(const v of active)ids[v.id]=check(record(row.identifiers)?row.identifiers[v.id]:null);}
     else base=check(row.base);
     const metadata:Prisma.JsonObject=record(p.metadata)?{...p.metadata} as Prisma.JsonObject:{};
-    metadata.brand=row.brand.trim();metadata.discoveryApproved=true;
+    metadata.brand=row.brand.trim();metadata.unbranded=row.unbranded===true&&!row.brand.trim();metadata.discoveryApproved=true;
     metadata.merchant={approved:true,condition:"new",...base,variants:ids};
     const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{metadata:metadata as Prisma.InputJsonValue}});
     if(result.count!==1)throw new CheckoutError("A selected product changed. Reload the batch.",409);
-    await tx.adminAudit.create({data:{actor:actor.id,action:"MERCHANT_BATCH_APPROVAL",target:p.id,detail:{brand:row.brand.trim(),offers:active.length||1}}});
+    await tx.adminAudit.create({data:{actor:actor.id,action:"MERCHANT_BATCH_APPROVAL",target:p.id,detail:{brand:row.brand.trim(),unbranded:metadata.unbranded,offers:active.length||1}}});
     offers+=active.length||1;
    }
    return {products:b.rows.length,offers};
