@@ -180,3 +180,7 @@ Latest owner-confirmed live 871f48d passed 122/122 technical public checks; empt
 
 ### 2026-12-14 — Merchant bulk catalogue readiness
 Owner production logs verify release 731bf52, 122/122 public technical crawl checks, 68/68 XML and HTML sitemap product coverage, 42/68 brands backfilled, 73 offers and zero eligible Merchant offers. Implemented approved existing Shopify CDN photo support, batch owner verification page with real metadata-only transaction, audit, version checks, premium/deal priority, genuine unbranded/identifier-absence decisions and sequential isolated regression checks. Source committed, new build not yet run. Merchant import remains blocked until actual owner attestations and identifiers/confirmed absence, accurate licensed images, and Google acceptance. No fabricated values or production edits.
+
+
+### Merchant final checks — 2026-12-14
+Strict offer-ID reconciliation and image response checks implemented; production verification pending. Pakistan Shopping/free-listing target availability must be checked in Merchant Center; no unsupported market substitution. Actual product identity/photo/identifier attestation still required. The CMS bulk workflow on main supersedes the separate candidate CLI workflow.
