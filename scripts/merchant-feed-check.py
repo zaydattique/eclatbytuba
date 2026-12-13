@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only production feed checks. No customer details or credentials."""
-import sys,urllib.request,urllib.error,urllib.parse
+import re,sys,urllib.request,urllib.error,urllib.parse
 import xml.etree.ElementTree as ET
 
 BASE="https://eclatbytuba.store"
@@ -28,7 +28,9 @@ def main():
         for key in ("title","description","link","image_link","price","availability","brand","condition"):
             assert g(key),"Missing "+key
         for key in ("link","image_link"):
-            u=urllib.parse.urlsplit(g(key));assert u.scheme=="https" and u.netloc=="eclatbytuba.store",key
+            u=urllib.parse.urlsplit(g(key));assert u.scheme=="https" and not u.username and not u.password and not u.fragment,key
+            if key=="link":assert u.netloc=="eclatbytuba.store",key
+            else:assert (u.netloc=="eclatbytuba.store" and not u.query and re.fullmatch(r"/media/(catalog|uploads)/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)",u.path,re.I)) or (u.netloc=="cdn.shopify.com" and re.fullmatch(r"/s/files/1/0765/0679/1981/files/[^/]+\.(jpg|jpeg|png|webp)",u.path,re.I) and (not u.query or re.fullmatch(r"v=\d+",u.query))),key
         assert g("price").endswith(" PKR") and float(g("price").split()[0])>0
         assert g("availability") in ("in_stock","out_of_stock")
         assert g("condition")=="new"
