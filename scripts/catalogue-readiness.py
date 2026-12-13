@@ -18,7 +18,10 @@ def photo(v):
     if not isinstance(v,str):return False
     import re
     u=urllib.parse.urlsplit(urllib.parse.urljoin(BASE,v))
-    return u.scheme=="https" and u.netloc=="eclatbytuba.store" and not u.query and not u.fragment and bool(re.fullmatch(r"/media/(catalog|uploads)/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)",u.path,re.I))
+    if u.scheme!="https" or u.fragment or u.username or u.password:return False
+    if u.netloc=="eclatbytuba.store":
+        return not u.query and bool(re.fullmatch(r"/media/(catalog|uploads)/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)",u.path,re.I))
+    return u.netloc=="cdn.shopify.com" and bool(re.fullmatch(r"/s/files/1/0765/0679/1981/files/[^/]+\.(jpg|jpeg|png|webp)",u.path,re.I)) and (not u.query or bool(re.fullmatch(r"v=\d+",u.query)))
 def gtin(v):
     return isinstance(v,str) and len(v) in (8,12,13,14) and v.isascii() and v.isdigit() and int(v)>0 and (10-sum(int(d)*(3 if i%2==0 else 1) for i,d in enumerate(reversed(v[:-1])))%10)%10==int(v[-1])
 def group(p):
@@ -49,7 +52,7 @@ def main():
         issues=collections.Counter();ready=0
         for oid,img,price,identity in options:
             missing=list(common)
-            if not photo(img):missing.append("approved local photo URL")
+            if not photo(img):missing.append("permitted product photo URL")
             if not isinstance(price,(int,float)) or price<=0:missing.append("price")
             mpn=identity.get("mpn");hasid=gtin(identity.get("gtin")) or (isinstance(mpn,str) and 0<len(mpn.strip())<=70)
             if not hasid and identity.get("noIdentifiers") is not True:missing.append("GTIN/MPN or confirmed absence")
