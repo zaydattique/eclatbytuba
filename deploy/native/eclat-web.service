@@ -10,6 +10,9 @@ EnvironmentFile=/etc/eclatbytuba/web.env
 EnvironmentFile=-/etc/eclatbytuba/marketing-public.env
 Environment=NEXT_PUBLIC_APP_URL=https://eclatbytuba.store
 Environment=NEXT_PUBLIC_ADMIN_URL=https://admin.eclatbytuba.store
+# Owner requested Merchant Center source; feed still filters unapproved products.
+# An explicit EnvironmentFile override can disable the feed.
+Environment=GOOGLE_MERCHANT_FEED_ENABLED=true
 Environment=NODE_OPTIONS=--max-old-space-size=256
 ExecStart=@NODE@ node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3300
 Restart=on-failure
