@@ -43,7 +43,7 @@ def main():
     for p in sorted(products,key=lambda p:(group(p),p["slug"])):
         m=record(p["metadata"]);merchant=record(m.get("merchant"))
         common=[]
-        if not isinstance(m.get("brand"),str) or not m["brand"].strip() or len(m["brand"])>100:common.append("brand")
+        if not isinstance(m.get("brand"),str) or len(m["brand"])>100 or (bool(m["brand"].strip()) if m.get("unbranded") is True else not m["brand"].strip()):common.append("brand")
         if m.get("discoveryApproved") is not True:common.append("identity/photo approval")
         if merchant.get("approved") is not True or merchant.get("condition")!="new":common.append("merchant approval/new condition")
         variants=p["variants"]
