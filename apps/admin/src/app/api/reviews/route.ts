@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAllReviews, moderateReview } from "@eclat/db";
+import { getAllReviews, moderateReview, prisma } from "@eclat/db";
 import {requireAdminSession} from "@/lib/access";
 
 export async function GET(req: NextRequest) {
@@ -8,8 +8,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const reviews = await getAllReviews();
-    return NextResponse.json({ reviews },{headers:{"Cache-Control":"no-store"}});
+    const [reviews,delivery]=await Promise.all([getAllReviews(),prisma.reviewChallenge.groupBy({by:["status"],_count:{_all:true}})]);
+    return NextResponse.json({ reviews,delivery:delivery.map(x=>({status:x.status,count:x._count._all})) },{headers:{"Cache-Control":"no-store"}});
   } catch (e: unknown) {
     const message = "Failed to load reviews";
     return NextResponse.json({ error: message }, { status: 500 });
