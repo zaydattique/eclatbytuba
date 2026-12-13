@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const [reviews,delivery]=await Promise.all([getAllReviews(),prisma.reviewChallenge.groupBy({by:["status"],_count:{_all:true}})]);
+    const [reviews,delivery]=await Promise.all([getAllReviews(),prisma.reviewChallenge.groupBy({by:["status"],where:{createdAt:{gte:new Date(Date.now()-86400000)}},_count:{_all:true}})]);
     return NextResponse.json({ reviews,delivery:delivery.map(x=>({status:x.status,count:x._count._all})) },{headers:{"Cache-Control":"no-store"}});
   } catch (e: unknown) {
     const message = "Failed to load reviews";
@@ -29,7 +29,7 @@ export async function PATCH(req: NextRequest) {
         { status: 400 }
       );
     }
-    const review = await moderateReview(body.id, body.isApproved,user.id,body.reason);
+    const review = await moderateReview(body.id, body.isApproved,user.id,body.isApproved?undefined:body.reason);
     if (!review) {
       return NextResponse.json({ error: "Review not found" }, { status: 404 });
     }
