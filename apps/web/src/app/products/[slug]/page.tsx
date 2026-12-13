@@ -128,7 +128,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const range=(shipping=0)=>money(minPrice+shipping)+(minPrice!==maxPrice?" – "+money(maxPrice+shipping):"");
   const canOrder=checkoutEnabled&&available(product);
   const faqs=[...buildProductFaqs(seoProduct).filter(f=>f.question==="How many pieces are in the set?"),...(activeOptions.length?[{question:"Which shades or options can I choose?",answer:activeOptions.map(v=>v.name).join(", ")+". Check the availability shown next to each option."}]:[])];
-  const images=product.images.filter(i=>!!i).map(i=>new URL(i,siteConfig.url).toString());
+  const images=[...new Set([...product.images,...selectedVariants.map(v=>v.imageUrl||"")])].flatMap(i=>{if(!i)return [];try{const u=new URL(i,siteConfig.url);return u.protocol==="https:"&&!u.username&&!u.password?[u.href]:[]}catch{return []}});
   const offer=(price:number,inventory:number,url:string)=>({"@type":"Offer",price,priceCurrency:"PKR",availability:"https://schema.org/"+(checkoutEnabled&&product.trackInventory!==false&&inventory>0?"InStock":"OutOfStock"),url,seller:{"@type":"Organization",name:siteConfig.name,"@id":siteConfig.url+"/#store"},shippingDetails:merchantShippingDetails,hasMerchantReturnPolicy:merchantReturnPolicy});
   const baseProduct={...(hasVariants?{}:verifiedIdentity(product.metadata)),name:product.name,description:answerFirst,...(images.length?{image:images}:{}),category:product.category?.name};
   const graph: any[] = [
