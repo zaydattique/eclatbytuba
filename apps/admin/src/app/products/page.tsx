@@ -7,7 +7,7 @@ export const metadata = { title: "Products" };
 
 function searchGaps(p:any){
   const active=(p.variants||[]).filter((v:any)=>v.isActive);
-  const photoGap=active.length?active.some((v:any)=>!v.imageUrl):!(p.images||[]).some(Boolean);
+  const photoGap=!(p.images||[]).some(Boolean)||active.some((v:any)=>!v.imageUrl);
   const metadata=p.metadata||{},merchant=metadata.merchant||{};
   const identityGap=metadata.discoveryApproved!==true||!metadata.brand?.trim?.()||merchant.approved!==true||(active.length?active.some((v:any)=>!merchant.variants?.[v.id]?.gtin&&!merchant.variants?.[v.id]?.mpn):!merchant.gtin&&!merchant.mpn);
   return {photoGap,identityGap};
