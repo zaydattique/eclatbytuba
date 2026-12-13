@@ -27,10 +27,10 @@ nodebin=$(readlink -f "/proc/$pid/exe")
 nodedir=$(dirname "$nodebin")
 [[ -x "$nodedir/corepack" && -x /usr/lib/postgresql/16/bin/initdb ]] || { echo "Private Node Corepack and PostgreSQL 16 tools required"; exit 1; }
 avail=$(df --output=avail -B1 "$base" | tail -1)
-(( avail >= 4294967296 )) || { echo "Need 4 GiB free for one candidate and build scratch; no changes made"; exit 1; }
+(( avail >= 3221225472 )) || { echo "Need at least 3 GiB free for one bounded candidate and scratch; no changes made"; exit 1; }
 ram=$(awk '/MemAvailable:/{print int($2/1024)}' /proc/meminfo)
 swap=$(awk '/SwapFree:/{print int($2/1024)}' /proc/meminfo)
-(( ram >= 1280 && ram + swap >= 2048 )) || { echo "Insufficient RAM/swap headroom for safe build; active websites untouched."; free -m; exit 1; }
+(( ram >= 1024 && ram + swap >= 1840 )) || { echo "Insufficient RAM/swap headroom for safe build; active websites untouched."; free -m; exit 1; }
 cap=$((ram-384)); ((cap>1536)) && cap=1536
 swapcap=$((swap>768?768:swap))
 # Dedicated non-login builder cannot read root credentials or production service environment.
@@ -44,7 +44,7 @@ chown -Rh eclat-build:eclat-build "$candidate"
 echo "Building exact main $sha; current release remains live."
 systemd-run --wait --pipe --collect --unit="eclat-build-$sha" \
   -p User=eclat-build -p Group=eclat-build -p MemoryMax="$cap"M -p MemorySwapMax="$swapcap"M \
-  -p CPUQuota=100% -p Nice=10 -p IOWeight=25 -p PrivateTmp=true -p NoNewPrivileges=true \
+  -p WorkingDirectory="$candidate" -p CPUQuota=100% -p Nice=10 -p IOWeight=25 -p PrivateTmp=true -p NoNewPrivileges=true \
   -p ProtectHome=true -p ProtectSystem=strict -p "ReadWritePaths=$candidate" \
   -p "InaccessiblePaths=/etc/eclatbytuba /srv/eclatbytuba" \
   /usr/bin/env -i PATH="$nodedir:/usr/bin:/bin" /bin/bash "$candidate/deploy/native/build-vps-candidate.sh" "$candidate"
@@ -68,6 +68,7 @@ export ECLAT_NODE_BIN="$nodebin"
 bash deploy/native/upgrade-release.sh "$sha" --apply-additive --prepared
 systemctl is-active eclat-web.service eclat-admin.service eclat-email.timer
 python3 scripts/live-readiness.py
+python3 scripts/merchant-feed-check.py
 df -h /
 echo "Active release: $(readlink -f "$base/current")"
 echo "No archive created. Previous active release retained for rollback; build scratch removed."
