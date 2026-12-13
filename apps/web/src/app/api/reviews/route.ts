@@ -1,101 +1,43 @@
-import { NextRequest, NextResponse } from "next/server";
-import {
-  getProductReviews,
-  getReviewStats,
-  createReview,prisma,
-} from "@eclat/db";
-import { rateLimit, RATE_LIMITS, clientKey } from "@eclat/config";
-import { requireAdminApiSecret } from "@eclat/auth";
+import {NextRequest,NextResponse} from "next/server";
+import {getProductReviews,requestReviewCode,submitVerifiedReview} from "@eclat/db";
+import {rateLimit,clientKey,siteConfig} from "@eclat/config";
+import {requireAdminApiSecret} from "@eclat/auth";
 
-/** Public: product reviews + submit. Admin list/moderate → admin app. */
-export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const productId = searchParams.get("productId");
-    const admin = searchParams.get("admin") === "true";
-
-    if (admin) {
-      if (!requireAdminApiSecret(req)) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      }
-      return NextResponse.json(
-        { error: "Use admin app reviews API" },
-        { status: 410 }
-      );
-    }
-
-    if (!productId) {
-      return NextResponse.json({ error: "productId required" }, { status: 400 });
-    }
-
-    const [reviews, stats] = await Promise.all([
-      getProductReviews(productId),
-      getReviewStats(productId),
-    ]);
-    return NextResponse.json({ reviews: reviews.map(({id,authorName,rating,title,body,imageUrl,createdAt})=>({id,authorName,rating,title,body,imageUrl,createdAt})), stats });
-  } catch (e: unknown) {
-    const message = "Failed to load reviews";
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
+const reply=(body:object,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
+const id=(v:unknown):v is string=>typeof v==="string"&&/^[\w-]{1,180}$/.test(v);
+const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v);
+export async function GET(req:NextRequest){
+  try{
+    const productId=req.nextUrl.searchParams.get("productId");
+    if(req.nextUrl.searchParams.get("admin")==="true")return reply({error:"Use admin app reviews API"},requireAdminApiSecret(req)?410:401);
+    if(!id(productId))return reply({error:"Product required"},400);
+    const reviews=(await getProductReviews(productId)).map(({id,authorName,rating,title,body,imageUrl,createdAt})=>({id,authorName,rating,title,body,imageUrl,createdAt}));
+    return reply({reviews,stats:{count:reviews.length,average:reviews.length?reviews.reduce((n,r)=>n+r.rating,0)/reviews.length:0}});
+  }catch{return reply({error:"Unable to load reviews."},503)}
 }
-
-export async function POST(req: NextRequest) {
-  try {
-    const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      req.headers.get("x-real-ip") ||
-      "unknown";
-    const rl = rateLimit({
-      key: clientKey("review", ip),
-      limit: RATE_LIMITS.review.limit,
-      windowMs: RATE_LIMITS.review.windowMs,
-    });
-    if (!rl.success) {
-      return NextResponse.json(
-        { error: "Too many review submissions. Try again later." },
-        { status: 429 }
-      );
+export async function POST(req:NextRequest){
+  try{
+    if(req.headers.get("origin")!==new URL(siteConfig.url).origin)return reply({error:"Invalid request."},403);
+    if(!req.headers.get("content-type")?.toLowerCase().startsWith("application/json"))return reply({error:"Invalid request."},415);
+    const ip=req.headers.get("x-real-ip")||req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";
+    const raw=await req.text();
+    if(raw.length>8192)return reply({error:"Request too large."},413);
+    let b;try{b=JSON.parse(raw)}catch{return reply({error:"Invalid request."},400)}
+    if(!b||!id(b.productId))return reply({error:"Product required."},400);
+    if(b.action==="request"){
+      if(!rateLimit({key:clientKey("review-code",ip),limit:5,windowMs:3600000}).success)return reply({error:"Too many requests. Try again later."},429);
+      if(typeof b.email!=="string"||b.email.length>254||!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(b.email.trim()))return reply({error:"Enter a valid email."},400);
+      const requestId=await requestReviewCode(b.productId,b.email.trim().toLowerCase());
+      return reply({requestId,message:"If this email matches an eligible delivered purchase, a verification code will be sent. Check your inbox and spam folder."},202);
     }
-
-    const body = await req.json();
-    if (!body.productId || !body.orderId || !body.authorEmail || !body.rating) {
-      return NextResponse.json(
-        { error: "productId, orderId, authorEmail, and rating are required" },
-        { status: 400 }
-      );
+    if(b.action==="submit"){
+      if(!rateLimit({key:clientKey("review-submit",ip),limit:30,windowMs:3600000}).success)return reply({error:"Too many attempts. Try again later."},429);
+      if(!uuid(b.requestId)||typeof b.code!=="string"||!/^[a-f0-9]{12}$/i.test(b.code.trim())||typeof b.authorName!=="string"||!b.authorName.trim()||b.authorName.length>80||/[<>@\r\n]/.test(b.authorName)||!Number.isInteger(b.rating)||b.rating<1||b.rating>5||typeof b.body!=="string"||b.body.trim().length<10||b.body.length>2000)return reply({error:"Check your code, display name, rating and review (10–2000 characters)."},400);
+      const ok=await submitVerifiedReview({requestId:b.requestId,productId:b.productId,code:b.code.trim(),authorName:b.authorName.trim(),rating:b.rating,body:b.body.trim()});
+      if(!ok)return reply({error:"Code invalid, expired, or review already submitted. Request a new code if needed."},400);
+      return reply({message:"Email verified. Thank you! Your review will appear after moderation."},201);
     }
-
-    if(typeof body.orderId!=="string"||typeof body.authorEmail!=="string"||typeof body.productId!=="string"||!Number.isInteger(Number(body.rating))||Number(body.rating)<1||Number(body.rating)>5||([["authorName",100],["title",150],["body",2000]] as const).some(([k,n])=>body[k]!==undefined&&(typeof body[k]!=="string"||body[k].length>n)))return NextResponse.json({error:"Check your review details."},{status:400});
-    const order=await prisma.order.findFirst({where:{orderNumber:body.orderId.trim().toUpperCase(),email:body.authorEmail.trim().toLowerCase(),status:"DELIVERED"},select:{id:true}});if(!order)return NextResponse.json({error:"No eligible matching order."},{status:400});
-    await createReview({
-      productId: body.productId,
-      orderId: order.id,
-      authorEmail: body.authorEmail,
-      authorName: body.authorName,
-      rating: Number(body.rating),
-      title: body.title,
-      body: body.body,
-
-    });
-
-    return NextResponse.json(
-      {
-        message: "Thank you for sharing your experience! Your review will appear after moderation.",
-      },
-      { status: 201 }
-    );
-  } catch (e: unknown) {
-    const message = "Unable to submit this review. Check your order details."
-    return NextResponse.json({ error: message }, { status: 400 });
-  }
+    return reply({error:"Choose email verification first."},400);
+  }catch{return reply({error:"Unable to process your review. Please try again."},503)}
 }
-
-export async function PATCH(req: NextRequest) {
-  if (!requireAdminApiSecret(req)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  return NextResponse.json(
-    { error: "Use admin app reviews API" },
-    { status: 410 }
-  );
-}
+export async function PATCH(req:NextRequest){return reply({error:"Use admin app reviews API"},requireAdminApiSecret(req)?410:401)}
