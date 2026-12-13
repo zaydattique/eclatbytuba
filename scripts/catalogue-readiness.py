@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Owner-operated, read-only catalogue coverage and Merchant gate audit."""
+import collections,json,subprocess,urllib.request,urllib.error,urllib.parse,xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+BASE="https://eclatbytuba.store"
+PREMIUM={"rhode-lip-tint","4-rhode-lip-peptide","kiko-3d-hydra-lipgloss","3-givenchy-rouge-grain-lipstick-set","givenchy-matte-lipstick-nude"}
+def load():
+    sql="""SELECT coalesce(jsonb_agg(to_jsonb(p)),'[]'::jsonb) FROM (
+      SELECT p.id,p.slug,p.name,p.images,p.metadata,p.price,p.inventory,p."trackInventory",
+        c.slug AS category,coalesce((SELECT jsonb_agg(jsonb_build_object('id',v.id,'name',v.name,'active',v."isActive",'image',v."imageUrl",'price',v.price,'inventory',v.inventory)) FROM product_variants v WHERE v."productId"=p.id),'[]'::jsonb) AS variants
+      FROM products p LEFT JOIN categories c ON c.id=p."categoryId" WHERE p."isActive"
+    ) p"""
+    return json.loads(subprocess.check_output(["runuser","-u","postgres","--","psql","-XqAt","-v","ON_ERROR_STOP=1","-d","eclatbytuba","-c","BEGIN READ ONLY; "+sql+"; COMMIT;"],text=True).strip())
+def fetch(path):
+    with urllib.request.urlopen(BASE+path,timeout=30) as r:return r.read(8*1024*1024)
+def record(v):return v if isinstance(v,dict) else {}
+def photo(v):
+    if not isinstance(v,str):return False
+    import re
+    u=urllib.parse.urlsplit(urllib.parse.urljoin(BASE,v))
+    return u.scheme=="https" and u.netloc=="eclatbytuba.store" and not u.query and not u.fragment and bool(re.fullmatch(r"/media/(catalog|uploads)/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)",u.path,re.I))
+def gtin(v):
+    return isinstance(v,str) and len(v) in (8,12,13,14) and v.isascii() and v.isdigit() and int(v)>0 and (10-sum(int(d)*(3 if i%2==0 else 1) for i,d in enumerate(reversed(v[:-1])))%10)%10==int(v[-1])
+def group(p):
+    return 0 if p["slug"] in PREMIUM else 1 if p["category"]=="cosmetic-kits" else 2
+class Links(HTMLParser):
+    def __init__(self):super().__init__();self.paths=set()
+    def handle_starttag(self,tag,attrs):
+        if tag=="a":
+            href=dict(attrs).get("href")
+            if href:self.paths.add(urllib.parse.urlsplit(href).path)
+def main():
+    products=load()
+    paths={"/products/"+p["slug"] for p in products}
+    sitemap={urllib.parse.urlsplit(n.text).path for n in ET.fromstring(fetch("/sitemap.xml")).findall("{*}url/{*}loc")}
+    links=Links();links.feed(fetch("/site-map").decode())
+    print("Active products:",len(paths),"XML sitemap coverage:",len(paths&sitemap),"HTML sitemap coverage:",len(paths&links.paths))
+    for path in sorted((paths-sitemap)|(paths-links.paths)):print("DISCOVERY GAP:",path)
+    totals=collections.Counter();eligible=set();count=0
+    for p in sorted(products,key=lambda p:(group(p),p["slug"])):
+        m=record(p["metadata"]);merchant=record(m.get("merchant"))
+        common=[]
+        if not isinstance(m.get("brand"),str) or not m["brand"].strip() or len(m["brand"])>100:common.append("brand")
+        if m.get("discoveryApproved") is not True:common.append("identity/photo approval")
+        if merchant.get("approved") is not True or merchant.get("condition")!="new":common.append("merchant approval/new condition")
+        variants=p["variants"]
+        options=[(v["id"],v["image"],v["price"] if v["price"] is not None else p["price"],record(record(merchant.get("variants")).get(v["id"]))) for v in variants if v["active"]] if variants else [(p["id"],(p["images"] or [None])[0],p["price"],merchant)]
+        if not options:totals["no active shade"]+=1;print("BLOCKED",p["slug"],"| no active shade");continue
+        issues=collections.Counter();ready=0
+        for oid,img,price,identity in options:
+            missing=list(common)
+            if not photo(img):missing.append("approved local photo URL")
+            if not isinstance(price,(int,float)) or price<=0:missing.append("price")
+            mpn=identity.get("mpn");hasid=gtin(identity.get("gtin")) or (isinstance(mpn,str) and 0<len(mpn.strip())<=70)
+            if not hasid and identity.get("noIdentifiers") is not True:missing.append("GTIN/MPN or confirmed absence")
+            if missing:issues.update(missing);totals.update(missing)
+            else:ready+=1;eligible.add(oid)
+        count+=ready
+        print(("READY" if ready==len(options) else "PARTIAL" if ready else "BLOCKED"),p["slug"],str(ready)+"/"+str(len(options)),"|",", ".join(k+" ("+str(v)+")" for k,v in issues.items()))
+    print("Expected eligible offers:",count)
+    print("Missing fields across offers:",dict(totals))
+    try:
+        root=ET.fromstring(fetch("/feeds/google.xml"))
+        ids={i.findtext("{http://base.google.com/ns/1.0}id") for i in root.findall("./channel/item")}
+        print("Live feed offers:",len(ids),"missing expected IDs:",len(eligible-ids),"unexpected IDs:",len(ids-eligible))
+    except urllib.error.HTTPError as e:print("Live Merchant feed HTTP",e.code)
+    print("This is technical coverage and catalogue eligibility, not Google's indexed-page count or acceptance.")
+    if paths-sitemap or paths-links.paths:raise SystemExit(1)
+if __name__=="__main__":main()
