@@ -15,7 +15,16 @@ new="$base/releases/$sha"
 [[ -L "$base/current" && "$old" == "$base/releases/"* && -d "$old" ]]
 exec 9>/run/lock/eclat-vps-build.lock
 flock -n 9 || { echo "Eclat build already running"; exit 1; }
-if [[ "$old" == "$new" ]]; then python3 scripts/live-readiness.py; python3 scripts/merchant-feed-check.py; exit; fi
+check_merchant(){
+  local rc=0
+  python3 scripts/merchant-feed-check.py || rc=$?
+  case "$rc" in
+    0) echo "Merchant feed verification passed.";;
+    2) echo "Store deployment healthy; Merchant feed pending catalogue approvals. Do not fetch an empty feed.";;
+    *) echo "Store deployment active; Merchant integration verification failed." ; return "$rc";;
+  esac
+}
+if [[ "$old" == "$new" ]]; then python3 scripts/live-readiness.py; check_merchant; exit; fi
 [[ ! -e "$new" && ! -L "$new" ]] || { echo "Candidate already exists; inspect before reusing or deleting."; exit 1; }
 systemctl is-active --quiet eclat-web.service
 systemctl is-active --quiet eclat-admin.service
@@ -72,7 +81,7 @@ export ECLAT_NODE_BIN="$nodebin"
 bash deploy/native/upgrade-release.sh "$sha" --apply-additive --prepared
 systemctl is-active eclat-web.service eclat-admin.service eclat-email.timer
 python3 scripts/live-readiness.py
-python3 scripts/merchant-feed-check.py
+check_merchant
 df -h /
 echo "Active release: $(readlink -f "$base/current")"
 echo "No archive created. Previous active release retained for rollback; build scratch removed."
