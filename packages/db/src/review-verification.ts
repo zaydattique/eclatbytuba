@@ -43,7 +43,7 @@ export async function workReviewCodes(){
   const now=new Date();
   await prisma.reviewChallenge.updateMany({where:{OR:[{expiresAt:{lte:now}},{status:"SENDING",createdAt:{lt:new Date(now.getTime()-10*MINUTE)}}],status:{in:["PENDING","SENDING","SENT"]}},data:{status:"EXPIRED",codeHash:null}});
   await prisma.reviewChallenge.deleteMany({where:{createdAt:{lt:new Date(now.getTime()-24*60*MINUTE)}}});
-  const jobs=await prisma.reviewChallenge.findMany({where:{status:"PENDING",expiresAt:{gt:now}},include:{order:{select:{email:true,status:true}},product:{select:{name:true,isActive:true}}},take:5,orderBy:{createdAt:"asc"}});
+  const jobs=await prisma.reviewChallenge.findMany({where:{status:"PENDING",expiresAt:{gt:now}},include:{order:{select:{email:true,status:true}},product:{select:{isActive:true}}},take:2,orderBy:{createdAt:"asc"}});
   for(const job of jobs){
     const claim=await prisma.reviewChallenge.updateMany({where:{id:job.id,status:"PENDING",expiresAt:{gt:new Date()}},data:{status:"SENDING"}});
     if(claim.count!==1)continue;
