@@ -24,7 +24,7 @@ check_merchant(){
     *) echo "Store deployment active; Merchant integration verification failed." ; return "$rc";;
   esac
 }
-if [[ "$old" == "$new" ]]; then python3 scripts/live-readiness.py; check_merchant; exit; fi
+if [[ "$old" == "$new" ]]; then python3 scripts/live-readiness.py; python3 scripts/catalogue-readiness.py; check_merchant; exit; fi
 [[ ! -e "$new" && ! -L "$new" ]] || { echo "Candidate already exists; inspect before reusing or deleting."; exit 1; }
 systemctl is-active --quiet eclat-web.service
 systemctl is-active --quiet eclat-admin.service
@@ -81,6 +81,7 @@ export ECLAT_NODE_BIN="$nodebin"
 bash deploy/native/upgrade-release.sh "$sha" --apply-additive --prepared
 systemctl is-active eclat-web.service eclat-admin.service eclat-email.timer
 python3 scripts/live-readiness.py
+python3 scripts/catalogue-readiness.py
 check_merchant
 df -h /
 echo "Active release: $(readlink -f "$base/current")"
