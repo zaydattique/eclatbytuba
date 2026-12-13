@@ -11,7 +11,7 @@ function seoText(v:unknown,max:number){if(typeof v!=="string"||v.length>max||/[<
 function description(v:unknown){if(typeof v!=="string"||v.length>10000)throw new CheckoutError("Invalid description.");return v;}
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==="object"&&!Array.isArray(v);
 function verifiedPhoto(v:unknown){if(typeof v!=="string"||v.includes(".."))return false;try{const base=process.env.NEXT_PUBLIC_APP_URL||"https://eclatbytuba.store";const u=new URL(v,base);return u.origin===new URL(base).origin&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/media\/(?:catalog|uploads)\/[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp)$/i.test(u.pathname)}catch{return false}}
-function identifier(v:unknown){if(!record(v))bad("Enter product identifiers.");const row=v as Record<string,unknown>;const gtin=typeof row.gtin==="string"?row.gtin.trim():"",mpn=typeof row.mpn==="string"?row.mpn.trim():"";if(gtin){if(!/^(?:\d{8}|\d{12,14})$/.test(gtin)||/^0+$/.test(gtin))bad("Invalid GTIN.");const digits=[...gtin].map(Number),check=digits.pop();if((10-digits.reverse().reduce((sum,d,i)=>sum+d*(i%2===0?3:1),0)%10)%10!==check)bad("GTIN checksum is invalid.");}if(mpn.length>70||/[<>]/.test(mpn))bad("Invalid MPN.");return {gtin,mpn}}
+function identifier(v:unknown){if(!record(v))bad("Enter product identifiers.");const row=v as Record<string,unknown>;const gtin=typeof row.gtin==="string"?row.gtin.trim():"",mpn=typeof row.mpn==="string"?row.mpn.trim():"";if(gtin){if(!/^(?:\d{8}|\d{12,14})$/.test(gtin)||/^0+$/.test(gtin))bad("Invalid GTIN.");const digits=[...gtin].map(Number),check=digits.pop();if((10-digits.reverse().reduce((sum,d,i)=>sum+d*(i%2===0?3:1),0)%10)%10!==check)bad("GTIN checksum is invalid.");}if(mpn.length>70||/[<>]/.test(mpn))bad("Invalid MPN.");const noIdentifiers=row.noIdentifiers===true;if(noIdentifiers&&(gtin||mpn))bad("Choose either verified identifiers or confirmed absence, not both.");return {gtin,mpn,noIdentifiers}}
 function fail(e:unknown){return e instanceof CheckoutError?NextResponse.json({error:e.message},{status:e.status}):e instanceof Prisma.PrismaClientKnownRequestError&&e.code==="P2034"?NextResponse.json({error:"Stock or product changed. Reload before saving."},{status:409}):NextResponse.json({error:"Unable to save product."},{status:500});}
 export async function GET(req:NextRequest){
  const actor=await requireAdminSession(req);if(!actor)return NextResponse.json({error:"Unauthorized"},{status:401});
@@ -52,14 +52,14 @@ export async function PUT(req:NextRequest){
      if(!record(d)||typeof d.approved!=="boolean"||typeof d.merchantApproved!=="boolean"||typeof d.brand!=="string"||d.brand.length>100||/[<>]/.test(d.brand))bad("Invalid discovery approval.");
      if(d.merchantApproved&&!d.approved)bad("Approve factual product identity first.");
      const active=p.variants.filter(v=>v.isActive);
-     const ids:Record<string,{gtin:string;mpn:string}>={};
-     let base={gtin:"",mpn:""};
+     const ids:Record<string,{gtin:string;mpn:string;noIdentifiers:boolean}>={};
+     let base={gtin:"",mpn:"",noIdentifiers:false};
      if(d.approved){
        if(p.variants.length&&!active.length)bad("No active shade to approve.");
        if(!String(d.brand).trim()||!verifiedPhoto(nextImages[0])||active.some(v=>!verifiedPhoto(b.variants.find((x:{id:string})=>x.id===v.id)?.imageUrl??v.imageUrl)))bad("A verified brand and local product photos, including each active shade, are required.");
        if(d.merchantApproved){
-         if(active.length){for(const v of active){const value=identifier(record(d.identifiers)?d.identifiers[v.id]:null);if(!value.gtin&&!value.mpn)bad("Enter a verified GTIN or MPN for every active shade.");ids[v.id]=value;}}
-         else {base=identifier(d.base);if(!base.gtin&&!base.mpn)bad("Enter a verified GTIN or MPN.");}
+         if(active.length){for(const v of active){const value=identifier(record(d.identifiers)?d.identifiers[v.id]:null);if(!value.gtin&&!value.mpn&&!value.noIdentifiers)bad("Enter a verified GTIN or MPN for every active shade, or confirm that neither exists.");ids[v.id]=value;}}
+         else {base=identifier(d.base);if(!base.gtin&&!base.mpn&&!base.noIdentifiers)bad("Enter a verified GTIN or MPN, or confirm that neither exists.");}
        }
      }
      metadata.brand=String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={approved:d.merchantApproved===true,condition:"new",...base,variants:ids} as Prisma.JsonObject;
