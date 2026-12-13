@@ -332,9 +332,13 @@ export async function createReview(input: {
   });
 }
 
-export async function moderateReview(id: string, isApproved: boolean) {
-  const { prisma } = await import("./index");
-  return prisma.review.update({ where: { id }, data: { isApproved } });
+export async function moderateReview(id:string,isApproved:boolean,actorId?:string,reason?:string){
+  const {prisma}=await import("./index");
+  return prisma.$transaction(async tx=>{
+    const review=await tx.review.update({where:{id},data:{isApproved}});
+    if(actorId)await tx.adminAudit.create({data:{actor:actorId,action:"REVIEW_MODERATION",target:id,detail:{approved:isApproved,reason:reason||"Moderation review"}}});
+    return review;
+  });
 }
 
 export async function getDashboardStats() {
