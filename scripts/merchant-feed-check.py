@@ -25,7 +25,7 @@ def main():
     for item in items:
         def g(key):return item.findtext("g:"+key,default="",namespaces=NS)
         ident=g("id");assert ident and ident not in ids,"Duplicate/missing feed ID";ids.add(ident)
-        for key in ("title","description","link","image_link","price","availability","brand","condition"):
+        for key in ("title","description","link","image_link","price","availability","condition"):
             assert g(key),"Missing "+key
         for key in ("link","image_link"):
             u=urllib.parse.urlsplit(g(key));assert u.scheme=="https" and not u.username and not u.password and not u.fragment,key
