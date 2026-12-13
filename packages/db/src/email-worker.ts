@@ -15,7 +15,7 @@ async function work(){
     if(locked.count!==1)continue;
     const fence={id:job.id,status:"SENDING",attempts:job.attempts+1};
     try{
-      const order=await prisma.order.findUniqueOrThrow({where:{id:job.orderId},include:{items:true}});
+      const order=await prisma.order.findUniqueOrThrow({where:{id:job.orderId},include:{items:{include:{product:{select:{slug:true}}}}}});
       const providerId=await sendQueuedOrderEmail(order,job.kind,job.id);
       await prisma.emailJob.updateMany({where:fence,data:{status:"SENT",providerId,sentAt:new Date(),lockedUntil:null,lastError:null}});
     }catch(e){
