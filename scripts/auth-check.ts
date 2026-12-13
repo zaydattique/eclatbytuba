@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
+import {merchantPhotoUrl,validMerchantGtin} from "../packages/config/src/merchant";
 import {pbkdf2Sync} from "node:crypto";
 import {authenticateAdmin,createSessionToken,verifySessionToken} from "../packages/auth/src/index";
 async function main(){
+ assert.ok(merchantPhotoUrl("/media/uploads/sample.jpg"));
+ assert.ok(merchantPhotoUrl("https://cdn.shopify.com/s/files/1/0765/0679/1981/files/sample.png?v=123"));
+ assert.equal(merchantPhotoUrl("https://cdn.shopify.com/s/files/1/0000/0000/0000/files/sample.png"),null);
+ assert.equal(merchantPhotoUrl("https://cdn.shopify.com.evil.test/s/files/1/0765/0679/1981/files/sample.png"),null);
+ assert.equal(merchantPhotoUrl("https://user:pass@cdn.shopify.com/s/files/1/0765/0679/1981/files/sample.png"),null);
+ assert.equal(merchantPhotoUrl("https://cdn.shopify.com/s/files/1/0765/0679/1981/files/sample.png?token=secret"),null);
+ assert.equal(validMerchantGtin("4006381333931"),true);
+ assert.equal(validMerchantGtin("4006381333932"),false);
  const p="isolated-ci-password-long";
  const salt=Buffer.alloc(16,1);
  process.env.ADMIN_EMAIL="owner@example.test";
