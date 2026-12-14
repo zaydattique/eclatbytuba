@@ -216,3 +216,6 @@ Created branch from Phase 2 source handoff. Added dashboard COD buckets, differe
 
 ## 2026-12-14 — Audit Phase 3 source handoff
 Admin editor, media, inventory, content, exports, discount, reviews and activity workflows; DB-backed shared rate limits, owner revocation, upload re-encoding, privacy and email queue improvements; explicit isolated verification and separate additive migration approval. 25 local checks passed; full runtime acceptance pending. No production or Google changes.
+
+### Low-storage VPS verification follow-up
+Removed fixed 3 GiB build admission gate at owner request. Candidate disk usage monitored with a 256 MiB emergency reserve; hardlink install, no side-effect cache, disposable package store removed after Prisma generation, per-app build caches removed early. Candidate stage logs retained. Production backup/switch, RAM isolation and security checks unchanged; VPS acceptance pending.
