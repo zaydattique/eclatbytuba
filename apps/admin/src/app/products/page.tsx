@@ -1,5 +1,5 @@
 import {requirePage} from "@/lib/access";
-import {merchantPhotoUrl,validMerchantGtin} from "@eclat/config";
+import {merchantPhotoUrl,merchantBrand,merchantIdentity} from "@eclat/config";
 import Link from "next/link";
 import { Badge, Button } from "@eclat/ui";
 import { getAdminProducts } from "@/lib/data";
@@ -10,23 +10,17 @@ const premium=new Set(["rhode-lip-tint","4-rhode-lip-peptide","kiko-3d-hydra-lip
 function group(p:any){return premium.has(p.slug)||p.category?.slug==="premium"?0:p.category?.slug==="cosmetic-kits"||/\b(?:makeup|glam|beauty|lip essentials|lip tint)\b.*\b(?:kit|bundle|deal)\b/i.test(p.name)?1:2}
 const photoStatus=(v:unknown)=>typeof v!=="string"||!v.trim()?"missing":merchantPhotoUrl(v)?"allowed":"rejected";
 const localPhoto=(v:unknown)=>photoStatus(v)==="allowed";
-function hasIdentifier(v:any){
-  const g=v?.gtin,mpn=typeof v?.mpn==="string"?v.mpn.trim():"";
-  const gtin=validMerchantGtin(g);
-  if((g&&!gtin)||(mpn&&(mpn.length>70||/[<>]/.test(mpn)))||(v?.noIdentifiers===true&&(g||mpn)))return false;
-  return gtin||!!mpn||v?.noIdentifiers===true;
-}
 function searchGaps(p:any){
   const variants=p.variants||[],active=variants.filter((v:any)=>v.isActive);
   const metadata=p.metadata||{},merchant=metadata.merchant||{};
-  const brand=typeof metadata.brand==="string"&&metadata.brand.length<=100&&(metadata.unbranded===true?!metadata.brand.trim():!!metadata.brand.trim());
+  const brandValue=merchantBrand(metadata),brand=brandValue!==null;
   const approved=metadata.discoveryApproved===true&&merchant.approved===true&&merchant.condition==="new"&&brand;
   const options=variants.length?active.map((v:any)=>({photo:v.imageUrl,id:merchant.variants?.[v.id],price:Number(v.price??p.price)})):[{photo:p.images?.[0],id:merchant,price:Number(p.price)}];
-  const eligible=approved?options.filter((v:any)=>localPhoto(v.photo)&&hasIdentifier(v.id)&&Number.isFinite(v.price)&&v.price>0).length:0;
+  const eligible=approved?options.filter((v:any)=>localPhoto(v.photo)&&merchantIdentity(v.id,brandValue??"")&&Number.isFinite(v.price)&&v.price>0).length:0;
   const parentPhoto=photoStatus(p.images?.[0]);
   const shadePhotos=active.map((v:any)=>photoStatus(v.imageUrl));
   const photoStates=[parentPhoto,...shadePhotos];
-  const identifierGap=!options.length||options.some((v:any)=>!hasIdentifier(v.id));
+  const identifierGap=!options.length||options.some((v:any)=>!merchantIdentity(v.id,brandValue??""));
   return {photoGap:photoStates.some(v=>v!=="allowed"),missingPhoto:photoStates.includes("missing"),rejectedPhoto:photoStates.includes("rejected"),parentPhoto,missingShade:shadePhotos.filter((v:string)=>v==="missing").length,identifierGap,approvalGap:metadata.discoveryApproved!==true||merchant.approved!==true||merchant.condition!=="new",identityGap:!approved||identifierGap,eligible,total:options.length,brand};
 }
 
