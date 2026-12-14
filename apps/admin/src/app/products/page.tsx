@@ -16,7 +16,7 @@ function searchGaps(p:any){
   const brandValue=merchantBrand(metadata),brand=brandValue!==null;
   const approved=metadata.discoveryApproved===true&&merchant.approved===true&&merchant.condition==="new"&&brand;
   const options=variants.length?active.map((v:any)=>({photo:v.imageUrl,id:merchant.variants?.[v.id],price:Number(v.price??p.price)})):[{photo:p.images?.[0],id:merchant,price:Number(p.price)}];
-  const eligible=approved?options.filter((v:any)=>localPhoto(v.photo)&&merchantIdentity(v.id,brandValue??"")&&Number.isFinite(v.price)&&v.price>0).length:0;
+  const eligible=approved&&localPhoto(p.images?.[0])?options.filter((v:any)=>localPhoto(v.photo)&&merchantIdentity(v.id,brandValue??"")&&Number.isFinite(v.price)&&v.price>0).length:0;
   const parentPhoto=photoStatus(p.images?.[0]);
   const shadePhotos=active.map((v:any)=>photoStatus(v.imageUrl));
   const photoStates=[parentPhoto,...shadePhotos];
