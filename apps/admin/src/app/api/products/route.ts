@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {prisma,getProducts,getProductById,createProduct,CheckoutError,Prisma} from "@eclat/db";
-import {merchantPhotoUrl,merchantIdentity,merchantBrand} from "@eclat/config";
+import {merchantPhotoUrl,merchantIdentity,merchantBrand,merchantDistinctPhotos} from "@eclat/config";
 import {requireAdminSession} from "@/lib/access";
 const bad=(message:string):never=>{throw new CheckoutError(message);};
 function price(v:unknown){if((typeof v!=="string"&&typeof v!=="number")||String(v).trim()===""||!/^\d{1,8}(?:\.\d{1,2})?$/.test(String(v))||Number(v)<=0)throw new CheckoutError("Enter a valid PKR price.");return Number(v);}
@@ -11,7 +11,6 @@ function images(v:unknown):string[]{if(!Array.isArray(v)||v.length>30||v.some(x=
 function seoText(v:unknown,max:number){if(typeof v!=="string"||v.length>max||/[<>]/.test(v)||/100\s*%\s*original/i.test(v))throw new CheckoutError("Check SEO text length and wording.");return v.trim();}
 function description(v:unknown){if(typeof v!=="string"||v.length>10000)throw new CheckoutError("Invalid description.");return v;}
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==="object"&&!Array.isArray(v);
-const verifiedPhoto=(v:unknown)=>!!merchantPhotoUrl(v);
 function identifier(v:unknown){if(!record(v))bad("Enter product identifiers.");const row=v as Record<string,unknown>;const gtin=typeof row.gtin==="string"?row.gtin.trim():"",mpn=typeof row.mpn==="string"?row.mpn.trim():"";if(gtin){if(!/^(?:\d{8}|\d{12,14})$/.test(gtin)||/^0+$/.test(gtin))bad("Invalid GTIN.");const digits=[...gtin].map(Number),check=digits.pop();if((10-digits.reverse().reduce((sum,d,i)=>sum+d*(i%2===0?3:1),0)%10)%10!==check)bad("GTIN checksum is invalid.");}if(mpn.length>70||/[<>]/.test(mpn))bad("Invalid MPN.");const noIdentifiers=row.noIdentifiers===true;if(noIdentifiers&&(gtin||mpn))bad("Choose either verified identifiers or confirmed absence, not both.");return {gtin,mpn,noIdentifiers}}
 function fail(e:unknown){return e instanceof CheckoutError?NextResponse.json({error:e.message},{status:e.status}):e instanceof Prisma.PrismaClientKnownRequestError&&e.code==="P2034"?NextResponse.json({error:"Stock or product changed. Reload before saving."},{status:409}):NextResponse.json({error:"Unable to save product."},{status:500});}
 export async function GET(req:NextRequest){
@@ -57,7 +56,7 @@ export async function PUT(req:NextRequest){
      let base={gtin:"",mpn:"",noIdentifiers:false};
      if(d.approved){
        if(p.variants.length&&!active.length)bad("No active shade to approve.");
-       if((!String(d.brand).trim()&&d.unbranded!==true)||(!!String(d.brand).trim()&&d.unbranded===true)||!verifiedPhoto(nextImages[0])||active.some(v=>!verifiedPhoto(b.variants.find((x:{id:string})=>x.id===v.id)?.imageUrl??v.imageUrl)))bad("A verified brand or confirmed unbranded status, plus permitted photos of the product and active shades, are required.");
+       if((!String(d.brand).trim()&&d.unbranded!==true)||(!!String(d.brand).trim()&&d.unbranded===true)||!merchantDistinctPhotos(nextImages[0],active.map(v=>{const incoming=b.variants.find((x:{id:string})=>x.id===v.id);return incoming?.imageUrl!==undefined?incoming.imageUrl:v.imageUrl})))bad("A verified brand or confirmed unbranded status, plus distinct permitted photos of the product and every active shade, are required.");
        if(d.merchantApproved){
          if(active.length){for(const v of active){const value=identifier(record(d.identifiers)?d.identifiers[v.id]:null);if(!merchantIdentity(value,String(d.brand).trim()))bad("Enter a verified GTIN or MPN for every active shade, or confirm that neither exists.");ids[v.id]=value;}}
          else {base=identifier(d.base);if(!merchantIdentity(base,String(d.brand).trim()))bad("Enter a verified GTIN or MPN, or confirm that neither exists.");}
@@ -90,7 +89,7 @@ export async function PATCH(req:NextRequest){
     const p=await tx.product.findUnique({where:{id:row.id},include:{variants:true}});
     if(!p||!p.isActive||p.updatedAt.getTime()!==expected.getTime())throw new CheckoutError("A selected product changed. Reload the batch.",409);
     const active=p.variants.filter(v=>v.isActive);
-    if(!verifiedPhoto(p.images[0])||active.some(v=>!verifiedPhoto(v.imageUrl))||p.variants.length&&!active.length)bad(p.name+": valid main and active shade photos required.");
+    if(!merchantDistinctPhotos(p.images[0],active.map(v=>v.imageUrl))||p.variants.length&&!active.length)bad(p.name+": distinct valid main and active shade photos required.");
     const ids:Record<string,{gtin:string;mpn:string;noIdentifiers:boolean}>={};let base={gtin:"",mpn:"",noIdentifiers:false};
     const check=(input:unknown)=>{const value=identifier(input);if(!merchantIdentity(value,row.brand.trim()))bad(p.name+": enter a valid identifier (MPN requires brand) or confirm genuine absence.");return value};
     if(active.length){for(const v of active)ids[v.id]=check(record(row.identifiers)?row.identifiers[v.id]:null);}
