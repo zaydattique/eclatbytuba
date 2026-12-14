@@ -28,6 +28,7 @@ trap cleanup EXIT
 corepack enable --install-directory "$work/bin"
 [[ "$(pnpm --version)" == 9.12.0 ]]
 umask 022
+/usr/bin/python3 -c "from PIL import Image; assert Image.registered_extensions().get(\".webp\") == \"WEBP\""
 pnpm install --frozen-lockfile --store-dir "$work/store" --network-concurrency=2 --child-concurrency=1
 pnpm audit --prod --audit-level high
 python3 scripts/prepare-fonts.py
