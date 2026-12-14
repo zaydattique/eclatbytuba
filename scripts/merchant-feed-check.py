@@ -11,14 +11,32 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 def check_image(url):
-    # URL allowlist validated before calling; never follow redirects to arbitrary hosts.
-    req=urllib.request.Request(url,headers={"User-Agent":"Googlebot-Image/1.0","Accept":"image/*","Range":"bytes=0-31"})
-    with urllib.request.build_opener(NoRedirect()).open(req,timeout=12) as response:
-        data=response.read(32)
+    # Full decode, not a header signature. Keep the existing no-redirect allowlist.
+    import io, warnings
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        raise RuntimeError("Install Pillow in an isolated QA environment for --verify-images") from exc
+    req=urllib.request.Request(url,headers={"User-Agent":"Googlebot-Image/1.0","Accept":"image/*"})
+    limit=16*1024*1024
+    with urllib.request.build_opener(NoRedirect()).open(req,timeout=20) as response:
+        data=response.read(limit+1)
         kind=response.headers.get_content_type()
-        valid=(kind=="image/jpeg" and data.startswith(b"\xff\xd8\xff")) or (kind=="image/png" and data.startswith(b"\x89PNG\r\n\x1a\n")) or (kind=="image/webp" and data[:4]==b"RIFF" and data[8:12]==b"WEBP")
-        if response.status not in (200,206) or not valid:
-            raise ValueError("Response is not a supported image")
+        if response.status!=200 or len(data)>limit:
+            raise ValueError("Image response failed or exceeded 16 MiB")
+    formats={"image/jpeg":"JPEG","image/png":"PNG","image/webp":"WEBP"}
+    with warnings.catch_warnings():
+        warnings.simplefilter("error",Image.DecompressionBombWarning)
+        with Image.open(io.BytesIO(data)) as image:
+            if image.format!=formats.get(kind):
+                raise ValueError("Image format does not match response content type")
+            width,height=image.size
+            if min(width,height)<500 or width*height>40_000_000:
+                raise ValueError("Image dimensions outside QA limits (500x500 minimum, 40 MP maximum)")
+            image.verify()
+        with Image.open(io.BytesIO(data)) as image:
+            image.load()
+    return width,height
 
 def valid_gtin(value):
     return bool(re.fullmatch(r"(?:[0-9]{8}|[0-9]{12,14})",value)) and int(value)>0 and (10-sum(int(d)*(3 if i%2==0 else 1) for i,d in enumerate(reversed(value[:-1])))%10)%10==int(value[-1])
@@ -81,7 +99,7 @@ def main():
             try:check_image(url)
             except Exception as e:
                 failed+=1
-                print("IMAGE FAILED",",".join(offers),type(e).__name__,url)
+                print("IMAGE FAILED",",".join(offers),type(e).__name__,str(e) if isinstance(e,(ValueError,RuntimeError)) else "",url)
         print("Public image responses passed:",len(images)-failed,"/",len(images))
     print("This is feed eligibility, not Merchant Center acceptance.")
     if failed or (args.require_all and catalogue-products):
