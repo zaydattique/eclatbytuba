@@ -19,3 +19,24 @@ export function validMerchantGtin(v:unknown):v is string{
   const digits=[...v].map(Number),check=digits.pop();
   return (10-digits.reverse().reduce((s,n,i)=>s+n*(i%2===0?3:1),0)%10)%10===check;
 }
+
+export type MerchantIdentity={gtin:string;mpn:string;noIdentifiers:boolean};
+export function merchantIdentity(value:unknown,brand:string):MerchantIdentity|null{
+  if(!value||typeof value!=="object"||Array.isArray(value))return null;
+  const v=value as Record<string,unknown>;
+  const gtin=typeof v.gtin==="string"?v.gtin.trim():"",mpn=typeof v.mpn==="string"?v.mpn.trim():"";
+  const noIdentifiers=v.noIdentifiers===true;
+  if((gtin&&!validMerchantGtin(gtin))||(mpn&&(!brand||mpn.length>70||/[<>]/.test(mpn))))return null;
+  if(noIdentifiers?!!(gtin||mpn):!(gtin||mpn))return null;
+  return {gtin,mpn,noIdentifiers};
+}
+export function merchantBrand(metadata:unknown):string|null{
+  if(!metadata||typeof metadata!=="object"||Array.isArray(metadata))return null;
+  const m=metadata as Record<string,unknown>;
+  if(typeof m.brand!=="string"||m.brand.length>100||/[<>]/.test(m.brand))return null;
+  const brand=m.brand.trim();
+  return m.unbranded===true?(brand?null:""):(brand||null);
+}
+export function merchantOfferDescription(description:string,shade:string|null):string{
+  return (shade? "Selected shade: "+shade+". "+description:description).slice(0,5000);
+}
