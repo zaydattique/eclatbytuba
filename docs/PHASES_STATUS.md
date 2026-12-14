@@ -221,10 +221,10 @@ Current branch audit-100-phase-1. Reproduced in supplied audit is historical evi
 | 27 | 2 | Implemented matched-offer stock/budget resolution, including parent text enumerating shades; local regression passed. |
 | 28 | 2 | Implemented exact shade URI and result label; Quick Shop opens matched shade; pure rule regression passed, browser pending. |
 | 29 | 2 | Implemented distinct global and scoped search labels; visual hierarchy acceptance pending. |
-| 30 | 2 | Pending improvement; not a reproduced defect. |
-| 31 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 32 | 2 | Pending improvement; not a reproduced defect. |
-| 33 | 2 | Pending improvement; not a reproduced defect. |
+| 30 | 2 | Implemented: home header category strip removed; featured products appear before secondary discovery; browser screenshots pending. |
+| 31 | 2 | Implemented: legible text wordmark fallback on cream; existing custom logo supported; real render check pending. |
+| 32 | 2 | Implemented: hero uses approved actual catalogue photos when available; illustration otherwise, earlier featured cards. Actual owner photo approval remains. |
+| 33 | 2 | Implemented reduced card nesting and stronger feature surface; visual acceptance pending. |
 | 34 | 2 | Implemented compact gallery, native zoom dialog and larger accessible thumbnail controls; real angle/swatches and browser evidence pending. |
 | 35 | 2 | Implemented actual variant name alt and product-view labels; physical angle provenance remains owner evidence. |
 | 36 | 2 | Implemented aria-pressed and visible thumbnail focus/selection; browser test pending. |
@@ -233,35 +233,35 @@ Current branch audit-100-phase-1. Reproduced in supplied audit is historical evi
 | 39 | 2 | Removed duplicate quick-shop variant price; selected offer price derives from selection and active options. Different-price fixture helper passed; interactive browser test pending. |
 | 40 | 2 | Implemented pushState and popstate restoration and native variant links; refresh/share/Back browser acceptance pending. |
 | 41 | 2 | Implemented price ranges and From labels on catalogue, collection, home and related product cards; local price-rule regression passed. |
-| 42 | 2 | Implemented checkout-aware availability for affected cards and shared price rules; remaining saved/recent surfaces need review. |
+| 42 | 2 | Shared stock/price rules applied to cards, wishlist and recent products; full interaction tests pending. |
 | 43 | 2 | Implemented product name as Quick Shop dialog heading and removed duplicate variant price; focus/browser check pending. |
 | 44 | 2 | Implemented real product links for Quick Shop on home and catalogue, enhanced only on click after hydration; browser acceptance pending. |
 | 45 | 2 | Removed repetitive image alt within named card links; accessibility retest pending. |
 | 46 | 2 | Implemented shareable finish/shade filters, name sort and 24-product pages on /products. Finish is based on existing names/tags, not guessed attributes. Browser/SEO crawl pending. |
 | 47 | 2 | Implemented product result counts and scope counts. |
-| 48 | 2 | Implemented explicit one-item-plus-delivery filter scope and exact matched offer budget checks; factual bundle comparisons pending. |
-| 49 | 2 | Pending improvement; not a reproduced defect. |
-| 50 | 2 | Needs owner evidence; do not guess or approve. |
+| 48 | 2 | One-item delivered budget and bag-level freight distinguished; cart estimates shipping once. No unverified savings claims. |
+| 49 | 2 | One dominant quick action, real fallback links, accessible touch controls and shade-preserving cart/share links; keyboard/browser gate pending. |
+| 50 | 2 | Owner explicitly confirms public business support email zayd@threezero.agency on 14 Dec. Retain as configurable default; no rebranding or mail transport changes. Inbox proof remains final live check. |
 | 51 | 2 | Implemented 7-day unused-return policy link near purchase and short caveat; actual return terms remain owner input. |
-| 52 | 2 | Implemented required markers and address autofill in checkout; readable authoritative line quote and browser review remain. |
+| 52 | 2 | Required fields, receipt email help, autofill, current authoritative line amounts and summary implemented. |
 | 53 | 2 | Implemented required email receipt explanation and no-account clarity. |
-| 54 | 2 | Needs owner evidence; do not guess or approve. |
+| 54 | 2 | Known city/province mismatch rejected server and browser; address guidance provided. Complete TCS postcode coverage data remains owner evidence; no invented guarantee. |
 | 55 | 2 | Implemented province-dependent estimate in checkout summary; courier serviceability needs real evidence. |
-| 56 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 57 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 58 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 59 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 60 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 61 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 62 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 63 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 56 | 2 | Redacted receipt returns actual order item snapshots, quantity, price, discount, shipping, COD and city/province; HTTP smoke committed. |
+| 57 | 2 | Order number stored in tab session and prefilled in tracking; copy remains available. Storage-restricted reload caveat. |
+| 58 | 2 | All three required tracking fields explicitly labeled, POST authentication retained; HTTP smoke committed. |
+| 59 | 2 | Shared deterministic quote token binds offer, quantity, price, discount and shipping. Changed token rejects before inventory writes and returns review breakdown. Pure tests pass; DB/HTTP tests committed. |
+| 60 | 2 | Quote and commit use same batched line resolver including legacy shades, disabled variants and stock. Pure tests pass. |
+| 61 | 2 | Storage exceptions use memory fallback; recovery accessible even if bag empty. Reload with all storage blocked cannot retain attempt; advise not reordering before contacting support. |
+| 62 | 2 | One attempt key retained across benign edits and uncertain retry; server canonical request hash prevents reuse for a different committed payload. Recovery requires original email and phone. |
+| 63 | 2 | Uncertain error message, explicit authenticated recovery and same-attempt retry implemented; lost response HTTP fixture committed, not run. |
 | 64 | 2 | Implemented abort and identity guard for discount requests plus base-quote abort guard; simulated race/browser integration test pending. |
-| 65 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 66 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 67 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 68 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 69 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 70 | 2 | Pending isolated acceptance; not a reproduced defect. |
+| 65 | 2 | Batch load product/variant records before resolution and stock writes. Transactional guards retained; integration performance pending. |
+| 66 | 2 | Blank tracking edits retain existing value; deliberate updates audit prior/new references. DB test committed. |
+| 67 | 2 | COD settlement requires actual reference and records reviewer/time via existing Payment fields and audit; legacy paid records not backfilled. |
+| 68 | 2 | Closed unpaid return retains delivered fulfillment with CLOSED_UNPAID return case and FAILED payment; paid refunds retain refund path. DB tests committed. |
+| 69 | 2 | PKT explicit in order list, detail, timeline, email job time, packing slip and CSV (UTC retained). Browser/export check pending. |
+| 70 | 2 | Isolated database fulfilment, cancellation, restock, paid refund and unpaid closure tests extended; HTTP checkout recovery fixture added. Full suite pending final release. |
 | 71 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
 | 72 | 1 | Owner-only route exists in source; navigation guarded, route regression added. Actual deployed SHA and signed-in live path pending. |
 | 73 | 1 | Implemented stable SKU/offer/version evidence CSV, thumbnails, duplicate URL checks, diff preview and explicit apply. Upload files through existing media flow; link authorised URLs. |
@@ -308,3 +308,8 @@ Owner direction: GitHub Actions quota exhausted; do not deploy or depend on Acti
 
 ### Phase 2 first checkpoint — 2026-12-14
 Created `audit-100-phase-2` from Phase 1 head `22247528`. Local strict TypeScript compile using the repository Product interface stub and exact source blob `d517529b5c574f17669a692f5f028a60eda3bc1e` and test blob `dcbd6c710fb5df3408a8e0a23f8e15bd5101fc11`: **27/27 assertions passed**. Both local Git hashes match fetched blobs. Full Next.js/DB/browser build not run (clone DNS unavailable, pnpm missing); no live deployment, data change or orders. Home/brand redesign, remaining card surfaces, true courier serviceability, transactional quote binding and shared line resolver, safe idempotency recovery, redacted receipts/tracking, fulfilment/COD/refund/PKT work and integrated acceptance remain open. Do not mark Phase 2 complete.
+
+### Phase 2 source handoff — 2026-12-14
+- Owner explicitly approved retaining zayd@threezero.agency as store support; configurable default, no SMTP changes. Actual TCS destination data, exact product photography and final inbox proof are external gates.
+- Local tests: **27/27 discovery assertions** (source d517529b5c574f17669a692f5f028a60eda3bc1e, test dcbd6c710fb5df3408a8e0a23f8e15bd5101fc11); **10/10 checkout unit tests** (source 84dddf5040f33f5f950b5d488da81943f4398af5, test 2886af710d2e22f2fc1bb02cb0d231323bb297f0). Exact Git blob hashes verified locally, checkout transpiled via TypeScript and executed using Node test runner. Full app typecheck/build, DB/HTTP/browser fixtures not executed. Tests added to final isolated candidate build, no production test orders.
+- Owner requested Phase 3 next; source pass handed off with final acceptance explicitly pending, not a release pass. No schema migration required for these Phase 2 changes. Do not deploy or merge pending final verification.
