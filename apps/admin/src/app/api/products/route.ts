@@ -63,7 +63,7 @@ export async function PUT(req:NextRequest){
          else {base=identifier(d.base);if(!merchantIdentity(base,String(d.brand).trim()))bad("Enter a verified GTIN or MPN, or confirm that neither exists.");}
        }
      }
-     metadata.brand=String(d.brand).trim();metadata.unbranded=d.unbranded===true&&!String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={approved:d.merchantApproved===true,condition:"new",...base,variants:ids} as Prisma.JsonObject;
+     metadata.brand=String(d.brand).trim();metadata.unbranded=d.unbranded===true&&!String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={...(record(metadata.merchant)?metadata.merchant:{}),approved:d.merchantApproved===true,condition:"new",...base,variants:ids} as Prisma.JsonObject;
    }
    const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{name:nextName,price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,description:description(b.description),metadata:metadata as Prisma.InputJsonValue,...(b.categoryId!==undefined?{categoryId:b.categoryId}:{}),isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:nextImages,...(p.variants.length?{}:{inventory:stock(b.inventory)})}});
    if(result.count!==1)throw new CheckoutError("Product or stock changed. Reload before saving.",409);
@@ -97,7 +97,7 @@ export async function PATCH(req:NextRequest){
     else base=check(row.base);
     const metadata:Prisma.JsonObject=record(p.metadata)?{...p.metadata} as Prisma.JsonObject:{};
     metadata.brand=row.brand.trim();metadata.unbranded=row.unbranded===true&&!row.brand.trim();metadata.discoveryApproved=true;
-    metadata.merchant={approved:true,condition:"new",...base,variants:ids};
+    metadata.merchant={...(record(metadata.merchant)?metadata.merchant:{}),approved:true,condition:"new",...base,variants:ids};
     const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{metadata:metadata as Prisma.InputJsonValue}});
     if(result.count!==1)throw new CheckoutError("A selected product changed. Reload the batch.",409);
     await tx.adminAudit.create({data:{actor:actor.id,action:"MERCHANT_BATCH_APPROVAL",target:p.id,detail:{brand:row.brand.trim(),unbranded:metadata.unbranded,offers:active.length||1}}});
