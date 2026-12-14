@@ -8,19 +8,28 @@ def get(path):
         assert response.status==200
         return response.read()
 catalog=json.loads(get("/catalogue.json"))
-sample=[p for p in catalog["products"] if urllib.parse.urlsplit(p["url"]).path=="/products/ci-merchant-batch"]
-assert len(sample)==1,sample
-sample=sample[0]
+paths={"/products/ci-merchant-batch","/products/ci-merchant-pack"}
+samples={p["id"]:p for p in catalog["products"] if urllib.parse.urlsplit(p["url"]).path in paths}
+assert len(samples)==2,samples
 ns={"g":"http://base.google.com/ns/1.0"}
 items=ET.fromstring(get("/feeds/google.xml")).findall("./channel/item")
-assert len(items)==1,"Only the explicitly approved fixture should be exported"
-def g(key):return items[0].findtext("g:"+key,namespaces=ns)
-assert g("id")==sample["id"]
-assert g("price")=="500.00 PKR" and sample["price"]==500
-assert g("availability")==sample["availability"]=="in_stock"
-assert g("link")==sample["url"]
-assert g("image_link")==sample["image_url"]
-assert g("brand")=="CI sample brand" and g("mpn")=="CI-SAMPLE-001"
-assert items[0].findtext("g:shipping/g:country",namespaces=ns)=="PK"
-assert items[0].findtext("g:shipping/g:price",namespaces=ns)=="250.00 PKR"
-print("Synthetic approved canary: exact offer set, ID, link, price, stock, image URL, identity and shipping passed. External photo decoding and Google acceptance not tested.")
+ids=[i.findtext("g:id",namespaces=ns) for i in items]
+assert len(ids)==2 and set(ids)==set(samples),"Only the two explicitly approved fixtures should be exported"
+for item in items:
+    def g(key):return item.findtext("g:"+key,namespaces=ns)
+    sample=samples[g("id")]
+    assert g("price")=="500.00 PKR" and sample["price"]==500
+    assert g("availability")==sample["availability"]=="in_stock"
+    assert g("link")==sample["url"] and g("image_link")==sample["image_url"]
+    assert g("description")==sample["description"]
+    assert g("brand")==sample["brand"]=="CI sample brand"
+    assert item.findtext("g:shipping/g:country",namespaces=ns)=="PK"
+    assert item.findtext("g:shipping/g:price",namespaces=ns)=="250.00 PKR"
+    if urllib.parse.urlsplit(sample["url"]).path=="/products/ci-merchant-pack":
+        assert g("mpn")==sample["mpn"]=="CI-PACK"
+        assert g("multipack")=="3" and sample["multipack"]==3 and not g("is_bundle")
+        assert "3 × Synthetic gloss" in g("description")
+    else:
+        assert g("mpn")==sample["mpn"]=="CI-SAMPLE-001"
+        assert not g("multipack") and not g("is_bundle")
+print("Synthetic approved canaries: exact offer set, ID, link, price, stock, image URL, identity, description, multipack and shipping passed. External photo decoding and Google acceptance not tested.")
