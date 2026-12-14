@@ -1,5 +1,5 @@
 import {requirePage} from "@/lib/access";
-import {merchantPhotoUrl} from "@eclat/config";
+import {merchantPhotoUrl,validMerchantGtin} from "@eclat/config";
 import Link from "next/link";
 import { Badge, Button } from "@eclat/ui";
 import { getAdminProducts } from "@/lib/data";
@@ -8,11 +8,13 @@ export const metadata = { title: "Products" };
 
 const premium=new Set(["rhode-lip-tint","4-rhode-lip-peptide","kiko-3d-hydra-lipgloss","3-givenchy-rouge-grain-lipstick-set","givenchy-matte-lipstick-nude"]);
 function group(p:any){return premium.has(p.slug)||p.category?.slug==="premium"?0:p.category?.slug==="cosmetic-kits"||/\b(?:makeup|glam|beauty|lip essentials|lip tint)\b.*\b(?:kit|bundle|deal)\b/i.test(p.name)?1:2}
-const localPhoto=(v:unknown)=>!!merchantPhotoUrl(v);
+const photoStatus=(v:unknown)=>typeof v!=="string"||!v.trim()?"missing":merchantPhotoUrl(v)?"allowed":"rejected";
+const localPhoto=(v:unknown)=>photoStatus(v)==="allowed";
 function hasIdentifier(v:any){
   const g=v?.gtin,mpn=typeof v?.mpn==="string"?v.mpn.trim():"";
-  const gtin=typeof g==="string"&&/^(?:\d{8}|\d{12,14})$/.test(g)&&Number(g)>0&&(10-[...g.slice(0,-1)].reverse().reduce((n,d,i)=>n+Number(d)*(i%2===0?3:1),0)%10)%10===Number(g.slice(-1));
-  return gtin||!!mpn&&mpn.length<=70||v?.noIdentifiers===true;
+  const gtin=validMerchantGtin(g);
+  if((g&&!gtin)||(mpn&&(mpn.length>70||/[<>]/.test(mpn)))||(v?.noIdentifiers===true&&(g||mpn)))return false;
+  return gtin||!!mpn||v?.noIdentifiers===true;
 }
 function searchGaps(p:any){
   const variants=p.variants||[],active=variants.filter((v:any)=>v.isActive);
@@ -21,7 +23,11 @@ function searchGaps(p:any){
   const approved=metadata.discoveryApproved===true&&merchant.approved===true&&merchant.condition==="new"&&brand;
   const options=variants.length?active.map((v:any)=>({photo:v.imageUrl,id:merchant.variants?.[v.id],price:Number(v.price??p.price)})):[{photo:p.images?.[0],id:merchant,price:Number(p.price)}];
   const eligible=approved?options.filter((v:any)=>localPhoto(v.photo)&&hasIdentifier(v.id)&&Number.isFinite(v.price)&&v.price>0).length:0;
-  return {photoGap:!localPhoto(p.images?.[0])||options.some((v:any)=>!localPhoto(v.photo)),identityGap:!approved||!options.length||options.some((v:any)=>!hasIdentifier(v.id)),eligible,total:options.length,brand};
+  const parentPhoto=photoStatus(p.images?.[0]);
+  const shadePhotos=active.map((v:any)=>photoStatus(v.imageUrl));
+  const photoStates=[parentPhoto,...shadePhotos];
+  const identifierGap=!options.length||options.some((v:any)=>!hasIdentifier(v.id));
+  return {photoGap:photoStates.some(v=>v!=="allowed"),missingPhoto:photoStates.includes("missing"),rejectedPhoto:photoStates.includes("rejected"),parentPhoto,missingShade:shadePhotos.filter((v:string)=>v==="missing").length,identifierGap,approvalGap:metadata.discoveryApproved!==true||merchant.approved!==true||merchant.condition!=="new",identityGap:!approved||identifierGap,eligible,total:options.length,brand};
 }
 
 export default async function ProductsPage({
@@ -29,13 +35,16 @@ export default async function ProductsPage({
 }: {
   searchParams?: Promise<{ q?: string; readiness?: string }>;
 }) {
-  await requirePage("/products");
+  const actor=await requirePage("/products");
   const sp = (await searchParams) || {};
   const q = (sp.q || "").toLowerCase().trim();
   let products = await getAdminProducts();
   const live=products.filter(p=>p.isActive);
-  const missingPhotos=live.filter(p=>searchGaps(p).photoGap).length;
-  const missingIdentity=live.filter(p=>searchGaps(p).identityGap).length;
+  const missingPhotos=live.filter(p=>searchGaps(p).missingPhoto).length;
+  const rejectedPhotos=live.filter(p=>searchGaps(p).rejectedPhoto).length;
+  const missingBrand=live.filter(p=>!searchGaps(p).brand).length;
+  const missingIdentifiers=live.filter(p=>searchGaps(p).identifierGap).length;
+  const pendingApproval=live.filter(p=>searchGaps(p).approvalGap).length;
   const merchantReady=live.filter(p=>searchGaps(p).eligible>0).length;
   const offersReady=live.reduce((n,p)=>n+searchGaps(p).eligible,0);
   if (q) {
@@ -48,6 +57,11 @@ export default async function ProductsPage({
   }
 
   if(sp.readiness==="photos")products=products.filter(p=>p.isActive&&searchGaps(p).photoGap);
+  if(sp.readiness==="missing-photos")products=products.filter(p=>p.isActive&&searchGaps(p).missingPhoto);
+  if(sp.readiness==="rejected-photos")products=products.filter(p=>p.isActive&&searchGaps(p).rejectedPhoto);
+  if(sp.readiness==="brand")products=products.filter(p=>p.isActive&&!searchGaps(p).brand);
+  if(sp.readiness==="identifiers")products=products.filter(p=>p.isActive&&searchGaps(p).identifierGap);
+  if(sp.readiness==="approval")products=products.filter(p=>p.isActive&&searchGaps(p).approvalGap);
   if(sp.readiness==="identity")products=products.filter(p=>p.isActive&&searchGaps(p).identityGap);
   if(sp.readiness==="blocked")products=products.filter(p=>p.isActive&&searchGaps(p).eligible===0);
   products.sort((a,b)=>group(a)-group(b)||a.name.localeCompare(b.name));
@@ -64,14 +78,17 @@ export default async function ProductsPage({
       </div>
 
       <section aria-label="Search listing checks" className="mt-4 rounded-xl border bg-white p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Search listing checks</h2><Link href="/products/merchant" className="rounded-lg bg-[#792845] px-3 py-2 text-sm text-white">Bulk Merchant review</Link></div>
-        <p className="mt-1 text-xs">Active catalogue only. These checks flag missing fields, not Google acceptance. Verify actual product packaging and photographs before approval.</p>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Search listing checks</h2>{actor.role==="SUPER_ADMIN"&&<Link href="/products/merchant" className="rounded-lg bg-[#792845] px-3 py-2 text-sm text-white">Bulk Merchant review</Link>}</div>
+        <p className="mt-1 text-xs">Active catalogue only. Photo URL checks do not verify image decoding, matching or usage rights. Counts may overlap; these are not Google acceptance. Verify actual product packaging and photographs before approval.</p>
         <div className="mt-3 flex flex-wrap gap-2 text-sm">
           <Link href="/products" className="rounded-lg border px-3 py-2">All products</Link>
           <span className="rounded-lg border px-3 py-2">Merchant-ready products: {merchantReady}/{live.length} · {offersReady} offers</span>
           <Link href="/products?readiness=blocked" className="rounded-lg border px-3 py-2">No eligible offers: {live.length-merchantReady}</Link>
-          <Link href="/products?readiness=photos" className="rounded-lg border px-3 py-2">Missing photos: {missingPhotos}</Link>
-          <Link href="/products?readiness=identity" className="rounded-lg border px-3 py-2">Identity details to check: {missingIdentity}</Link>
+          <Link href="/products?readiness=missing-photos" className="rounded-lg border px-3 py-2">Blank photo fields: {missingPhotos}</Link>
+          <Link href="/products?readiness=rejected-photos" className="rounded-lg border px-3 py-2">Photo URLs rejected: {rejectedPhotos}</Link>
+          <Link href="/products?readiness=brand" className="rounded-lg border px-3 py-2">Brand evidence needed: {missingBrand}</Link>
+          <Link href="/products?readiness=identifiers" className="rounded-lg border px-3 py-2">Identifier fields to check: {missingIdentifiers}</Link>
+          <Link href="/products?readiness=approval" className="rounded-lg border px-3 py-2">Approval/condition pending: {pendingApproval}</Link>
         </div>
       </section>
       <form className="mt-4" method="get">
@@ -144,7 +161,9 @@ export default async function ProductsPage({
                       <Badge variant="outline">Inactive</Badge>
                     )}
                     {product.isFeatured && <Badge variant="secondary">Featured</Badge>}
-                    {product.isActive&&searchGaps(product).photoGap&&<Badge variant="outline">Photo needed</Badge>}
+                    {product.isActive&&searchGaps(product).parentPhoto==="missing"&&<Badge variant="outline">Parent photo missing</Badge>}
+                    {product.isActive&&searchGaps(product).missingShade>0&&<Badge variant="outline">{searchGaps(product).missingShade} shade photos missing</Badge>}
+                    {product.isActive&&searchGaps(product).rejectedPhoto&&<Badge variant="outline">Photo URL rejected</Badge>}
                     {product.isActive&&searchGaps(product).identityGap&&<Badge variant="outline">Check identity</Badge>}
                   </div>
                 </td>
