@@ -1,9 +1,8 @@
 import {NextRequest,NextResponse} from "next/server";
-import {prisma,normalizeCode,discountAmount,normalizeCheckoutItems,computeOrderTotals,CheckoutError,Prisma,resolveCheckoutLine,checkoutQuote} from "@eclat/db";
-import {rateLimit} from "@eclat/config";
+import {prisma,normalizeCode,discountAmount,normalizeCheckoutItems,computeOrderTotals,CheckoutError,Prisma,resolveCheckoutLine,checkoutQuote,sharedRateLimit,trustedClientIp} from "@eclat/db";
 const headers={"Cache-Control":"no-store"};
 export async function POST(req:NextRequest){
- if(!rateLimit({key:"quote:"+(req.headers.get("x-real-ip")||"unknown"),limit:30,windowMs:60000}).success)return NextResponse.json({error:"Try again shortly."},{status:429,headers});
+ const limit=await sharedRateLimit({key:"quote:"+trustedClientIp(req.headers),limit:30,windowMs:60000});if(!limit.success)return NextResponse.json({error:"Try again shortly."},{status:limit.unavailable?503:429,headers});
  if(process.env.COD_CHECKOUT_ENABLED!=="true")return NextResponse.json({error:"Online ordering is currently paused."},{status:503,headers});
  try{
   const b=await req.json().catch(()=>null);if(!b||typeof b!=="object")throw new CheckoutError("Invalid shopping bag.");
