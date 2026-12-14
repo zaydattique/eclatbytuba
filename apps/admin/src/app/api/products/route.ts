@@ -38,7 +38,7 @@ export async function PUT(req:NextRequest){
    if(p.updatedAt.getTime()!==expected.getTime())throw new CheckoutError("Product or stock changed. Reload before saving.",409);
    if(!Array.isArray(b.variants)||b.variants.length!==p.variants.length||new Set(b.variants.map((v:{id:string})=>v.id)).size!==p.variants.length)bad("Reload the shade list.");
    for(const v of b.variants){
-     const original=p.variants.find(x=>x.id===v.id);if(!original)bad("Unknown shade.");
+     const original=p.variants.find(x=>x.id===v.id);if(!original)throw new CheckoutError("Unknown shade.");
      if(v.imageUrl&&v.imageUrl!==original.imageUrl&&!merchantPhotoUrl(v.imageUrl))bad("New shade photos must use approved catalogue media URLs.");
      const result=await tx.productVariant.updateMany({where:{id:v.id,productId:p.id,updatedAt:version(v.expectedUpdatedAt)},data:{inventory:stock(v.inventory),price:v.price===""||v.price===null?null:price(v.price),...(v.imageUrl!==undefined?{imageUrl:v.imageUrl?images([v.imageUrl])[0]:null}:{})}});
      if(result.count!==1)throw new CheckoutError("Shade stock changed. Reload before saving.",409);
@@ -162,8 +162,8 @@ async function merchantEvidence(b:any,actor:string){
     if(row.pack!==undefined&&row.pack!==""){
      if(!parent)bad(p.name+": pack contents belong to the parent row.");
      let rawPack:unknown;try{rawPack=typeof row.pack==="string"?JSON.parse(row.pack):row.pack}catch{bad(p.name+": invalid pack manifest JSON.");}
-     const pack=merchantPack(rawPack);if(!pack)bad(p.name+": invalid pack contents or classification.");
-     if(diff(id,"pack manifest",JSON.stringify(merchantPack(metadata.pack)),JSON.stringify(pack)))metadata.pack=pack as unknown as Prisma.InputJsonValue;
+     const pack=merchantPack(rawPack);if(!pack)throw new CheckoutError(p.name+": invalid pack contents or classification.");
+     if(diff(id,"pack manifest",JSON.stringify(merchantPack(metadata.pack)),JSON.stringify(pack)))metadata.pack={kind:pack.kind,shadeMode:pack.shadeMode,items:pack.items.map(item=>({name:item.name,quantity:item.quantity,size:item.size,shade:item.shade,main:item.main}))};
     }
     if(condition&&condition!=="new")bad(p.name+": only verified new condition is supported.");
     if(photo){
