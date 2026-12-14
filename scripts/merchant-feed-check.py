@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only production feed checks. No customer details or credentials."""
-import argparse,decimal,re,sys,urllib.request,urllib.error,urllib.parse
+import argparse,decimal,re,sys,urllib.request,urllib.error,urllib.parse,subprocess
+from pathlib import Path
 import xml.etree.ElementTree as ET
 
 BASE="https://eclatbytuba.store"
@@ -25,7 +26,7 @@ def valid_gtin(value):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-images",action="store_true",help="Check actual public image responses for exported offers.")
-    parser.add_argument("--require-all",action="store_true",help="Fail if any public product page is not exported.")
+    parser.add_argument("--require-all",action="store_true",help="Require all active offer IDs, including shades, using the local read-only catalogue audit.")
     args=parser.parse_args()
     try:
         with urllib.request.urlopen(BASE+"/feeds/google.xml",timeout=40) as response:
@@ -83,7 +84,14 @@ def main():
                 print("IMAGE FAILED",",".join(offers),type(e).__name__,url)
         print("Public image responses passed:",len(images)-failed,"/",len(images))
     print("This is feed eligibility, not Merchant Center acceptance.")
-    return 1 if failed or (args.require_all and catalogue-products) else 0
+    if failed or (args.require_all and catalogue-products):
+        return 1
+    if args.require_all:
+        # Sitemap paths collapse variants. The existing local catalogue audit
+        # reads active DB offer IDs and compares the exact feed set instead.
+        audit=Path(__file__).resolve().with_name("catalogue-readiness.py")
+        return subprocess.run([sys.executable,str(audit),"--require-all"],check=False).returncode
+    return 0
 if __name__=="__main__":
     try:sys.exit(main())
     except Exception as e:
