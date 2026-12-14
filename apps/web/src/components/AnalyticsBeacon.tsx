@@ -7,10 +7,11 @@ const SESSION_KEY="eclat_sid",START_KEY="eclat_session_start";
 const metaNames:Record<string,string>={page_view:"PageView",view_item:"ViewContent",search:"Search",add_to_cart:"AddToCart",add_to_wishlist:"AddToWishlist",begin_checkout:"InitiateCheckout",purchase:"Purchase"};
 const pendingMeta:{event:string;params:Record<string,unknown>;eventID:string}[]=[];
 const purchaseMemory=new Set<string>();
-let lastPage="",memorySession="",memoryStart=0;
-function consent(){try{return hasMarketingConsent(window.localStorage)}catch{return false}}
+let lastPage="",memorySession="",memoryStart=0,denied=false;
+function consent(){try{return !denied&&hasMarketingConsent(window.localStorage)}catch{return false}}
 function session(){try{return window.sessionStorage}catch{return undefined}}
-export function resetMarketingQueue(){pendingMeta.length=0;lastPage="";memorySession="";memoryStart=0}
+export function allowMarketing(){denied=false}
+export function resetMarketingQueue(){denied=true;pendingMeta.length=0;lastPage="";memorySession="";memoryStart=0}
 export function flushMeta(){if(!consent()){resetMarketingQueue();return}const w=window as any;if(typeof w.fbq!=="function")return;for(const p of pendingMeta.splice(0))w.fbq("track",p.event,p.params,{eventID:p.eventID})}
 export function trackPage(){if(!consent())return;const page=location.pathname+location.search;if(page===lastPage)return;lastPage=page;trackEvent("page_view")}
 function getSessionId(){if(!memorySession){try{memorySession=session()?.getItem(SESSION_KEY)||""}catch{}if(!memorySession)memorySession="s_"+Date.now()+"_"+Math.random().toString(36).slice(2,9);memoryStart=Date.now();try{session()?.setItem(SESSION_KEY,memorySession);session()?.setItem(START_KEY,String(memoryStart))}catch{}}return memorySession}
