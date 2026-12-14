@@ -49,7 +49,7 @@ export function searchProduct(p:Product,query:ShopQuery,checkoutEnabled:boolean)
   const options=active.filter(v=>matches(base+" "+normal(v.name),normal(v.name))).filter(v=>!budget||(checkoutEnabled&&p.trackInventory!==false&&v.inventory>0&&(v.price??Number(p.price))+250<=budget));
   const baseMatch=(!requiresShade&&matches(base,attributes)&&(!budget||(checkoutEnabled&&available(p)&&Number(p.price)+250<=budget)))||(requiresShade&&!active.length&&!shade.length&&!shadeTerms.length&&!budget&&query.stock!=="1"&&matches(base,attributes));
   if(!options.length&&!baseMatch)return null;
-  const purchasable=checkoutEnabled&&p.isActive!==false&&p.trackInventory!==false&&(requiresShade?options.some(v=>v.inventory>0):p.inventory>0);
+  const purchasable=checkoutEnabled&&p.trackInventory!==false&&(requiresShade?options.some(v=>v.inventory>0):p.inventory>0);
   if(query.stock==="1"&&!purchasable)return null;
   const matching=options.filter(v=>shade.length>0||shadeTerms.length>0||q.some(t=>!base.includes(t)&&normal(v.name).includes(t))||!!finish&&!attributes.includes(finish));
   const exact=matching.length===1?matching[0]:undefined;
