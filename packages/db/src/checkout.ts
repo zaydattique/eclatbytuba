@@ -51,10 +51,13 @@ export function normalizeAddress(v:unknown){
   if(a.country!=="PK"||a.shippingMethod!=="standard")throw new CheckoutError("Only standard delivery within Pakistan is available.");
   const province=field(a.province,"province",2,40);
   if(!["Punjab","Sindh","Khyber Pakhtunkhwa","Balochistan","Islamabad Capital Territory","Gilgit-Baltistan","Azad Jammu and Kashmir"].includes(province))throw new CheckoutError("Select a valid province or territory.");
+  const city=field(a.city,"city",2,80);
+  const known:Record<string,string>={lahore:"Punjab",karachi:"Sindh",islamabad:"Islamabad Capital Territory",rawalpindi:"Punjab",faisalabad:"Punjab",multan:"Punjab"};
+  if(Object.hasOwn(known,city.toLowerCase())&&known[city.toLowerCase()]!==province)throw new CheckoutError("Check the city and province of your delivery address.");
   const postalCode=optional(a.postalCode,"postcode",5);
   if(postalCode&&!/^\d{5}$/.test(postalCode))throw new CheckoutError("Enter a five-digit postcode.");
   const separate=a.houseNumber!==undefined||a.street!==undefined;const houseNumber=separate?field(a.houseNumber,"house / flat number",1,80):undefined,street=separate?field(a.street,"street / road",2,160):undefined;const line1=separate?houseNumber+", "+street:field(a.line1,"street address",5,250);
-  return {fullName:field(a.fullName,"full name",2,100),line1,...(separate?{houseNumber,street}:{}),city:field(a.city,"city",2,80),area:field(a.area,"area",2,100),province,postalCode,country:"PK",shippingMethod:"standard",alternatePhone:a.alternatePhone?normalizePhone(a.alternatePhone):"",landmark:optional(a.landmark,"landmark",150),instructions:optional(a.instructions,"delivery instructions",300)};
+  return {fullName:field(a.fullName,"full name",2,100),line1,...(separate?{houseNumber,street}:{}),city,area:field(a.area,"area",2,100),province,postalCode,country:"PK",shippingMethod:"standard",alternatePhone:a.alternatePhone?normalizePhone(a.alternatePhone):"",landmark:optional(a.landmark,"landmark",150),instructions:optional(a.instructions,"delivery instructions",300)};
 }
 export function checkoutFingerprint(v:unknown){return createHash("sha256").update(JSON.stringify(v)).digest("hex");}
 
