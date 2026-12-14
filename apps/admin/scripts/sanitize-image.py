@@ -3,6 +3,7 @@ import io
 import sys
 import warnings
 import resource
+import os
 from PIL import Image, ImageOps
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 8_000_000
@@ -33,7 +34,11 @@ def sanitize(raw, expected):
 
 if __name__ == "__main__":
     try:
-        resource.setrlimit(resource.RLIMIT_AS, (240 * 1024 * 1024, 240 * 1024 * 1024))
+        # Limit additional virtual allocation; Python/library mappings vary by host.
+        with open('/proc/self/statm', encoding='ascii') as stats:
+            baseline = int(stats.read().split()[0]) * os.sysconf('SC_PAGE_SIZE')
+        cap = max(240 * 1024 * 1024, baseline + 192 * 1024 * 1024)
+        resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
         resource.setrlimit(resource.RLIMIT_CPU, (12, 12))
         sys.stdout.buffer.write(sanitize(sys.stdin.buffer.read(MAX_BYTES + 1), sys.argv[1]))
     except Exception:
