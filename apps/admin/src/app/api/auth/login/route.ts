@@ -5,16 +5,14 @@ import {
 } from "@eclat/auth";
 import {validAdminOrigin} from "@/lib/access";
 import {authenticateStaffOrOwner} from "@/lib/staff-auth";
-import { rateLimit, RATE_LIMITS, clientKey } from "@eclat/config";
+import { RATE_LIMITS, clientKey } from "@eclat/config";
+import {sharedRateLimit,trustedClientIp} from "@eclat/db";
 
 export async function POST(req: NextRequest) {
   if(!validAdminOrigin(req))return NextResponse.json({error:"Invalid request origin"},{status:403});
   try {
-    const ip =
-      req.headers.get("x-real-ip") ||
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      "unknown";
-    const rl = rateLimit({
+    const ip=trustedClientIp(req.headers);
+    const rl = await sharedRateLimit({
       key: clientKey("login", ip),
       limit: RATE_LIMITS.login.limit,
       windowMs: RATE_LIMITS.login.windowMs,
@@ -23,7 +21,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Too many login attempts. Try again later." },
         {
-          status: 429,
+          status: rl.unavailable?503:429,
           headers: rl.retryAfterMs
             ? { "Retry-After": String(Math.ceil(rl.retryAfterMs / 1000)) }
             : undefined,
@@ -40,6 +38,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const account=await sharedRateLimit({key:"login-account:"+email.trim().toLowerCase(),limit:10,windowMs:900000});
+    if(!account.success){console.warn("Account login temporarily limited");return NextResponse.json({error:"Too many login attempts. Try again later."},{status:account.unavailable?503:429,headers:{"Retry-After":String(Math.ceil(account.retryAfterMs/1000)),"Cache-Control":"no-store"}});}
     const user = await authenticateStaffOrOwner(email, password);
     if (!user) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
