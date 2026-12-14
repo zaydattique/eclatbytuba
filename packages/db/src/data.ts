@@ -215,7 +215,7 @@ const orderTransitions: Record<string, string[]> = {
   PENDING:["CONFIRMED","CANCELLED"], CONFIRMED:["PROCESSING","CANCELLED"],
   PROCESSING:["SHIPPED","CANCELLED"], SHIPPED:["DELIVERED"], DELIVERED:[], CANCELLED:[], REFUNDED:[]
 };
-export async function updateOrderStatus(id:string,status:string,opts?:{notes?:string|null;trackingNumber?:string|null;markCollected?:boolean;actorId?:string}){
+export async function updateOrderStatus(id:string,status:string,opts?:{notes?:string|null;trackingNumber?:string|null;markCollected?:boolean;settlementReference?:unknown;actorId?:string}){
   if(typeof status!=="string"||!Object.hasOwn(orderTransitions,status))throw new CheckoutError("Invalid order status.");
   if(opts?.notes!=null&&(typeof opts.notes!=="string"||opts.notes.length>2000||opts.notes.split("\n").some(l=>l.startsWith("TRACKING:"))))throw new CheckoutError("Invalid notes.");
   if(opts?.trackingNumber!=null&&(typeof opts.trackingNumber!=="string"||!/^[A-Za-z0-9 -]{0,80}$/.test(opts.trackingNumber)))throw new CheckoutError("Invalid tracking number.");
@@ -226,11 +226,13 @@ export async function updateOrderStatus(id:string,status:string,opts?:{notes?:st
         const old=await tx.order.findUnique({where:{id},include:{items:true,payments:true}});
         if(!old)return null;
         if(old.status!==status&&!orderTransitions[old.status].includes(status))throw new CheckoutError("This order transition is not allowed.",409);
-        const parsed=parseNotesField(old.notes),tracking=opts?.trackingNumber!==undefined?opts.trackingNumber:parsed.trackingNumber;
+        const parsed=parseNotesField(old.notes),tracking=opts?.trackingNumber?.trim()||parsed.trackingNumber;
         const notes=composeNotes(opts?.notes!==undefined?opts.notes:parsed.notes,tracking);
-        if(status==="SHIPPED"&&!tracking?.trim())throw new CheckoutError("Enter the courier tracking number.");
+        if(["SHIPPED","DELIVERED"].includes(status)&&!tracking?.trim())throw new CheckoutError("Enter the courier tracking number.");
         const collecting=opts?.markCollected===true&&old.paymentStatus!=="PAID";
         if(collecting&&(status!=="DELIVERED"||old.paymentStatus!=="PENDING"||old.payments.length!==1||old.payments[0].method!=="cod"||old.payments[0].status!=="PENDING"||!old.payments[0].amount.equals(old.total)))throw new CheckoutError("Confirm actual COD receipt only after delivery.",409);
+        const reference=typeof opts?.settlementReference==="string"?opts.settlementReference.trim():"";
+        if(collecting&&!/^[A-Za-z0-9 _./-]{3,100}$/.test(reference))throw new CheckoutError("Record the actual courier remittance reference.",409);
         const cancelling=status==="CANCELLED"&&old.status!=="CANCELLED";
         if(cancelling&&(!old.requestHash||old.paymentStatus!=="PENDING"||old.payments.some(p=>p.status!=="PENDING")))throw new CheckoutError("Legacy or paid orders require manual reconciliation.",409);
         if(cancelling){
@@ -240,7 +242,7 @@ export async function updateOrderStatus(id:string,status:string,opts?:{notes?:st
           }
         }
         const now=new Date();
-        if(collecting)await tx.payment.update({where:{id:old.payments[0].id},data:{status:"PAID"}});
+        if(collecting)await tx.payment.update({where:{id:old.payments[0].id},data:{status:"PAID",transactionId:reference,providerData:{source:"courier_remittance",reviewedAt:now.toISOString(),reviewedBy:opts?.actorId||null}}});
         if(cancelling)await tx.payment.updateMany({where:{orderId:id,status:"PENDING"},data:{status:"FAILED"}});
         const updated=await tx.order.update({where:{id},data:{status:status as OrderStatus,notes,
           ...(status==="SHIPPED"&&!old.shippedAt?{shippedAt:now}:{}),
@@ -248,7 +250,7 @@ export async function updateOrderStatus(id:string,status:string,opts?:{notes?:st
           ...(collecting?{paymentStatus:"PAID",paidAt:now}:{}),
           ...(cancelling?{paymentStatus:"FAILED"}:{})},include:{items:true,payments:true}});
         if(old.status!==status&&["CONFIRMED","SHIPPED","DELIVERED","CANCELLED"].includes(status))await tx.emailJob.create({data:{orderId:id,kind:"ORDER_"+status}});
-        if(opts?.actorId)await tx.adminAudit.create({data:{actor:opts.actorId,action:"ORDER_UPDATE",target:id,detail:{from:old.status,to:updated.status,paymentBefore:old.paymentStatus,paymentAfter:updated.paymentStatus}}});
+        if(opts?.actorId)await tx.adminAudit.create({data:{actor:opts.actorId,action:"ORDER_UPDATE",target:id,detail:{from:old.status,to:updated.status,paymentBefore:old.paymentStatus,paymentAfter:updated.paymentStatus,trackingChanged:tracking!==parsed.trackingNumber,...(tracking!==parsed.trackingNumber?{trackingBefore:parsed.trackingNumber,trackingAfter:tracking}:{}),...(collecting?{settlementReference:reference,reconciledAt:now.toISOString()}:{} )}}});
         return {...updated,...parseNotesField(updated.notes)};
       },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
     }catch(e){
