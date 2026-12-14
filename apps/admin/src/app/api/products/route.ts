@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {prisma,getProducts,getProductById,createProduct,CheckoutError,Prisma} from "@eclat/db";
-import {merchantPhotoUrl} from "@eclat/config";
+import {merchantPhotoUrl,merchantIdentity,merchantBrand} from "@eclat/config";
 import {requireAdminSession} from "@/lib/access";
 const bad=(message:string):never=>{throw new CheckoutError(message);};
 function price(v:unknown){if((typeof v!=="string"&&typeof v!=="number")||String(v).trim()===""||!/^\d{1,8}(?:\.\d{1,2})?$/.test(String(v))||Number(v)<=0)throw new CheckoutError("Enter a valid PKR price.");return Number(v);}
@@ -59,8 +59,8 @@ export async function PUT(req:NextRequest){
        if(p.variants.length&&!active.length)bad("No active shade to approve.");
        if((!String(d.brand).trim()&&d.unbranded!==true)||(!!String(d.brand).trim()&&d.unbranded===true)||!verifiedPhoto(nextImages[0])||active.some(v=>!verifiedPhoto(b.variants.find((x:{id:string})=>x.id===v.id)?.imageUrl??v.imageUrl)))bad("A verified brand or confirmed unbranded status, plus permitted photos of the product and active shades, are required.");
        if(d.merchantApproved){
-         if(active.length){for(const v of active){const value=identifier(record(d.identifiers)?d.identifiers[v.id]:null);if(!value.gtin&&!value.mpn&&!value.noIdentifiers)bad("Enter a verified GTIN or MPN for every active shade, or confirm that neither exists.");ids[v.id]=value;}}
-         else {base=identifier(d.base);if(!base.gtin&&!base.mpn&&!base.noIdentifiers)bad("Enter a verified GTIN or MPN, or confirm that neither exists.");}
+         if(active.length){for(const v of active){const value=identifier(record(d.identifiers)?d.identifiers[v.id]:null);if(!merchantIdentity(value,String(d.brand).trim()))bad("Enter a verified GTIN or MPN for every active shade, or confirm that neither exists.");ids[v.id]=value;}}
+         else {base=identifier(d.base);if(!merchantIdentity(base,String(d.brand).trim()))bad("Enter a verified GTIN or MPN, or confirm that neither exists.");}
        }
      }
      metadata.brand=String(d.brand).trim();metadata.unbranded=d.unbranded===true&&!String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={approved:d.merchantApproved===true,condition:"new",...base,variants:ids} as Prisma.JsonObject;
@@ -80,7 +80,8 @@ export async function PATCH(req:NextRequest){
  if(actor.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only the store owner can approve listings."},{status:403});
  try{
   const raw=await req.text();if(raw.length>200000)bad("Batch too large.");
-  const b=JSON.parse(raw);if(b.action!=="merchantBatch"||b.confirm!==true||!Array.isArray(b.rows)||!b.rows.length||b.rows.length>100||new Set(b.rows.map((x:any)=>x.id)).size!==b.rows.length)bad("Select and confirm a valid batch.");
+  const b=JSON.parse(raw);if(b.action==="merchantEvidence")return await merchantEvidence(b,actor.id);
+  if(b.action!=="merchantBatch"||b.confirm!==true||!Array.isArray(b.rows)||!b.rows.length||b.rows.length>100||new Set(b.rows.map((x:any)=>x.id)).size!==b.rows.length)bad("Select and confirm a valid batch.");
   const updated=await prisma.$transaction(async tx=>{
    let offers=0;
    for(const row of b.rows){
@@ -91,7 +92,7 @@ export async function PATCH(req:NextRequest){
     const active=p.variants.filter(v=>v.isActive);
     if(!verifiedPhoto(p.images[0])||active.some(v=>!verifiedPhoto(v.imageUrl))||p.variants.length&&!active.length)bad(p.name+": valid main and active shade photos required.");
     const ids:Record<string,{gtin:string;mpn:string;noIdentifiers:boolean}>={};let base={gtin:"",mpn:"",noIdentifiers:false};
-    const check=(input:unknown)=>{const value=identifier(input);if(!value.gtin&&!value.mpn&&!value.noIdentifiers)bad(p.name+": enter a verified identifier or confirm genuine absence.");return value};
+    const check=(input:unknown)=>{const value=identifier(input);if(!merchantIdentity(value,row.brand.trim()))bad(p.name+": enter a valid identifier (MPN requires brand) or confirm genuine absence.");return value};
     if(active.length){for(const v of active)ids[v.id]=check(record(row.identifiers)?row.identifiers[v.id]:null);}
     else base=check(row.base);
     const metadata:Prisma.JsonObject=record(p.metadata)?{...p.metadata} as Prisma.JsonObject:{};
@@ -106,4 +107,84 @@ export async function PATCH(req:NextRequest){
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable,timeout:30000});
   return NextResponse.json(updated,{headers:{"Cache-Control":"no-store"}});
  }catch(e){return fail(e);}
+}
+
+
+/** Import factual evidence only. Dry run and commit share validation; never approve here. */
+async function merchantEvidence(b:any,actor:string){
+ if(!Array.isArray(b.rows)||!b.rows.length||b.rows.length>200||typeof b.preview!=="boolean"||(!b.preview&&b.confirm!==true))bad("Select a valid evidence batch and confirm its preview.");
+ const seen=new Set<string>();const groups=new Map<string,any[]>();
+ for(const row of b.rows){
+  if(!record(row)||typeof row.productId!=="string"||typeof row.offerId!=="string")bad("Product and offer IDs required.");
+  if(seen.has(row.offerId as string))bad("Duplicate offer ID: "+row.offerId);seen.add(row.offerId as string);
+  const id=row.productId as string;groups.set(id,[...(groups.get(id)||[]),row]);
+ }
+ const result=await prisma.$transaction(async tx=>{
+  const changes:{productId:string;offerId:string;field:string;before:string;after:string}[]=[];
+  for(const [id,rows] of groups){
+   const p=await tx.product.findUnique({where:{id},include:{variants:true}});
+   if(!p||!p.isActive)throw new CheckoutError("Unknown or inactive product: "+id,409);
+   const metadata:Prisma.JsonObject=record(p.metadata)?{...p.metadata} as Prisma.JsonObject:{};
+   const merchant:Prisma.JsonObject=record(metadata.merchant)?{...metadata.merchant} as Prisma.JsonObject:{};
+   const identities:Prisma.JsonObject=record(merchant.variants)?{...merchant.variants} as Prisma.JsonObject:{};
+   const evidence:Prisma.JsonObject=record(merchant.evidence)?{...merchant.evidence} as Prisma.JsonObject:{};
+   let nextImages=[...p.images],nextDescription=p.description,changed=false;
+   const variantWrites:{id:string;version:Date;imageUrl:string}[]=[];
+   const diff=(offerId:string,field:string,before:unknown,after:unknown)=>{
+    const old=String(before??""),next=String(after??"");if(old===next)return false;
+    changes.push({productId:id,offerId,field,before:old,after:next});changed=true;return true;
+   };
+   const input=(v:unknown,max:number)=>{if(v===undefined||v==="")return "";if(typeof v!=="string"||v.length>max||/[<>]/.test(v))bad("Invalid evidence field for "+p.name);return (v as string).trim()};
+   const brands=new Set(rows.map(row=>input(row.brand,100)).filter(Boolean));
+   if(brands.size>1)bad(p.name+": conflicting brands in one batch.");
+   const brandInput=[...brands][0];const unbranded=rows.some(row=>row.unbranded===true);
+   if(brandInput&&unbranded)bad(p.name+": conflicting brand and unbranded decisions.");
+   if(brandInput||unbranded){
+    const nextBrand=brandInput||"";const nextUnbranded=unbranded;
+    if(diff(id,"brand",metadata.brand,nextBrand))metadata.brand=nextBrand;
+    if(diff(id,"unbranded",metadata.unbranded===true,nextUnbranded))metadata.unbranded=nextUnbranded;
+   }
+   for(const row of rows){
+    if(version(row.expectedUpdatedAt).getTime()!==p.updatedAt.getTime())throw new CheckoutError(p.name+": stale product version.",409);
+    const parent=row.offerId===id;
+    const variant=parent?null:p.variants.find(v=>v.id===row.offerId&&v.isActive);
+    if(!parent&&!variant)bad(p.name+": unknown active offer "+row.offerId);
+    if(variant&&version(row.expectedVariantUpdatedAt).getTime()!==variant.updatedAt.getTime())throw new CheckoutError(p.name+": stale shade version.",409);
+    if(typeof row.sku!=="string"||row.sku!==(parent?p.sku||"":variant?.sku||""))bad(p.name+": SKU does not match offer "+row.offerId);
+    const photo=input(row.photo,1000),note=input(row.evidence,1000),copy=input(row.description,2000);
+    const condition=input(row.condition,20);
+    if(condition&&condition!=="new")bad(p.name+": only verified new condition is supported.");
+    if(photo){
+     if(!merchantPhotoUrl(photo))bad(p.name+": rejected photo URL for "+row.offerId);
+     if(parent){if(diff(id,"primary photo",nextImages[0],photo))nextImages=[photo,...nextImages.filter((v,i)=>i!==0&&v!==photo)];}
+     else if(variant&&diff(variant.id,"shade photo",variant.imageUrl,photo))variantWrites.push({id:variant.id,version:variant.updatedAt,imageUrl:photo});
+    }
+    if(copy){if(!parent||/100\s*%\s*original|guaranteed authentic|verified authentic/i.test(copy))bad(p.name+": supply factual parent description without authenticity claims.");
+     if(diff(id,"description",metadata.customProductDescription??nextDescription,copy)){metadata.customProductDescription=copy;nextDescription=copy;}}
+    const hasIdentity=!!(row.gtin||row.mpn||row.noIdentifiers===true);
+    if(hasIdentity){
+     if(parent&&p.variants.length)bad(p.name+": enter identifiers on individual shades, not the parent.");
+     const v=identifier(row);if(!merchantIdentity(v,merchantBrand(metadata)??""))bad(p.name+": invalid identifier for "+row.offerId);
+     const previous=parent?merchant:record(identities[row.offerId])?identities[row.offerId] as Prisma.JsonObject:{};
+     let idChanged=false;for(const key of ["gtin","mpn","noIdentifiers"] as const)idChanged=diff(row.offerId,key,previous[key],v[key])||idChanged;
+     if(idChanged){if(parent)Object.assign(merchant,v);else identities[row.offerId]=v;}
+    }
+    if(note&&diff(row.offerId,"evidence",evidence[row.offerId],note))evidence[row.offerId]=note;
+    if(condition&&diff(id,"condition",merchant.condition,condition))merchant.condition=condition;
+   }
+   if(!changed)continue;
+   if(b.preview)continue;
+   // A change is never an attestation: revoke approval and require owner review.
+   metadata.discoveryApproved=false;merchant.approved=false;merchant.variants=identities;merchant.evidence=evidence;metadata.merchant=merchant;
+   for(const v of variantWrites){
+    const write=await tx.productVariant.updateMany({where:{id:v.id,productId:p.id,updatedAt:v.version},data:{imageUrl:v.imageUrl}});
+    if(write.count!==1)throw new CheckoutError(p.name+": shade changed.",409);
+   }
+   const write=await tx.product.updateMany({where:{id:p.id,updatedAt:p.updatedAt},data:{images:nextImages,description:nextDescription,metadata:metadata as Prisma.InputJsonValue}});
+   if(write.count!==1)throw new CheckoutError(p.name+": product changed.",409);
+   await tx.adminAudit.create({data:{actor,action:"MERCHANT_EVIDENCE_IMPORT",target:p.id,detail:{fields:changes.filter(c=>c.productId===id).map(c=>({offerId:c.offerId,field:c.field})),approvalRevoked:true}}});
+  }
+  return {preview:b.preview,changes,products:new Set(changes.map(c=>c.productId)).size};
+ },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable,timeout:30000});
+ return NextResponse.json(result,{headers:{"Cache-Control":"no-store"}});
 }
