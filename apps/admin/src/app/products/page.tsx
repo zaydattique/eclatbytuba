@@ -1,5 +1,5 @@
 import {requirePage} from "@/lib/access";
-import {merchantPhotoUrl,merchantBrand,merchantIdentity} from "@eclat/config";
+import {merchantPhotoUrl,merchantBrand,merchantIdentity,merchantDistinctPhotos} from "@eclat/config";
 import Link from "next/link";
 import { Badge, Button } from "@eclat/ui";
 import { getAdminProducts } from "@/lib/data";
@@ -16,12 +16,13 @@ function searchGaps(p:any){
   const brandValue=merchantBrand(metadata),brand=brandValue!==null;
   const approved=metadata.discoveryApproved===true&&merchant.approved===true&&merchant.condition==="new"&&brand;
   const options=variants.length?active.map((v:any)=>({photo:v.imageUrl,id:merchant.variants?.[v.id],price:Number(v.price??p.price)})):[{photo:p.images?.[0],id:merchant,price:Number(p.price)}];
-  const eligible=approved&&localPhoto(p.images?.[0])?options.filter((v:any)=>localPhoto(v.photo)&&merchantIdentity(v.id,brandValue??"")&&Number.isFinite(v.price)&&v.price>0).length:0;
+  const photoSetReady=merchantDistinctPhotos(p.images?.[0],active.map((v:any)=>v.imageUrl));
+  const eligible=approved&&photoSetReady?options.filter((v:any)=>localPhoto(v.photo)&&merchantIdentity(v.id,brandValue??"")&&Number.isFinite(v.price)&&v.price>0).length:0;
   const parentPhoto=photoStatus(p.images?.[0]);
   const shadePhotos=active.map((v:any)=>photoStatus(v.imageUrl));
   const photoStates=[parentPhoto,...shadePhotos];
   const identifierGap=!options.length||options.some((v:any)=>!merchantIdentity(v.id,brandValue??""));
-  return {photoGap:photoStates.some(v=>v!=="allowed"),missingPhoto:photoStates.includes("missing"),rejectedPhoto:photoStates.includes("rejected"),parentPhoto,missingShade:shadePhotos.filter((v:string)=>v==="missing").length,identifierGap,approvalGap:metadata.discoveryApproved!==true||merchant.approved!==true||merchant.condition!=="new",identityGap:!approved||identifierGap,eligible,total:options.length,brand};
+  return {photoGap:!photoSetReady,duplicatePhoto:photoStates.every(v=>v==="allowed")&&!photoSetReady,missingPhoto:photoStates.includes("missing"),rejectedPhoto:photoStates.includes("rejected"),parentPhoto,missingShade:shadePhotos.filter((v:string)=>v==="missing").length,identifierGap,approvalGap:metadata.discoveryApproved!==true||merchant.approved!==true||merchant.condition!=="new",identityGap:!approved||identifierGap,eligible,total:options.length,brand};
 }
 
 export default async function ProductsPage({
@@ -157,7 +158,7 @@ export default async function ProductsPage({
                     {product.isFeatured && <Badge variant="secondary">Featured</Badge>}
                     {product.isActive&&searchGaps(product).parentPhoto==="missing"&&<Badge variant="outline">Parent photo missing</Badge>}
                     {product.isActive&&searchGaps(product).missingShade>0&&<Badge variant="outline">{searchGaps(product).missingShade} shade photos missing</Badge>}
-                    {product.isActive&&searchGaps(product).rejectedPhoto&&<Badge variant="outline">Photo URL rejected</Badge>}
+                    {product.isActive&&searchGaps(product).rejectedPhoto&&<Badge variant="outline">Photo URL rejected</Badge>}{product.isActive&&searchGaps(product).duplicatePhoto&&<Badge variant="outline">Duplicate shade photo URL</Badge>}
                     {product.isActive&&searchGaps(product).identityGap&&<Badge variant="outline">Check identity</Badge>}
                   </div>
                 </td>
