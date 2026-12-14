@@ -423,3 +423,11 @@ model ReviewChallenge {
   @@index([orderId, productId, createdAt])
   @@map("review_challenges")
 }
+
+model RateLimitBucket {
+  key String @id
+  count Int
+  expiresAt DateTime
+  @@index([expiresAt])
+  @@map("rate_limit_buckets")
+}
