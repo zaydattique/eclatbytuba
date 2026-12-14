@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Owner-operated, read-only catalogue coverage and Merchant gate audit."""
-import argparse,collections,json,subprocess,urllib.request,urllib.error,urllib.parse,xml.etree.ElementTree as ET
+import argparse,collections,json,re,subprocess,urllib.request,urllib.error,urllib.parse,xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 BASE="https://eclatbytuba.store"
 PREMIUM={"rhode-lip-tint","4-rhode-lip-peptide","kiko-3d-hydra-lipgloss","3-givenchy-rouge-grain-lipstick-set","givenchy-matte-lipstick-nude"}
@@ -46,7 +46,7 @@ def main():
     for p in sorted(products,key=lambda p:(group(p),p["slug"])):
         m=record(p["metadata"]);merchant=record(m.get("merchant"))
         common=[]
-        if not isinstance(m.get("brand"),str) or len(m["brand"])>100 or (bool(m["brand"].strip()) if m.get("unbranded") is True else not m["brand"].strip()):common.append("brand")
+        if not isinstance(m.get("brand"),str) or len(m["brand"])>100 or re.search(r"[<>]",m["brand"]) or (bool(m["brand"].strip()) if m.get("unbranded") is True else not m["brand"].strip()):common.append("brand")
         if m.get("discoveryApproved") is not True:common.append("identity/photo approval")
         if merchant.get("approved") is not True or merchant.get("condition")!="new":common.append("merchant approval/new condition")
         variants=p["variants"]
@@ -58,8 +58,12 @@ def main():
             missing=list(common)
             if not photo(img):missing.append("permitted product photo URL")
             if not isinstance(price,(int,float)) or price<=0:missing.append("price")
-            mpn=identity.get("mpn");hasid=gtin(identity.get("gtin")) or (isinstance(mpn,str) and 0<len(mpn.strip())<=70)
-            if not hasid and identity.get("noIdentifiers") is not True:missing.append("GTIN/MPN or confirmed absence")
+            g=identity.get("gtin");g=g.strip() if isinstance(g,str) else ""
+            mpn=identity.get("mpn");mpn=mpn.strip() if isinstance(mpn,str) else ""
+            brand=m.get("brand");brand=brand.strip() if isinstance(brand,str) else ""
+            absence=identity.get("noIdentifiers") is True
+            if (g and not gtin(g)) or (mpn and (not brand or len(mpn)>70 or re.search(r"[<>]",mpn))) or (absence and (g or mpn)) or (not absence and not (g or mpn)):
+                missing.append("GTIN/MPN or confirmed absence")
             if missing:issues.update(missing);totals.update(missing)
             else:ready+=1;eligible.add(oid)
         count+=ready
