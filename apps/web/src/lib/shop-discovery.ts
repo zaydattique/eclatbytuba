@@ -9,7 +9,7 @@ export const looks=[
  {id:"gift",label:"Gifts",copy:"Choose a little treat for someone.",categories:["cosmetic-kits","lip-sets","lipstick","nails"],terms:/set|pack|deal|bundle|palette/i}
 ] as const;
 export function available(p:Product){return p.isActive!==false&&p.trackInventory!==false&&(p.variants?.length||p.metadata?.variants?.length?!!p.variants?.some(v=>v.isActive&&v.inventory>0):p.inventory>0)}
-export function lowestPrice(p:Product){const active=p.variants?.filter(v=>v.isActive&&v.inventory>0)||[];return active.length?Math.min(...active.map(v=>v.price??Number(p.price))):Number(p.price)}
+export function lowestPrice(p:Product){return priceRange(p).min}
 function words(p:Product){return [p.name,p.slug,p.description,...p.tags,...(p.variants||[]).filter(v=>v.isActive&&v.inventory>0).map(v=>v.name)].join(" ")}
 export function matchesLook(p:Product,id:string){const look=looks.find(l=>l.id===id);if(!look)return true;const exact=look.terms.test(words(p));return id==="pink"||id==="brown"?exact:exact||look.categories.some(c=>c===p.category?.slug)}
 const complements:Record<string,string[]>={"lip-gloss":["lipstick","lip-sets"],"lipstick":["lip-gloss","lip-sets"],"lip-sets":["eyes","nails"],"cosmetic-kits":["tools","nails"],"eyes":["lip-gloss","lipstick"],"face":["tools","lip-gloss"],"nails":["lip-gloss","lipstick"],"tools":["face"]};
@@ -37,19 +37,21 @@ export function priceRange(p:Product){
 }
 export function searchProduct(p:Product,query:ShopQuery,checkoutEnabled:boolean){
   const q=typeof query.q==="string"?terms(query.q.slice(0,100)):[],shade=typeof query.shade==="string"?terms(query.shade.slice(0,60)):[],finish=typeof query.finish==="string"&&shopFinishes.some(f=>f===query.finish)?query.finish:"";
+  if(p.isActive===false)return null;
   const base=normal([p.name,p.slug,p.description,p.category?.name,...p.tags].join(" "));
+  const attributes=normal([p.name,...p.tags].join(" "));
   const active=(p.variants||[]).filter(v=>v.isActive),requiresShade=!!p.variants?.length||!!p.metadata?.variants?.length;
   const budget=["1000","2000","3000"].includes(query.budget||"")?Number(query.budget):0;
   // The parent description may enumerate every shade. A query token matching
   // any shade (including a disabled one) must match the actual candidate.
   const shadeTerms=q.filter(t=>(p.variants||[]).some(v=>terms(v.name).includes(t))&&!terms(p.name).includes(t));
-  const matches=(s:string,option:string)=>q.every(t=>s.includes(t))&&shadeTerms.every(t=>terms(option).includes(t))&&(!finish||s.includes(finish))&&shade.every(t=>option.includes(t));
+  const matches=(s:string,option:string)=>q.every(t=>s.includes(t))&&shadeTerms.every(t=>terms(option).includes(t))&&(!finish||(attributes+" "+option).includes(finish))&&shade.every(t=>option.includes(t));
   const options=active.filter(v=>matches(base+" "+normal(v.name),normal(v.name))).filter(v=>!budget||(checkoutEnabled&&p.trackInventory!==false&&v.inventory>0&&(v.price??Number(p.price))+250<=budget));
-  const baseMatch=!requiresShade&&matches(base,base)&&(!budget||(checkoutEnabled&&available(p)&&Number(p.price)+250<=budget));
+  const baseMatch=(!requiresShade&&matches(base,attributes)&&(!budget||(checkoutEnabled&&available(p)&&Number(p.price)+250<=budget)))||(requiresShade&&!active.length&&!shade.length&&!shadeTerms.length&&!budget&&query.stock!=="1"&&matches(base,attributes));
   if(!options.length&&!baseMatch)return null;
   const purchasable=checkoutEnabled&&p.isActive!==false&&p.trackInventory!==false&&(requiresShade?options.some(v=>v.inventory>0):p.inventory>0);
   if(query.stock==="1"&&!purchasable)return null;
-  const matching=options.filter(v=>shade.length>0||shadeTerms.length>0||q.some(t=>!base.includes(t)&&normal(v.name).includes(t))||!!finish&&!base.includes(finish));
+  const matching=options.filter(v=>shade.length>0||shadeTerms.length>0||q.some(t=>!base.includes(t)&&normal(v.name).includes(t))||!!finish&&!attributes.includes(finish));
   const exact=matching.length===1?matching[0]:undefined;
   const priced=options.filter(v=>checkoutEnabled&&p.trackInventory!==false&&v.inventory>0);
   const prices=(exact?[exact]:priced.length?priced:options).map(v=>v.price??Number(p.price));
