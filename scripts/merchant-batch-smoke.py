@@ -71,5 +71,24 @@ row["expectedUpdatedAt"]=held["updatedAt"]
 request("/api/products","PATCH",payload,cookie)
 approved,_=request("/api/products?id="+p["id"],cookie=cookie)
 assert approved["product"]["metadata"]["merchant"]["evidence"][p["id"]]=="Fixture package checked."
+# Isolated pack fixture; leave it held after testing so the existing feed canary remains exactly one offer.
+pack_sample,_=request("/api/products","POST",{"name":"CI Gloss Pack","slug":"ci-merchant-pack","description":"Isolated pack test.","price":500,"inventory":7,"isActive":True,"images":[photo]},cookie,201)
+pack_sample=pack_sample["product"]
+pack_row={"id":pack_sample["id"],"expectedUpdatedAt":pack_sample["updatedAt"],"brand":"CI sample brand","base":{"gtin":"","mpn":"CI-PACK","noIdentifiers":False},"identifiers":{}}
+pack_approve={"action":"merchantBatch","confirm":True,"rows":[pack_row]}
+request("/api/products","PATCH",pack_approve,cookie,400)
+pack_fixture={"productId":pack_sample["id"],"offerId":pack_sample["id"],"sku":pack_sample.get("sku") or "","expectedUpdatedAt":pack_sample["updatedAt"],"pack":{"kind":"retailer_multipack","shadeMode":"fixed","items":[{"name":"Synthetic gloss","quantity":3,"size":"","shade":"","main":False}]}}
+pack_evidence={"action":"merchantEvidence","preview":True,"rows":[pack_fixture]}
+request("/api/products","PATCH",{**pack_evidence,"rows":[{**pack_fixture,"pack":{"kind":"retailer_bundle","items":[]}}]},cookie,400)
+pack_preview,_=request("/api/products","PATCH",pack_evidence,cookie)
+assert any(d["field"]=="pack manifest" for d in pack_preview["changes"])
+request("/api/products","PATCH",{**pack_evidence,"preview":False,"confirm":True},cookie)
+pack_saved,_=request("/api/products?id="+pack_sample["id"],cookie=cookie)
+pack_saved=pack_saved["product"]
+assert pack_saved["metadata"]["pack"]==pack_fixture["pack"] and pack_saved["metadata"]["merchant"]["approved"] is False
+pack_fixture["expectedUpdatedAt"]=pack_saved["updatedAt"]
+unchanged,_=request("/api/products","PATCH",pack_evidence,cookie)
+assert not unchanged["changes"],"Identical pack manifest must be a no-op"
+print("Pack fixture: missing/invalid manifest rejected, preview, apply and no-op verified.")
 print("Evidence preview, no write, SKU mismatch, duplicate, explicit apply, hold, stale version and retained evidence passed.")
 print("Owner batch approval: authorization, explicit confirmation, missing identifier, stale version, CDN image and stock/price preservation passed.")
