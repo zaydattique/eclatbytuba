@@ -1,3 +1,4 @@
+import {ExportControl} from "@/components/ExportControl";
 import {requirePage} from "@/lib/access";
 import {merchantPhotoUrl,merchantBrand,merchantIdentity,merchantDistinctPhotos,merchantPack,merchantPackRequired} from "@eclat/config";
 import Link from "next/link";
@@ -68,7 +69,7 @@ export default async function ProductsPage({
           <h1 className="text-2xl font-semibold text-[#2D2A2B]">Products</h1>
           <p className="mt-1 text-sm text-[#6B5E62]">{products.length} products</p>
         </div>
-        <div className="flex flex-wrap gap-2"><Link href="/products/import" className="rounded-xl border bg-white px-4 py-3 text-sm">Import CSV</Link><a href="/api/export?kind=products" className="rounded-xl border bg-white px-4 py-3 text-sm">Export CSV</a><Link href="/products/new">
+        <div className="flex flex-wrap gap-2"><Link href="/products/import" className="rounded-xl border bg-white px-4 py-3 text-sm">Import CSV</Link><ExportControl kind="products"/><Link href="/products/new">
           <Button>Add Product</Button>
         </Link></div>
       </div>
@@ -129,7 +130,7 @@ export default async function ProductsPage({
               <tr key={product.id} className="hover:bg-[#FFF0F5]/60">
                 <td className="whitespace-nowrap px-6 py-4">
                   <Link
-                    href={`/products/${product.id}`}
+                    href={`/products/${product.id}?${new URLSearchParams({q:typeof sp.q==="string"?sp.q:"",readiness:typeof sp.readiness==="string"?sp.readiness:""}).toString()}`}
                     className="font-medium text-[#2D2A2B] hover:text-[#C45C7A]"
                   >
                     {product.name}

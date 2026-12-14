@@ -10,7 +10,7 @@ export async function middleware(req: NextRequest) {
     const expected=process.env.NEXT_PUBLIC_ADMIN_URL;
     if(!expected || origin!==new URL(expected).origin)return NextResponse.json({error:"Invalid request origin"},{status:403});
   }
-  if (pathname === "/login" || pathname === "/api/auth/login") {
+  if (pathname === "/login" || pathname === "/api/auth/login" || pathname === "/api/auth/logout") {
     return NextResponse.next();
   }
 

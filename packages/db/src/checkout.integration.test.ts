@@ -12,7 +12,7 @@ async function main(){
   assert.equal((await prisma.setting.findUniqueOrThrow({where:{key:"storefront-v1"}})).key,"storefront-v1");
   await assert.rejects(()=>updateSettings({...editable,pixels:{...editable.pixels,metaPixelId:"invalid"}}));
   assert.equal(await prisma.product.count({where:{NOT:{slug:{startsWith:"ci-"}}}}),68);
-  assert.equal(await prisma.category.count(),8);
+  assert.equal(await prisma.category.count({where:{NOT:{slug:{startsWith:"ci-"}}}}),8);
   assert.equal(await prisma.productVariant.count({where:{product:{slug:"kiko-3d-hydra-lipgloss"}}}),6);
   const p=await prisma.product.create({data:{name:"CI only",slug:"ci-"+randomUUID(),price:1250,inventory:2,images:[],tags:[]}});
   const v=await prisma.product.create({data:{name:"CI shade",slug:"ci-"+randomUUID(),price:1000,inventory:0,images:[],tags:[],variants:{create:{name:"Test shade",options:{shade:"Test"},price:1500,inventory:1}}},include:{variants:true}});

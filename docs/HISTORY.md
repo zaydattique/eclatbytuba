@@ -210,3 +210,18 @@ Continued from exact Phase 1 head on `audit-100-phase-2`. Implemented variant-sp
 
 ## 2026-12-14 — Phase 2 source handoff
 Owner confirms zayd@threezero.agency is the correct store support mailbox. Source default retains it; SMTP unchanged. Completed main shopping hierarchy and offer-specific search/card/gallery improvements, shared quote resolver and batch reads, quote reconfirmation, same-attempt recovery and redacted receipt, tracking prefill, COD settlement reference, unpaid return distinction and PKT timestamps. Local exact-blob checks: 27 discovery assertions and 10 checkout tests passed. Isolated DB and HTTP tests extended, not run. Courier coverage and owner assets remain factual inputs. No deployment or customer/stock/order mutation. Phase 3 starts by owner request with release verification still pending.
+
+## 2026-12-14 — Phase 3 started
+Created branch from Phase 2 source handoff. Added dashboard COD buckets, differentiated order labels, Save & stay and queue navigation, expired-session logout cookie clearing, and retryable tracking outage response. Phase 3 remains in progress. All final isolated acceptance remains required; no deployment or live data mutations.
+
+## 2026-12-14 — Audit Phase 3 source handoff
+Admin editor, media, inventory, content, exports, discount, reviews and activity workflows; DB-backed shared rate limits, owner revocation, upload re-encoding, privacy and email queue improvements; explicit isolated verification and separate additive migration approval. 25 local checks passed; full runtime acceptance pending. No production or Google changes.
+
+### Low-storage VPS verification follow-up
+Removed fixed 3 GiB build admission gate at owner request. Candidate disk usage monitored with a 256 MiB emergency reserve; hardlink install, no side-effect cache, disposable package store removed after Prisma generation, per-app build caches removed early. Candidate stage logs retained. Production backup/switch, RAM isolation and security checks unchanged; VPS acceptance pending.
+
+### Isolated VPS verification follow-up (14 December)
+Owner log for 09539f6 confirms 46 Merchant, 27 discovery, 17 privacy, 8 media, 6 SMTP and 10 checkout checks passed; shared rate-limit concurrency/expiry/independent process and marketing payload checks also passed. Isolated PostgreSQL initialized, database and web typecheck reached and passed before admin typecheck failed. Corrected variant narrowing, validated pack JSON assignment, and isolated decoder ProcessEnv typing in c5a5365 / 6032af2. Full rerun required; no live changes or resource-limit changes.
+
+### Isolated VPS lint follow-up
+Owner log for dcae9a8 confirms all three explicit TypeScript checks reached completion. Admin ESLint rejected three literal JSX apostrophes in MerchantBatch.tsx; corrected in a891124. Image warnings are nonblocking. Web lint and full build/HTTP acceptance still require rerun; no production changes, no gate bypass.

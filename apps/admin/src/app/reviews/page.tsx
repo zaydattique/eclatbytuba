@@ -51,7 +51,7 @@ export default function AdminReviewsPage() {
     <div>
       <h1 className="text-2xl font-semibold text-[#2D2A2B]">Reviews</h1>
       <p className="mt-1 text-sm text-[#6B5E62]">
-        Email and purchase-checked reviews. Approve genuine positive and negative feedback equally. Hide only for spam, privacy or abuse.
+        Delivered purchase → customer requests email verification on the product page → verified submission enters this queue → staff moderation. Approve genuine positive and negative feedback equally. Hide only for spam, privacy or abuse.
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">{["all","pending","approved"].map(f=><button type="button" key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)} className={"rounded-lg border px-3 py-2 text-sm "+(filter===f?"bg-[#FFF0F5] font-semibold":"bg-white")}>{f==="all"?"All":f==="pending"?"Pending":"Approved"} ({reviews.filter(r=>f==="all"||(f==="approved"?r.isApproved:!r.isApproved)).length})</button>)}</div>
@@ -59,8 +59,8 @@ export default function AdminReviewsPage() {
       {error&&<p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       {loading ? (
         <p className="mt-8 text-sm text-[#6B5E62]">Loading…</p>
-      ) : reviews.length === 0 ? (
-        <p className="mt-8 text-sm text-[#6B5E62]">No reviews yet.</p>
+      ) : reviews.filter(r=>filter==="all"||(filter==="approved"?r.isApproved:!r.isApproved)).length === 0 ? (
+        <p className="mt-8 text-sm text-[#6B5E62]">{reviews.length?"No reviews in this filter.":"No verified submissions yet. Customers can request a code from their purchased product page after delivery."}</p>
       ) : (
         <div className="mt-8 space-y-4">
           {reviews.filter(r=>filter==="all"||(filter==="approved"?r.isApproved:!r.isApproved)).map((r) => (

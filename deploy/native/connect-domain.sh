@@ -2,6 +2,8 @@
 # Only manages the Eclat vhost and its own ACME webroot/certificate.
 set -euo pipefail
 [[ $EUID == 0 ]] || { echo 'Run as root'; exit 1; }
+[[ $# == 1 && ( $1 == --public-indexing || $1 == --staging-noindex ) ]] || { echo 'Specify --public-indexing or --staging-noindex'; exit 1; }
+indexing=$1
 domain=eclatbytuba.store
 ip=104.207.92.140
 conf=/etc/nginx/sites-available/eclatbytuba
@@ -71,8 +73,7 @@ server {
     ssl_certificate /etc/letsencrypt/live/eclatbytuba.store/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/eclatbytuba.store/privkey.pem;
     client_max_body_size 1m;
-    # Keep incomplete catalogue staging out of search until owner launch checks pass.
-    add_header X-Robots-Tag "noindex, nofollow" always;
+    # ECLAT_PUBLIC_INDEXING_GATE
     add_header X-Content-Type-Options nosniff always;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
@@ -114,8 +115,9 @@ server {
     location / { proxy_pass http://127.0.0.1:3301; }
 }
 NGINX
+if [[ "$indexing" == --staging-noindex ]]; then sed -i 's/# ECLAT_PUBLIC_INDEXING_GATE/add_header X-Robots-Tag "noindex, nofollow" always;/' "$temp"; fi
 apply_config
 curl -fsS --max-time 15 "https://$domain/api/health"
 echo
 curl -fsS --max-time 15 -o /dev/null -w 'Admin HTTPS: %{http_code}\n' "https://admin.$domain/login"
-echo 'Eclat HTTPS configured; checkout, email timer and indexing remain unchanged.'
+echo "Eclat HTTPS configured; public indexing mode: $indexing. Checkout and email timer unchanged."

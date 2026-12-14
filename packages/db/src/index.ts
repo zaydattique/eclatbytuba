@@ -64,7 +64,7 @@ export {
   normalizePhone,
 } from "./checkout";
 
-export {getStoreContent,saveStoreContent} from "./content-store";
+export {getStoreContent,saveStoreContent,getContentRevision,publishContentRevision,ContentConflict} from "./content-store";
 
 export {normalizeCode,discountAmount} from "./discounts";
 export {manageReturn} from "./returns";
@@ -74,3 +74,5 @@ export {buildBrowsingEvent} from "./marketing";
 export {editorial as catalogEditorial,shoppingNotes,storefrontDescription} from "./catalog-editorial";
 
 export {requestReviewCode,submitVerifiedReview} from "./review-verification";
+
+export {sharedRateLimit,trustedClientIp,rateBucket} from "./shared-rate-limit";

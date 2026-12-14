@@ -32,7 +32,7 @@ if ! diff -qr "$old/packages/db/prisma" "$new/packages/db/prisma" >/dev/null; th
     [[ -d "$m" ]] || continue
     [[ -d "$old/packages/db/prisma/migrations/$(basename "$m")" ]] && continue
     case "$(basename "$m")" in
-      20261209000000_durable_analytics|20261209010000_admin_audit|20261209020000_marketing_outbox|20261209030000_discount_returns|20261209040000_staff_accounts|20261209050000_marketing_events|20261213000000_review_challenges) ;;
+      20261209000000_durable_analytics|20261209010000_admin_audit|20261209020000_marketing_outbox|20261209030000_discount_returns|20261209040000_staff_accounts|20261209050000_marketing_events|20261213000000_review_challenges|20261214223000_shared_rate_limits) ;;
       *) echo 'Unknown migration; abort'; exit 1;;
     esac
     if grep -Eiq '(^|;)[[:space:]]*(DROP|TRUNCATE|DELETE|UPDATE|RENAME)\b' "$m/migration.sql"; then echo 'Non-additive SQL; abort'; exit 1; fi
@@ -91,6 +91,7 @@ for i in $(seq 1 25); do
  sleep 2
 done
 [[ $ready == 1 ]]
+if [[ -f "$new/scripts/indexing-header-check.py" ]]; then python3 "$new/scripts/indexing-header-check.py"; fi
 if ((timer)); then systemctl start eclat-email.timer; fi
 trap - ERR
 echo "Eclat release $sha active; previous release retained at $old"
