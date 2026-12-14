@@ -348,9 +348,12 @@ export async function getDashboardStats() {
   const products = await getProducts({ activeOnly: false });
   const orders = await getOrders();
   const revenue = orders.filter(o => o.status === "DELIVERED" && o.paymentStatus === "PAID").reduce((s, o) => s + Number(o.total), 0);
+  const booked=orders.filter(o=>!["CANCELLED","REFUNDED"].includes(o.status)&&["PENDING","PAID"].includes(o.paymentStatus)).reduce((sum,o)=>sum+Number(o.total),0);
+  const pendingCod=orders.filter(o=>!["CANCELLED","REFUNDED"].includes(o.status)&&o.paymentStatus==="PENDING").reduce((sum,o)=>sum+Number(o.total),0);
+  const awaitingReview=orders.filter(o=>o.status==="PENDING").length;
   return {
     totalOrders: orders.length,
-    revenue,
+    revenue,booked,pendingCod,awaitingReview,
     products: products.length,
     customers: new Set(orders.map((o: any) => o.email)).size,
     recentOrders: orders.slice(0, 5),
