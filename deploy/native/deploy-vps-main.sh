@@ -2,13 +2,16 @@
 # Single owner-operated VPS build + release. No release archives or public staging.
 set -Eeuo pipefail
 umask 077
-[[ $EUID == 0 && $# == 0 ]] || { echo "Run as root from the synced Eclat source"; exit 1; }
+[[ $EUID == 0 && $# -le 1 ]] || { echo "Usage: root bash deploy-vps-main.sh [--verify-only|--apply-additive]"; exit 1; }
+verify=0; additive=0
+case "${1:-}" in "") ;; --verify-only) verify=1;; --apply-additive) additive=1;; *) exit 1;; esac
 cd "$(dirname "$0")/../.."
 repo=$(pwd -P)
 [[ "$repo" == /root/eclat-deploy/smtp-source ]] || { echo "Unexpected source directory"; exit 1; }
-[[ "$(git branch --show-current)" == main && -z "$(git status --porcelain)" ]] || { echo "Clean main checkout required"; exit 1; }
+branch=$(git branch --show-current)
+[[ -z "$(git status --porcelain)" && ( "$branch" == main || ( "$verify" == 1 && "$branch" == audit-100-phase-3 ) ) ]] || { echo "Clean main required; phase-3 branch allowed only for verification"; exit 1; }
 sha=$(git rev-parse HEAD)
-[[ "$sha" == "$(git rev-parse origin/main)" && "$sha" =~ ^[a-f0-9]{40}$ ]]
+[[ "$sha" == "$(git rev-parse "origin/$branch")" && "$sha" =~ ^[a-f0-9]{40}$ ]]
 base=/opt/eclatbytuba
 old=$(readlink -f "$base/current")
 new="$base/releases/$sha"
@@ -24,8 +27,8 @@ check_merchant(){
     *) echo "Store deployment active; Merchant integration verification failed." ; return "$rc";;
   esac
 }
-if [[ "$old" == "$new" ]]; then python3 scripts/live-readiness.py; python3 scripts/catalogue-readiness.py; check_merchant; exit; fi
-[[ ! -e "$new" && ! -L "$new" ]] || { echo "Candidate already exists; inspect before reusing or deleting."; exit 1; }
+if (( !verify )) && [[ "$old" == "$new" ]]; then python3 scripts/live-readiness.py; python3 scripts/catalogue-readiness.py; check_merchant; exit; fi
+(( verify )) || [[ ! -e "$new" && ! -L "$new" ]] || { echo "Candidate already exists; inspect before reusing or deleting."; exit 1; }
 systemctl is-active --quiet eclat-web.service
 systemctl is-active --quiet eclat-admin.service
 systemctl is-active --quiet eclat-email.timer
@@ -54,7 +57,7 @@ cleanup(){ if [[ -n "$candidate" && -d "$candidate" && "$candidate" == "$base/re
 trap cleanup EXIT
 git archive "$sha" | tar -xf - -C "$candidate"
 chown -Rh eclat-build:eclat-build "$candidate"
-echo "Building exact main $sha; current release remains live."
+echo "Building exact $branch $sha; current release remains live."
 systemd-run --wait --pipe --collect --unit="eclat-build-$sha" \
   -p User=eclat-build -p Group=eclat-build -p MemoryMax="$cap"M -p MemorySwapMax="$swapcap"M \
   -p WorkingDirectory="$candidate" -p CPUQuota=100% -p Nice=10 -p IOWeight=25 -p PrivateTmp=true -p NoNewPrivileges=true \
@@ -62,7 +65,15 @@ systemd-run --wait --pipe --collect --unit="eclat-build-$sha" \
   -p "InaccessiblePaths=/etc/eclatbytuba /srv/eclatbytuba" \
   /usr/bin/env -i PATH="$nodedir:/usr/bin:/bin" /bin/bash "$candidate/deploy/native/build-vps-candidate.sh" "$candidate"
 [[ ! -e "$candidate/.build-work" && -f "$candidate/apps/web/.next/BUILD_ID" && -f "$candidate/apps/admin/.next/BUILD_ID" ]]
-[[ "$(git rev-parse HEAD)" == "$sha" && "$(git rev-parse origin/main)" == "$sha" ]]
+[[ "$(git rev-parse HEAD)" == "$sha" && "$(git rev-parse "origin/$branch")" == "$sha" ]]
+if ((verify)); then
+  echo "Isolated candidate checks passed for $sha. No production switch, migration, backup or order changes."
+  exit 0
+fi
+if ! diff -qr "$old/packages/db/prisma" "$candidate/packages/db/prisma" >/dev/null; then
+  ((additive)) || { echo "Schema changed. Explicit --apply-additive approval required; live release unchanged."; exit 1; }
+fi
+python3 scripts/indexing-header-check.py
 # Preserve live DB and media. Do not reset inventory or seed production.
 backup_output=$(bash deploy/native/backup-store.sh)
 printf '%s\n' "$backup_output"
@@ -78,7 +89,9 @@ chmod 0600 "$candidate/.vps-build-verified"
 mv -T "$candidate" "$new"
 candidate=""
 export ECLAT_NODE_BIN="$nodebin"
-bash deploy/native/upgrade-release.sh "$sha" --apply-additive --prepared
+args=(--prepared)
+if ((additive)); then args+=(--apply-additive); fi
+bash deploy/native/upgrade-release.sh "$sha" "${args[@]}"
 systemctl is-active eclat-web.service eclat-admin.service eclat-email.timer
 python3 scripts/live-readiness.py
 python3 scripts/catalogue-readiness.py
