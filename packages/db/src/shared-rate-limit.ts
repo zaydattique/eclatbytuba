@@ -9,7 +9,7 @@ export function trustedClientIp(headers:{get(name:string):string|null}){
 export function rateBucket(key:string){
  const namespace=key.split(":",1)[0];
  if(!namespaces.has(namespace))throw Error("Unknown rate limit namespace");
- const secret=process.env.AUTH_SECRET||process.env.NEXTAUTH_SECRET;
+ const secret=process.env.RATE_LIMIT_SECRET||process.env.AUTH_SECRET||process.env.NEXTAUTH_SECRET||process.env.ADMIN_API_SECRET;
  if(!secret||secret.length<32)throw Error("Rate limit secret unavailable");
  // Fixed-size per-namespace keyed slots bound storage even for arbitrary identities.
  return namespace+":"+createHmac("sha256",secret).update(key).digest("hex").slice(0,4);
