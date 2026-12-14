@@ -51,6 +51,10 @@ pnpm db:seed
 pnpm --filter @eclat/db exec tsx ../../scripts/auth-check.ts
 pnpm --filter @eclat/db exec tsx ../../scripts/merchant-rules-check.ts
 pnpm --filter @eclat/db exec tsx ../../scripts/shop-discovery-check.ts
+pnpm --filter @eclat/db exec tsx ../../scripts/analytics-privacy-check.ts
+/usr/bin/python3 scripts/media-sanitizer-check.py
+pnpm --filter @eclat/db exec tsx ../../scripts/shared-rate-limit-check.ts
+pnpm --filter @eclat/db exec tsx ../../scripts/shared-rate-limit-check.ts --second-process
 python3 -m unittest discover -s packages/emails/src -p test_smtp.py
 pnpm --filter @eclat/db exec tsx src/marketing.test.ts
 pnpm --filter @eclat/db test:checkout
@@ -76,6 +80,7 @@ admin=$!
 for i in {1..45}; do kill -0 "$admin"; curl -fsS --max-time 2 http://127.0.0.1:13301/login >/dev/null && break; sleep 1; done
 curl -fsS http://127.0.0.1:13301/login >/dev/null
 python3 scripts/merchant-batch-smoke.py
+python3 scripts/admin-security-smoke.py
 kill "$admin"; wait "$admin" || true; admin=""
 # Restart only the disposable web server with the synthetic approved offer.
 (cd apps/web; export COD_CHECKOUT_ENABLED=true GOOGLE_MERCHANT_FEED_ENABLED=true; exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 13300) > "$work/web.log" 2>&1 &
@@ -99,4 +104,4 @@ test -f apps/web/.next/BUILD_ID
 test -f apps/admin/.next/BUILD_ID
 # Discard caches, not application files or shared production storage.
 rm -rf -- apps/web/.next/cache apps/admin/.next/cache .turbo
-echo "VPS candidate: audit, build, types, isolated checkout/review and SEO crawl passed. Full browser and live inbox acceptance not run."
+echo "VPS candidate: build/types and isolated Merchant, checkout, review, admin/RBAC, media, shared-rate, privacy and SEO checks passed. Full browser and live inbox acceptance not run."
