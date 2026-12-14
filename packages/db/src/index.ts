@@ -74,3 +74,5 @@ export {buildBrowsingEvent} from "./marketing";
 export {editorial as catalogEditorial,shoppingNotes,storefrontDescription} from "./catalog-editorial";
 
 export {requestReviewCode,submitVerifiedReview} from "./review-verification";
+
+export {sharedRateLimit,trustedClientIp,rateBucket} from "./shared-rate-limit";
