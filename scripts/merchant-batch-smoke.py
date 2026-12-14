@@ -47,4 +47,29 @@ after=result["product"]
 assert after["inventory"]==7 and float(after["price"])==500
 assert after["images"]==[photo] and after["metadata"]["merchant"]["approved"] is True
 assert after["metadata"]["merchant"]["mpn"]=="CI-SAMPLE-001"
+# Evidence import dry-run, atomic validation and explicit hold-only apply.
+fixture={"productId":p["id"],"offerId":p["id"],"sku":after.get("sku") or "","expectedUpdatedAt":after["updatedAt"],"expectedVariantUpdatedAt":"","description":"Synthetic fixture description only.","evidence":"Fixture package checked."}
+evidence={"action":"merchantEvidence","preview":True,"rows":[fixture]}
+request("/api/products","PATCH",evidence,None,401)
+preview,_=request("/api/products","PATCH",evidence,cookie)
+assert preview["preview"] is True and preview["products"]==1 and preview["changes"]
+before,_=request("/api/products?id="+p["id"],cookie=cookie)
+assert before["product"]["updatedAt"]==after["updatedAt"]
+request("/api/products","PATCH",{**evidence,"preview":False,"confirm":False},cookie,400)
+request("/api/products","PATCH",{**evidence,"rows":[fixture,fixture]},cookie,400)
+request("/api/products","PATCH",{**evidence,"rows":[{**fixture,"sku":"wrong-sku"}]},cookie,400)
+saved,_=request("/api/products","PATCH",{**evidence,"preview":False,"confirm":True},cookie)
+assert saved["products"]==1
+held,_=request("/api/products?id="+p["id"],cookie=cookie)
+held=held["product"]
+assert held["metadata"]["merchant"]["approved"] is False and held["metadata"]["discoveryApproved"] is False
+assert held["metadata"]["merchant"]["evidence"][p["id"]]=="Fixture package checked."
+assert held["inventory"]==7 and float(held["price"])==500 and held["images"]==[photo]
+request("/api/products","PATCH",{**evidence,"preview":False,"confirm":True},cookie,409)
+# Restore the explicitly approved synthetic canary for the next isolated feed test.
+row["expectedUpdatedAt"]=held["updatedAt"]
+request("/api/products","PATCH",payload,cookie)
+approved,_=request("/api/products?id="+p["id"],cookie=cookie)
+assert approved["product"]["metadata"]["merchant"]["evidence"][p["id"]]=="Fixture package checked."
+print("Evidence preview, no write, SKU mismatch, duplicate, explicit apply, hold, stale version and retained evidence passed.")
 print("Owner batch approval: authorization, explicit confirmation, missing identifier, stale version, CDN image and stock/price preservation passed.")
