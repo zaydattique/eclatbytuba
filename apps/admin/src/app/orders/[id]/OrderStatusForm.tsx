@@ -25,6 +25,7 @@ export function OrderStatusForm({
   const [trackingNumber, setTrackingNumber] = useState(initialTracking || "");
   const [loading, setLoading] = useState(false);
   const [collected,setCollected]=useState(false);
+  const [settlementReference,setSettlementReference]=useState("");
   const [error,setError]=useState('');
 
   const handleUpdate = async () => {
@@ -38,7 +39,8 @@ export function OrderStatusForm({
         body: JSON.stringify({
           status,
           notes: notes || null,
-          trackingNumber: trackingNumber || null,
+          ...(trackingNumber.trim()&&trackingNumber.trim()!==(initialTracking||"").trim()?{trackingNumber:trackingNumber.trim()}:{}),
+          settlementReference:collected?settlementReference:undefined,
           markCollected:collected&&status==='DELIVERED',
         }),
       });
@@ -82,9 +84,9 @@ export function OrderStatusForm({
           placeholder="Refund note, customer request…"
         />
       </div>
-      {status==="DELIVERED"&&paymentStatus==="PENDING"&&<label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={collected} onChange={e=>setCollected(e.target.checked)}/>Actual full COD amount received from courier (not merely marked delivered)</label>}
+      {status==="DELIVERED"&&paymentStatus==="PENDING"&&<label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={collected} onChange={e=>setCollected(e.target.checked)}/>Actual full COD amount received from courier (not merely marked delivered)</label>}{status==="DELIVERED"&&paymentStatus==="PENDING"&&collected&&<label className="block text-sm">Courier remittance reference<Input value={settlementReference} maxLength={100} onChange={e=>setSettlementReference(e.target.value)} placeholder="Actual settlement reference"/></label>}
       {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
-      <Button onClick={handleUpdate} disabled={loading} className="w-full">
+      <Button onClick={handleUpdate} disabled={loading||(collected&&settlementReference.trim().length<3)} className="w-full">
         {loading ? "Updating..." : "Update order"}
       </Button>
     </div>
