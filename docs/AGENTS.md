@@ -27,3 +27,6 @@ Owner correction 2026-12-09: 20 units per simple product AND 20 per individual s
 Owner preference 2026-12-13: use one direct VPS pull/build/promote workflow, without redundant release archives or persistent staging deployments. Preserve the currently active site during build, use only a disposable isolated database for synthetic tests, keep previous active release for rollback, and abort when resource headroom is insufficient. Never delete production media/data or shared service files to make room.
 
 2026-12-14 audit direction: complete the three remediation phases in order, no intermediate deployments. Never auto-approve Merchant entries or fabricate manufacturer identities, pack contents, images, identifiers or policy terms. Store verified pack manifests in existing product metadata; distinguish manufacturer sets, retailer multipacks, retailer bundles with a main item, and assortments. Evidence edits hold listings until owner approval; preserve stock, price, IDs and customer records. Local helper tests do not replace isolated full application acceptance at final release.
+
+### Audit release safety
+Follow RELEASE_HANDOFF.md. Verify the exact candidate before deployment; additive rate-limit migration requires explicit owner approval. Preserve existing orders, SMTP and Google settings. No production-ready claim without runtime and browser evidence.
