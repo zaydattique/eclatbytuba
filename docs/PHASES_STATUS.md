@@ -268,30 +268,30 @@ Current branch audit-100-phase-1. Reproduced in supplied audit is historical evi
 | 74 | 1 | Implemented separate evidence CSV and versioned atomic hold-only API, without stock import changes. Isolated API acceptance added. |
 | 75 | 1 | Shared rules and separate attestation plus structured pack validation. 46/46 local pure TypeScript assertions passed against hash-verified source/test files. Full app acceptance pending. |
 | 76 | 3 | Implemented source: Save & stay reloads fresh versions and Save & return preserves search/readiness filters. Browser and stale-edit fixture pending. |
-| 77 | 3 | Pending improvement; not a reproduced defect. |
-| 78 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 79 | 3 | Pending improvement; not a reproduced defect. |
-| 80 | 3 | Pending improvement; not a reproduced defect. |
-| 81 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 82 | 3 | Pending improvement; not a reproduced defect. |
+| 77 | 3 | Product editor sections, top checks and explicit Save & stay; browser pending. |
+| 78 | 3 | Media usage library distinguishes stored, external and missing references; browser/DB pending. |
+| 79 | 3 | Draft desktop/mobile preview, versioned publish and audited undo; preview approximation, browser acceptance pending. |
+| 80 | 3 | Category preview URL, slug lock and audit history implemented; isolated HTTP fixture pending. |
+| 81 | 3 | Explicit inventory loading, error and empty states; browser pending. |
+| 82 | 3 | Inventory impact preview, grouped active sellable delta and adjustment reason; DB fixture pending. |
 | 83 | 3 | Implemented source: fulfilment and payment labels differentiated in list and filters. Browser acceptance pending. |
-| 84 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 85 | 3 | Source finding in supplied audit; independent re-verification pending. |
-| 86 | 3 | Pending improvement; not a reproduced defect. |
-| 87 | 3 | Pending improvement; not a reproduced defect. |
-| 88 | 3 | Pending isolated acceptance; not a reproduced defect. |
-| 89 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 84 | 3 | Readable action summaries, actor names, filtered pagination; browser pending. |
+| 85 | 3 | Paginated CSV, PKT date/status filters, counts, no customer PII, formula protection and audit; HTTP fixture pending. |
+| 86 | 3 | Discount units, constraints and shipping-exclusive example implemented; browser/DB pending. |
+| 87 | 3 | Review lifecycle filtering and empty-state workflow improved; browser pending. |
+| 88 | 3 | Isolated CMS/role/media/revocation HTTP acceptance committed; not executed. |
+| 89 | 3 | Owner version-backed session checks, audited password-confirmed revoke-all and staff mutation confirmation; HTTP fixture pending. Existing legacy owner sessions must log in again. |
 | 90 | 3 | Implemented same-origin logout clears cookie even when expired/revoked; origin validation retained. HTTP fixture pending. |
-| 91 | 3 | Source finding in supplied audit; independent re-verification pending. |
-| 92 | 3 | Source finding in supplied audit; independent re-verification pending. |
-| 93 | 3 | Source finding in supplied audit; independent re-verification pending. |
-| 94 | 3 | Source finding in supplied audit; independent re-verification pending. |
-| 95 | 3 | Source finding in supplied audit; independent re-verification pending. |
-| 96 | 3 | Pending isolated acceptance; not a reproduced defect. |
+| 91 | 3 | PostgreSQL atomic TTL limiter with capped hashed slots; migration committed, concurrent/expiry/restart fixture pending. Slot collisions can temporarily share limits. |
+| 92 | 3 | Account and IP login limits, redacted security logging, password confirmation for privileged staff operations; no external alert delivery configured. |
+| 93 | 3 | Decode and metadata-stripped WebP upload with bounds and canonical media rules. Exact local media tests 8/8 passed; HTTP upload pending. |
+| 94 | 3 | New image links restricted to approved catalogue origins, canonical HTTPS upload origin; existing unchanged URLs preserved. HTTP/browser pending. |
+| 95 | 3 | Explicit public-indexing versus staging-noindex setup and pre/post-switch HTTPS indexing check; actual headers not verified. |
+| 96 | 3 | Loopback/proxy trust requirement documented; actual ingress and rate-limit DB fixture pending. |
 | 97 | 3 | Implemented source: quote and tracking return 503 for unexpected temporary failure; invalid input remains 400. Outage fixture pending. |
-| 98 | 3 | Source finding in supplied audit; independent re-verification pending. |
-| 99 | 3 | Needs owner evidence; do not guess or approve. |
-| 100 | 3 | Pending isolated acceptance; not a reproduced defect. |
+| 98 | 3 | Email queue counts/age, bounded concurrency and failure classification; provider acceptance distinct from inbox. SMTP/worker end-to-end pending. |
+| 99 | 3 | Consent revocation, payload allowlist, server-authoritative purchase and browser dedupe; 17/17 local assertions passed. Meta/GA live verification and owner configuration pending. |
+| 100 | 3 | Isolated role/CMS, checkout recovery and backup restore gates committed; full build, browser, live acceptance not executed. |
 
 
 Owner evidence: six exact KIKO shade front photos and packaging/barcode photos (01, 05, 11, 12, 17, 21), one parent pack shot; verify existing images rather than rephotograph all 68 products; supplier SKU/brand/GTIN/MPN/size/pack/licence records; real dispatch/return method and return fee terms; Pakistan-only Merchant target and existing store-branded support route. No synthetic product records outside fixture. No Google settings modified.
@@ -316,3 +316,6 @@ Created `audit-100-phase-2` from Phase 1 head `22247528`. Local strict TypeScrip
 
 ### Phase 3 first checkpoint — 2026-12-14
 Branch audit-100-phase-3 starts from exact Phase 2 source handoff 775bc3ed109c011ec07362686adfb94b7034e22b. Initial source improvements: dashboard booked/collected/uncollected COD, explicit order labels, product Save & stay with refreshed concurrency versions and filtered return navigation, same-origin logout cookie clearing, and distinct temporary tracking errors. Phase 3 is in progress, not release-ready; shared abuse controls, owner session revocation, media security, admin workflow and release acceptance remain. No production, SMTP, Google or existing order modifications. No full app or browser verification performed.
+
+### Phase 3 source handoff — 2026-12-14
+All 100 audit IDs retain individual statuses above. Phase 3 source remediation delivered; runtime acceptance is not complete. Exact local analytics privacy helper/test blobs `ce90780c41478e9ed595219b80bbe527d8be7191` / `9df9f796a61d7626e77184eea9b7cb7b9503fa9b`: 17/17 assertions. Media sanitizer/test blobs `574d7d7c69745f24cc8a7a5a552ecdc7356f379d` / `281765ff61e0bce2d3a2cb4eaf2586731f713417`: 8/8 local tests; initial absolute memory cap rejected valid formats, corrected to bounded allocation headroom and retested. Combined earlier isolated checks: 108. Full app build, DB/HTTP, backup restore, browser, production and Google acceptance remain pending. Repository clone unavailable in current environment; pnpm/Postgres unavailable. Draft stacked PRs #6–#8 retained. No production writes, new orders, deployment or Google changes. One additive rate-limit migration requires owner approval. See RELEASE_HANDOFF.md.
