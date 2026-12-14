@@ -51,6 +51,9 @@ def main():
         if merchant.get("approved") is not True or merchant.get("condition")!="new":common.append("merchant approval/new condition")
         if not photo((p["images"] or [None])[0]):common.append("permitted parent photo URL")
         variants=p["variants"]
+        photos=[(p["images"] or [None])[0]]+[v["image"] for v in variants if v["active"]]
+        if not all(photo(v) for v in photos):common.append("complete parent and shade photos")
+        elif len({urllib.parse.urljoin(BASE,v) for v in photos})!=len(photos):common.append("duplicate parent or shade photo URL")
         options=[(v["id"],v["image"],v["price"] if v["price"] is not None else p["price"],record(record(merchant.get("variants")).get(v["id"]))) for v in variants if v["active"]] if variants else [(p["id"],(p["images"] or [None])[0],p["price"],merchant)]
         if not options:totals["no active shade"]+=1;print("BLOCKED",p["slug"],"| no active shade");continue
         issues=collections.Counter();ready=0
