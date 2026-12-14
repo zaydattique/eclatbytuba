@@ -29,5 +29,33 @@ const cases=[
  ()=>assert.equal(m.merchantOfferDescription("x".repeat(6000),null).length,5000),
 ];
 cases.push(()=>assert.equal(m.merchantPublicTitle("4-rhode-lip-peptide","Deal of 4 Rhode Lip Peptide (100% Original) Imported"),"Rhode Lip Peptide Set of 4"),()=>assert.equal(m.merchantPublicTitle("beauty-kit","Pink Beauty Kit"),"Pink Makeup Deal"));
+const item=(name:string,quantity:number,main=false)=>({name,quantity,size:"",shade:"",main});
+const manifest=(kind:string,items:unknown[],shadeMode="fixed")=>({kind,items,shadeMode});
+const multi=m.merchantPack(manifest("retailer_multipack",[item("Gloss",3)]));
+const manufacturer=m.merchantPack(manifest("manufacturer_set",[item("Gloss",3)]));
+const bundle=m.merchantPack(manifest("retailer_bundle",[item("Gloss",1,true),item("Liner",1)]));
+const assortment=m.merchantPack(manifest("retailer_set",[item("Gloss",1),item("Liner",1)],"assorted"));
+cases.push(
+ ()=>assert.deepEqual(m.merchantPackAttributes(multi),{multipack:3}),
+ ()=>assert.deepEqual(m.merchantPackAttributes(manufacturer),{}),
+ ()=>assert.deepEqual(m.merchantPackAttributes(bundle),{is_bundle:true}),
+ ()=>assert.deepEqual(m.merchantPackAttributes(assortment),{}),
+ ()=>assert.equal(m.merchantPack(manifest("retailer_multipack",[item("Gloss",1)])),null),
+ ()=>assert.equal(m.merchantPack(manifest("retailer_multipack",[item("Gloss",1),item("Liner",1)])),null),
+ ()=>assert.equal(m.merchantPack(manifest("retailer_multipack",[item("Gloss",3)],"assorted")),null),
+ ()=>assert.equal(m.merchantPack(manifest("retailer_bundle",[item("Gloss",1),item("Liner",1)])),null),
+ ()=>assert.equal(m.merchantPack(manifest("retailer_bundle",[item("Gloss",1,true),item("Liner",1,true)])),null),
+ ()=>assert.equal(m.merchantPack(manifest("retailer_bundle",[item("Gloss",2,true),item("Liner",1)])),null),
+ ()=>assert.equal(m.merchantPack(manifest("manufacturer_set",[item("Gloss",101)])),null),
+ ()=>assert.equal(m.merchantPack(manifest("single",[item("Gloss",2)])),null),
+ ()=>assert.equal(m.merchantPack(manifest("retailer_set",[item("<bad>",2)])),null),
+ ()=>assert.equal(m.merchantPack({...manifest("single",[item("Gloss",1)]),kind:["single"]}),null),
+ ()=>assert.equal(m.merchantPack({...manifest("single",[item("Gloss",1)]),shadeMode:["fixed"]}),null),
+ ()=>assert.equal(m.merchantPackRequired({name:"Everyday Glam Kit",slug:"kit"}),true),
+ ()=>assert.equal(m.merchantPackRequired({name:"Gloss",slug:"gloss"}),false),
+ ()=>assert.match(m.merchantListingDescription("Actual product description",null,assortment),/Shades are assorted/),
+ ()=>assert.match(m.merchantListingDescription("Gloss", "01 Clear", multi),/selected shade only/),
+ ()=>assert.equal(m.merchantPackDescription(null),""),
+);
 cases.forEach(f=>f());
 console.log(cases.length+"/"+cases.length+" Merchant rule assertions passed.");
