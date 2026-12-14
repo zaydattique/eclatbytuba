@@ -262,33 +262,33 @@ Current branch audit-100-phase-1. Reproduced in supplied audit is historical evi
 | 68 | 2 | Closed unpaid return retains delivered fulfillment with CLOSED_UNPAID return case and FAILED payment; paid refunds retain refund path. DB tests committed. |
 | 69 | 2 | PKT explicit in order list, detail, timeline, email job time, packing slip and CSV (UTC retained). Browser/export check pending. |
 | 70 | 2 | Isolated database fulfilment, cancellation, restock, paid refund and unpaid closure tests extended; HTTP checkout recovery fixture added. Full suite pending final release. |
-| 71 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 71 | 3 | Implemented source: dashboard distinguishes net collected COD, booked order value, uncollected COD and awaiting review. Real reconciliation and browser verification pending. |
 | 72 | 1 | Owner-only route exists in source; navigation guarded, route regression added. Actual deployed SHA and signed-in live path pending. |
 | 73 | 1 | Implemented stable SKU/offer/version evidence CSV, thumbnails, duplicate URL checks, diff preview and explicit apply. Upload files through existing media flow; link authorised URLs. |
 | 74 | 1 | Implemented separate evidence CSV and versioned atomic hold-only API, without stock import changes. Isolated API acceptance added. |
 | 75 | 1 | Shared rules and separate attestation plus structured pack validation. 46/46 local pure TypeScript assertions passed against hash-verified source/test files. Full app acceptance pending. |
-| 76 | 3 | Pending improvement; not a reproduced defect. |
+| 76 | 3 | Implemented source: Save & stay reloads fresh versions and Save & return preserves search/readiness filters. Browser and stale-edit fixture pending. |
 | 77 | 3 | Pending improvement; not a reproduced defect. |
 | 78 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
 | 79 | 3 | Pending improvement; not a reproduced defect. |
 | 80 | 3 | Pending improvement; not a reproduced defect. |
 | 81 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
 | 82 | 3 | Pending improvement; not a reproduced defect. |
-| 83 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 83 | 3 | Implemented source: fulfilment and payment labels differentiated in list and filters. Browser acceptance pending. |
 | 84 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
 | 85 | 3 | Source finding in supplied audit; independent re-verification pending. |
 | 86 | 3 | Pending improvement; not a reproduced defect. |
 | 87 | 3 | Pending improvement; not a reproduced defect. |
 | 88 | 3 | Pending isolated acceptance; not a reproduced defect. |
 | 89 | 3 | Source finding in supplied audit; independent re-verification pending. |
-| 90 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 90 | 3 | Implemented same-origin logout clears cookie even when expired/revoked; origin validation retained. HTTP fixture pending. |
 | 91 | 3 | Source finding in supplied audit; independent re-verification pending. |
 | 92 | 3 | Source finding in supplied audit; independent re-verification pending. |
 | 93 | 3 | Source finding in supplied audit; independent re-verification pending. |
 | 94 | 3 | Source finding in supplied audit; independent re-verification pending. |
 | 95 | 3 | Source finding in supplied audit; independent re-verification pending. |
 | 96 | 3 | Pending isolated acceptance; not a reproduced defect. |
-| 97 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 97 | 3 | Implemented source: quote and tracking return 503 for unexpected temporary failure; invalid input remains 400. Outage fixture pending. |
 | 98 | 3 | Source finding in supplied audit; independent re-verification pending. |
 | 99 | 3 | Needs owner evidence; do not guess or approve. |
 | 100 | 3 | Pending isolated acceptance; not a reproduced defect. |
@@ -313,3 +313,6 @@ Created `audit-100-phase-2` from Phase 1 head `22247528`. Local strict TypeScrip
 - Owner explicitly approved retaining zayd@threezero.agency as store support; configurable default, no SMTP changes. Actual TCS destination data, exact product photography and final inbox proof are external gates.
 - Local tests: **27/27 discovery assertions** (source d517529b5c574f17669a692f5f028a60eda3bc1e, test dcbd6c710fb5df3408a8e0a23f8e15bd5101fc11); **10/10 checkout unit tests** (source 84dddf5040f33f5f950b5d488da81943f4398af5, test 2886af710d2e22f2fc1bb02cb0d231323bb297f0). Exact Git blob hashes verified locally, checkout transpiled via TypeScript and executed using Node test runner. Full app typecheck/build, DB/HTTP/browser fixtures not executed. Tests added to final isolated candidate build, no production test orders.
 - Owner requested Phase 3 next; source pass handed off with final acceptance explicitly pending, not a release pass. No schema migration required for these Phase 2 changes. Do not deploy or merge pending final verification.
+
+### Phase 3 first checkpoint — 2026-12-14
+Branch audit-100-phase-3 starts from exact Phase 2 source handoff 775bc3ed109c011ec07362686adfb94b7034e22b. Initial source improvements: dashboard booked/collected/uncollected COD, explicit order labels, product Save & stay with refreshed concurrency versions and filtered return navigation, same-origin logout cookie clearing, and distinct temporary tracking errors. Phase 3 is in progress, not release-ready; shared abuse controls, owner session revocation, media security, admin workflow and release acceptance remain. No production, SMTP, Google or existing order modifications. No full app or browser verification performed.
