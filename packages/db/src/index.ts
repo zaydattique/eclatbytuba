@@ -64,7 +64,7 @@ export {
   normalizePhone,
 } from "./checkout";
 
-export {getStoreContent,saveStoreContent} from "./content-store";
+export {getStoreContent,saveStoreContent,getContentRevision,publishContentRevision,ContentConflict} from "./content-store";
 
 export {normalizeCode,discountAmount} from "./discounts";
 export {manageReturn} from "./returns";
