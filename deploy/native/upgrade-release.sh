@@ -91,6 +91,7 @@ for i in $(seq 1 25); do
  sleep 2
 done
 [[ $ready == 1 ]]
+if [[ -f "$new/scripts/indexing-header-check.py" ]]; then python3 "$new/scripts/indexing-header-check.py"; fi
 if ((timer)); then systemctl start eclat-email.timer; fi
 trap - ERR
 echo "Eclat release $sha active; previous release retained at $old"
