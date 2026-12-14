@@ -27,16 +27,17 @@ export function HomeCardInteractions({children}:{children:ReactNode}){
         const inBag=bag.has(card.dataset.productId||"");
         const out=card.dataset.available==="false";
         badge.hidden=!inBag&&!out;
-        badge.textContent=inBag?"In your bag":out?"Out of stock":"";
+        badge.textContent=card.dataset.checkoutEnabled==="false"?"Online ordering paused":out?"Out of stock":inBag?"In your bag":"";
       }
     });
   },[items,slugs,ready,children]);
   useEffect(()=>{
     const el=root.current;
     if(!el)return;
-    const fallback=(e:Event)=>{if(e.target instanceof HTMLImageElement&&e.target.matches("[data-home-image]"))e.target.hidden=true};
+    const failed=(img:HTMLImageElement)=>{img.hidden=true;const label=img.closest("[data-home-card]")?.querySelector<HTMLElement>("[data-home-photo]");if(label)label.hidden=false};
+    const fallback=(e:Event)=>{if(e.target instanceof HTMLImageElement&&e.target.matches("[data-home-image]"))failed(e.target)};
     el.addEventListener("error",fallback,true);
-    el.querySelectorAll<HTMLImageElement>("[data-home-image]").forEach(img=>{if(img.complete&&!img.naturalWidth)img.hidden=true});
+    el.querySelectorAll<HTMLImageElement>("[data-home-image]").forEach(img=>{if(img.complete&&!img.naturalWidth)failed(img)});
     return()=>el.removeEventListener("error",fallback,true);
   },[children]);
   return <div ref={root} onClick={e=>{
