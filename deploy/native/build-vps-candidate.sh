@@ -25,11 +25,16 @@ cleanup(){
   rm -rf -- "$work"
 }
 trap cleanup EXIT
+trap 'rc=$?; echo "Candidate failed at script line $LINENO (exit $rc)."; for log in "$work/web.log" "$work/admin.log" "$work/postgres.log"; do [[ ! -f "$log" ]] || tail -n 30 "$log"; done; exit "$rc"' ERR
+stage(){ printf "\n== %s ==\n" "$1"; df -h "$PWD"; }
+stage "Corepack and dependency setup"
 corepack enable --install-directory "$work/bin"
 [[ "$(pnpm --version)" == 9.12.0 ]]
 umask 022
 /usr/bin/python3 -c "from PIL import Image; assert Image.registered_extensions().get(\".webp\") == \"WEBP\""
-pnpm install --frozen-lockfile --store-dir "$work/store" --network-concurrency=2 --child-concurrency=1
+stage "Install locked dependencies (hardlink, no side-effect cache)"
+pnpm install --frozen-lockfile --store-dir "$work/store" --package-import-method=hardlink --side-effects-cache=false --network-concurrency=2 --child-concurrency=1
+stage "Production dependency audit"
 pnpm audit --prod --audit-level high
 python3 scripts/prepare-fonts.py
 for script in deploy/native/*.sh; do bash -n "$script"; done
@@ -45,6 +50,9 @@ export DATABASE_URL="postgresql://eclat_test:$pass@127.0.0.1:$port/eclat_test?sc
 unset pass
 pnpm --filter @eclat/db exec prisma validate
 pnpm --filter @eclat/db exec prisma generate
+# Installed package files are hardlinked into node_modules. Drop only the disposable download store.
+rm -rf -- "$work/store"
+stage "Database migrations, tests and type checks"
 pnpm db:migrate
 pnpm db:seed
 pnpm db:seed
@@ -62,8 +70,13 @@ pnpm --filter @eclat/db exec tsc --noEmit
 pnpm --filter @eclat/web exec tsc --noEmit
 pnpm --filter @eclat/admin exec tsc --noEmit
 pnpm exec turbo lint --concurrency=1
+stage "Build storefront"
 pnpm --filter @eclat/web build
+rm -rf -- apps/web/.next/cache
+stage "Build admin"
 pnpm --filter @eclat/admin build
+rm -rf -- apps/admin/.next/cache .turbo
+stage "Isolated HTTP acceptance"
 # A temporary local listener only, never routed by production Nginx.
 (cd apps/web; exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 13300) > "$work/web.log" 2>&1 &
 web=$!
