@@ -184,3 +184,114 @@ Owner production logs verify release 731bf52, 122/122 public technical crawl che
 
 ### Merchant final checks — 2026-12-14
 Strict offer-ID reconciliation and image response checks implemented; production verification pending. Pakistan Shopping/free-listing target availability must be checked in Merchant Center; no unsupported market substitution. Actual product identity/photo/identifier attestation still required. The CMS bulk workflow on main supersedes the separate candidate CLI workflow.
+
+## 14 December 2026 — 100-point audit acceptance register
+
+**Audit Phase 1: in progress, not release-ready. Phase 2 and 3: not started.**
+Current branch audit-100-phase-1. Reproduced in supplied audit is historical evidence, not a new live retest. Pending statuses are explicit because untested work must not be counted as implemented and tested. No production mutations. Local network/DNS prevented cloning; pnpm is unavailable in this environment. Full candidate build, isolated PostgreSQL, browser screenshots, owner/staff role matrix and live release comparison remain open.
+
+| ID | Audit phase | Status / evidence |
+|---|---|---|
+| 01 | 1 | Needs owner evidence; do not guess or approve. |
+| 02 | 1 | Needs owner evidence; do not guess or approve. |
+| 03 | 1 | Reproduced in audit baseline only; current endpoint could not be fetched. Synthetic approved canary added, execution pending. |
+| 04 | 1 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 05 | 1 | Needs owner evidence; do not guess or approve. |
+| 06 | 1 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 07 | 1 | Source reproduced; split blank/rejected counts and parent/shade reasons; UI acceptance pending. |
+| 08 | 1 | Source reproduced; separate brand, identifier and approval counts; UI acceptance pending. |
+| 09 | 1 | Needs owner evidence; do not guess or approve. |
+| 10 | 1 | Needs owner evidence; do not guess or approve. |
+| 11 | 1 | Reproduced in audit baseline; current source already emits deliveryTime and return policy; Google recrawl pending. |
+| 12 | 1 | Needs owner evidence; do not guess or approve. |
+| 13 | 1 | Needs owner evidence; do not guess or approve. |
+| 14 | 1 | Needs owner evidence; do not guess or approve. |
+| 15 | 1 | Needs owner evidence; do not guess or approve. |
+| 16 | 1 | Needs owner evidence; do not guess or approve. |
+| 17 | 1 | Needs owner evidence; do not guess or approve. |
+| 18 | 1 | Needs owner evidence; do not guess or approve. |
+| 19 | 1 | Source finding in supplied audit; independent re-verification pending. |
+| 20 | 1 | Source reproduced; full feed check delegates to exact DB offer-set audit; runtime gate pending. |
+| 21 | 1 | Source reproduced; parent and variant schema images isolated, crawl regression added; execution pending. |
+| 22 | 1 | Source finding in supplied audit; independent re-verification pending. |
+| 23 | 1 | Needs owner evidence; do not guess or approve. |
+| 24 | 1 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 25 | 1 | Needs owner evidence; do not guess or approve. |
+| 26 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 27 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 28 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 29 | 2 | Pending improvement; not a reproduced defect. |
+| 30 | 2 | Pending improvement; not a reproduced defect. |
+| 31 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 32 | 2 | Pending improvement; not a reproduced defect. |
+| 33 | 2 | Pending improvement; not a reproduced defect. |
+| 34 | 2 | Pending improvement; not a reproduced defect. |
+| 35 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 36 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 37 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 38 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 39 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 40 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 41 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 42 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 43 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 44 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 45 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 46 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 47 | 2 | Pending improvement; not a reproduced defect. |
+| 48 | 2 | Pending improvement; not a reproduced defect. |
+| 49 | 2 | Pending improvement; not a reproduced defect. |
+| 50 | 2 | Needs owner evidence; do not guess or approve. |
+| 51 | 2 | Pending improvement; not a reproduced defect. |
+| 52 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 53 | 2 | Pending improvement; not a reproduced defect. |
+| 54 | 2 | Needs owner evidence; do not guess or approve. |
+| 55 | 2 | Needs owner evidence; do not guess or approve. |
+| 56 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 57 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 58 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 59 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 60 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 61 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 62 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 63 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 64 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 65 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 66 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 67 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 68 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 69 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 70 | 2 | Pending isolated acceptance; not a reproduced defect. |
+| 71 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 72 | 1 | Needs owner evidence: source route and role guard exist at 9ebe4da5; deployed SHA unknown; route regression added, not executed. |
+| 73 | 1 | Reproduced in audit baseline; offer IDs, shade thumbnails and URL status added; batch media input remains unfinished. |
+| 74 | 1 | Source finding in supplied audit; independent re-verification pending. |
+| 75 | 1 | Source reproduced; explicit URL-only criteria and thumbnail review, GTIN/MPN form checks; acceptance pending. |
+| 76 | 3 | Pending improvement; not a reproduced defect. |
+| 77 | 3 | Pending improvement; not a reproduced defect. |
+| 78 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 79 | 3 | Pending improvement; not a reproduced defect. |
+| 80 | 3 | Pending improvement; not a reproduced defect. |
+| 81 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 82 | 3 | Pending improvement; not a reproduced defect. |
+| 83 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 84 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 85 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 86 | 3 | Pending improvement; not a reproduced defect. |
+| 87 | 3 | Pending improvement; not a reproduced defect. |
+| 88 | 3 | Pending isolated acceptance; not a reproduced defect. |
+| 89 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 90 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 91 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 92 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 93 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 94 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 95 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 96 | 3 | Pending isolated acceptance; not a reproduced defect. |
+| 97 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 98 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 99 | 3 | Needs owner evidence; do not guess or approve. |
+| 100 | 3 | Pending isolated acceptance; not a reproduced defect. |
+
+
+Owner evidence: six exact KIKO shade front photos and packaging/barcode photos (01, 05, 11, 12, 17, 21), one parent pack shot; verify existing images rather than rephotograph all 68 products; supplier SKU/brand/GTIN/MPN/size/pack/licence records; real dispatch/return method and return fee terms; Pakistan-only Merchant target and existing store-branded support route. No synthetic product records outside fixture. No Google settings modified.
