@@ -40,3 +40,8 @@ export function merchantBrand(metadata:unknown):string|null{
 export function merchantOfferDescription(description:string,shade:string|null):string{
   return (shade? "Selected shade: "+shade+". This offer is for the selected shade only. "+description:description).slice(0,5000);
 }
+
+export function merchantDistinctPhotos(parent:unknown,shades:unknown[]):boolean{
+  const photos=[parent,...shades].map(merchantPhotoUrl);
+  return photos.every(Boolean)&&new Set(photos).size===photos.length;
+}
