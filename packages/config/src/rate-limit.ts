@@ -21,6 +21,7 @@ export type RateLimitOptions = {
 
 export function rateLimit(opts: RateLimitOptions): RateLimitResult {
   const now = Date.now();
+  if(store.size>=4096){for(const [key,value] of store)if(value.resetAt<=now)store.delete(key);if(store.size>=4096&&!store.has(opts.key))return {success:false,remaining:0,retryAfterMs:1000};}
   let entry = store.get(opts.key);
 
   if (!entry || now >= entry.resetAt) {
