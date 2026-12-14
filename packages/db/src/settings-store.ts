@@ -120,10 +120,10 @@ export async function getPublicSettings() {
       gaId:s.pixels.gaId || (/^G-[A-Z0-9]{4,20}$/.test(process.env.NEXT_PUBLIC_GA_ID || "") ? process.env.NEXT_PUBLIC_GA_ID : "") || ""
     }};
 }
-export async function updateSettings(value: unknown) {
+export async function updateSettings(value: unknown,actor?:string) {
   const editable = validated(value);
   const { prisma } = await import("./index");
-  await prisma.setting.upsert({where:{key:"storefront-v1"},create:{key:"storefront-v1",value:editable},update:{value:editable}});
+  await prisma.$transaction(async tx=>{await tx.setting.upsert({where:{key:"storefront-v1"},create:{key:"storefront-v1",value:editable},update:{value:editable}});if(actor)await tx.adminAudit.create({data:{actor,action:"SETTINGS_UPDATE",target:"storefront-v1",detail:{fields:["play","pixels"]}}})});
   return editable;
 }
 export async function getAdminSettings(): Promise<Editable> {
