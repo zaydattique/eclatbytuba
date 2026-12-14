@@ -18,6 +18,18 @@ def request(path,method="GET",data=None,cookie=None,expected=200):
         return None,e.headers
 _,headers=request("/api/auth/login","POST",{"email":"owner@example.test","password":"isolated-ci-password-long"})
 cookie=headers["Set-Cookie"].split(";",1)[0]
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):return None
+try:
+    urllib.request.build_opener(NoRedirect()).open(base+"/products/merchant",timeout=30)
+    raise AssertionError("Anonymous Merchant page must not return 200")
+except urllib.error.HTTPError as e:
+    assert e.code in (301,302,303,307,308,401,403,404),e.code
+with urllib.request.urlopen(urllib.request.Request(base+"/products/merchant",headers={"Cookie":cookie}),timeout=30) as response:
+    assert response.status==200
+    assert urllib.parse.urlsplit(response.url).path=="/products/merchant"
+    assert "Bulk Merchant review" in response.read().decode()
+print("Owner Merchant page and anonymous route guard passed.")
 photo="https://cdn.shopify.com/s/files/1/0765/0679/1981/files/ci-example.jpg?v=123"
 created,_=request("/api/products","POST",{"name":"CI Merchant sample","slug":"ci-merchant-batch","description":"Isolated test only.","price":500,"inventory":7,"isActive":True,"isFeatured":False,"images":[photo]},cookie,201)
 p=created["product"]
