@@ -157,6 +157,7 @@ export const shoppingNotes:Record<string,string>={
 
 const archivedDescriptions=new Map(catalogSeed.products.map(p=>[p.slug,p.description]));
 export function storefrontDescription(slug:string,description:string|null|undefined){
+  if(slug==="4-rhode-lip-peptide"&&/^4\s+rhode\s+lip\s+peptide\s*\.?$/i.test(description?.trim()||""))return editorial[slug];
   if(description?.trim()&&description!==archivedDescriptions.get(slug))return description;
   return editorial[slug]||description||null;
 }
