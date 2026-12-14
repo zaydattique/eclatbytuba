@@ -7,7 +7,7 @@ export function canonicalMediaOrigin(value=process.env.NEXT_PUBLIC_APP_URL){
  try{const url=new URL(value||"");return url.origin==="https://eclatbytuba.store"&&url.pathname==="/"&&!url.username&&!url.password&&!url.search&&!url.hash?url.origin:null}catch{return null}
 }
 export async function sanitizeImage(buffer:Buffer,format:string):Promise<Buffer>{
- if(running>=2)throw new MediaBusy();
+ if(running>=1)throw new MediaBusy();
  running++;
  try{return await new Promise<Buffer>((resolve,reject)=>{
   const child=spawn("/usr/bin/python3",[path.join(process.cwd(),"scripts","sanitize-image.py"),format],{stdio:["pipe","pipe","ignore"],env:{PATH:"/usr/bin:/bin",PYTHONNOUSERSITE:"1"}});
