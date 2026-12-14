@@ -1,9 +1,9 @@
 import {normalizeCode,discountAmount} from "./discounts";
 import {purchaseMarketing} from "./marketing";
 import { Prisma, OrderStatus } from "@prisma/client";
-import { CheckoutError, normalizeCheckoutItems, normalizeIdempotencyKey, normalizePhone, normalizeAddress, validateEmail, checkoutFingerprint, computeLineTotal, computeOrderTotals, generateOrderNumber } from "./checkout";
+import { CheckoutError, normalizeCheckoutItems, normalizeIdempotencyKey, normalizePhone, normalizeAddress, validateEmail, checkoutFingerprint, computeLineTotal, computeOrderTotals, generateOrderNumber, resolveCheckoutLine, checkoutQuote, QuoteChangedError } from "./checkout";
 
-export async function createOrder(input:{email:unknown;phone:unknown;shippingAddress:unknown;items:unknown;paymentMethod:unknown;idempotencyKey:unknown;marketing?:unknown;userAgent?:string;dataset?:string;discountCode?:unknown}){
+export async function createOrder(input:{email:unknown;phone:unknown;shippingAddress:unknown;items:unknown;paymentMethod:unknown;idempotencyKey:unknown;marketing?:unknown;userAgent?:string;dataset?:string;discountCode?:unknown;quoteToken?:unknown}){
   const {prisma}=await import("./index");
   if(input.paymentMethod!=="cod")throw new CheckoutError("Cash on delivery is the only available payment method.");
   const email=validateEmail(input.email),phone=normalizePhone(input.phone),address=normalizeAddress(input.shippingAddress),items=normalizeCheckoutItems(input.items),idempotencyKey=normalizeIdempotencyKey(input.idempotencyKey);
@@ -16,19 +16,19 @@ export async function createOrder(input:{email:unknown;phone:unknown;shippingAdd
     try{
       return await prisma.$transaction(async tx=>{
         const rows:Prisma.OrderItemUncheckedCreateWithoutOrderInput[]=[],totals:number[]=[];
-        for(const line of items){
-          const p=await tx.product.findUnique({where:{id:line.productId},include:{variants:true}});
-          if(!p||!p.isActive||!p.trackInventory)throw new CheckoutError("A product in your bag is not available.",409);
-          const v=line.variantId?p.variants.find(v=>v.id===line.variantId&&v.isActive):undefined;
-          const legacyShades=p.metadata&&typeof p.metadata==="object"&&!Array.isArray(p.metadata)&&Array.isArray(p.metadata.variants)&&p.metadata.variants.length>0;
-          if((line.variantId&&!v)||(!line.variantId&&(p.variants.length||legacyShades)))throw new CheckoutError("Choose an available shade.",409);
-          const price=v?.price??p.price,total=computeLineTotal(Number(price.mul(100).toFixed(0)),line.quantity);
+        const products=await tx.product.findMany({where:{id:{in:[...new Set(items.map(l=>l.productId))]}},include:{variants:true}});
+        const byId=new Map(products.map(p=>[p.id,p]));
+        const resolved=items.map(line=>({line,...resolveCheckoutLine(byId.get(line.productId),line)}));
+        const before=computeOrderTotals(resolved.map(l=>l.total)),quotedDiscount=await discountAmount(tx,code,before.subtotal);
+        const quote=checkoutQuote(resolved.map(({line,unitMinor})=>({...line,unitMinor})),quotedDiscount,code);
+        if(input.quoteToken!==undefined&&input.quoteToken!==quote.quoteToken)throw new QuoteChangedError(quote);
+        for(const {line,p,v,price,total} of resolved){
           const reserved=v?await tx.productVariant.updateMany({where:{id:v.id,productId:p.id,isActive:true,inventory:{gte:line.quantity}},data:{inventory:{decrement:line.quantity}}}):await tx.product.updateMany({where:{id:p.id,isActive:true,trackInventory:true,inventory:{gte:line.quantity}},data:{inventory:{decrement:line.quantity}}});
           if(reserved.count!==1)throw new CheckoutError("An item in your bag has insufficient stock.",409);
           const name=p.slug==="4-rhode-lip-peptide"?"Rhode Lip Peptide Set of 4":p.name.replace(/\s*\(100% Original\)\s*Imported/gi,"").replace(/\b100%\s+original\b/gi,"").trim();
-          totals.push(total);rows.push({productId:p.id,variantId:v?.id,name:v?name+" / "+v.name:name,sku:v?.sku??p.sku,price,quantity:line.quantity,total:new Prisma.Decimal(total).div(100),imageUrl:v?.imageUrl??p.images[0]});
+          totals.push(total);rows.push({productId:p.id,variantId:v?.id,name:v?name+" / "+v.name:name,sku:v?.sku??p.sku,price,quantity:line.quantity,total:new Prisma.Decimal(total).div(100),imageUrl:v?v.imageUrl:p.images[0]});
         }
-        const t=computeOrderTotals(totals),discount=await discountAmount(tx,code,t.subtotal,true),amount=new Prisma.Decimal(t.total-discount).div(100);
+        const t=computeOrderTotals(totals),discount=await discountAmount(tx,code,t.subtotal,true);if(discount!==quotedDiscount)throw new QuoteChangedError(checkoutQuote(resolved.map(({line,unitMinor})=>({...line,unitMinor})),discount,code));const amount=new Prisma.Decimal(t.total-discount).div(100);
         return tx.order.create({data:{orderNumber:generateOrderNumber(),idempotencyKey,requestHash,email,phone,shippingAddress:address,currency:"PKR",subtotal:new Prisma.Decimal(t.subtotal).div(100),shippingCost:new Prisma.Decimal(t.shippingCost).div(100),total:amount,discount:new Prisma.Decimal(discount).div(100),discountCode:code,items:{create:rows},payments:{create:{amount,method:"cod",currency:"PKR"}},emailJobs:{create:[{kind:"CUSTOMER_CONFIRMATION"},{kind:"MERCHANT_NOTIFICATION"}]},...purchaseMarketing(input.marketing,input.userAgent,input.dataset)},include});
       },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
     }catch(e){
