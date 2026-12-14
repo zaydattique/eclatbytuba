@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {BeautyArt} from "@/components/BeautyArt";
 import { notFound } from "next/navigation";
-import {available,lowestPrice} from "@/lib/shop-discovery";
+import {available,priceRange} from "@/lib/shop-discovery";
 import {ProductCard} from "@/components/StoreProductCard";
 import { siteConfig } from "@eclat/config";
 import { getAllProducts, getCategories } from "@/lib/products";
@@ -119,7 +119,7 @@ export default async function CollectionPage({ params }: Props) {
           {products.map((product) => (
             <ProductCard key={product.id} productId={product.id}
               name={product.name}
-              price={lowestPrice(product)}
+              price={priceRange(product).min} maxPrice={priceRange(product).max} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"}
               compareAtPrice={null}
               imageUrl={product.images[0]}
               href={`/products/${product.slug}`}
