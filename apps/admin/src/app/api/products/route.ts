@@ -160,7 +160,7 @@ async function merchantEvidence(b:any,actor:string){
      if(!parent)bad(p.name+": pack contents belong to the parent row.");
      let rawPack:unknown;try{rawPack=typeof row.pack==="string"?JSON.parse(row.pack):row.pack}catch{bad(p.name+": invalid pack manifest JSON.");}
      const pack=merchantPack(rawPack);if(!pack)bad(p.name+": invalid pack contents or classification.");
-     if(diff(id,"pack manifest",JSON.stringify(metadata.pack??null),JSON.stringify(pack)))metadata.pack=pack as unknown as Prisma.InputJsonValue;
+     if(diff(id,"pack manifest",JSON.stringify(merchantPack(metadata.pack)),JSON.stringify(pack)))metadata.pack=pack as unknown as Prisma.InputJsonValue;
     }
     if(condition&&condition!=="new")bad(p.name+": only verified new condition is supported.");
     if(photo){
