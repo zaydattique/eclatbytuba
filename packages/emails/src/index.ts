@@ -39,7 +39,8 @@ function sendMessage(message:{to:string;jobId:string;subject:string;text:string;
    let output="";
    child.stdout.on("data",chunk=>{if(output.length<1024)output+=String(chunk)});
    child.stdin.on("error",()=>{});
-   child.on("error",()=>reject(new Error("SMTP_UNKNOWN")));
+   let spawned=false;child.on("spawn",()=>{spawned=true});
+   child.on("error",()=>reject(new Error(spawned?"SMTP_UNKNOWN":"SMTP_RETRY")));
    child.on("close",code=>{
      const v=output.trim();
      if(code===0&&/^<eclat\.[A-Za-z0-9_-]+@[A-Za-z0-9.-]+>$/.test(v))resolveResult(v);
