@@ -108,6 +108,13 @@ for path in urls:
         assert "aggregateRating" not in product and "review" not in product,(path,"Unexpected reviews in unreviewed seed catalogue")
         if product["@type"]=="ProductGroup":
             assert all(urllib.parse.urlsplit(o["url"]).query.startswith("shade=") for o in offers),path
+            for variant in product["hasVariant"]:
+                entry=next(e for e in catalog["products"] if e["id"]==variant["sku"])
+                expected=entry["image_url"]
+                if expected:
+                    assert variant.get("image")==[expected],(path,variant["sku"],"Wrong shade image")
+                else:
+                    assert not variant.get("image"),(path,variant["sku"],"Inherited unrelated shade image")
             for o in offers:
                 target=urllib.parse.urlsplit(o["url"]);assert target.path+"?"+target.query in page.links,(path,"variant not crawlable")
     links.update(urllib.parse.urlsplit(h).path for h in page.links if h.startswith("/") and not h.startswith("//"))
