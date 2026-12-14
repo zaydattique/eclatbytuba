@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {computeLineTotal,computeOrderTotals,normalizeCheckoutItems,normalizePhone,normalizeAddress,normalizeIdempotencyKey,validateEmail,generateOrderNumber} from "./checkout";
+import {computeLineTotal,computeOrderTotals,normalizeCheckoutItems,normalizePhone,normalizeAddress,normalizeIdempotencyKey,validateEmail,generateOrderNumber,checkoutQuote,resolveCheckoutLine} from "./checkout";
 test("client amounts and names are discarded; duplicate lines aggregate",()=>{
   assert.deepEqual(normalizeCheckoutItems([{productId:"p1",quantity:1,price:1,name:"fake"},{productId:"p1",quantity:2,shippingCost:0}]),[{productId:"p1",variantId:null,quantity:3}]);
 });
@@ -13,3 +13,26 @@ test("minor-unit COD arithmetic",()=>assert.deepEqual(computeOrderTotals([comput
 test("validate Pakistani contact",()=>{assert.equal(normalizePhone("03001234567"),"+923001234567");assert.throws(()=>normalizePhone("123456"));assert.equal(validateEmail(" A@EXAMPLE.COM "),"a@example.com");});
 test("address restrictions",()=>{const a={country:"PK",shippingMethod:"standard",province:"Punjab",city:"Lahore",area:"Gulberg",line1:"House 10 Street 5",fullName:"Test Customer"};assert.equal(normalizeAddress(a).province,"Punjab");assert.throws(()=>normalizeAddress({...a,shippingMethod:"express"}));assert.throws(()=>normalizeAddress({...a,area:""}));});
 test("order and idempotency identifiers",()=>{assert.notEqual(generateOrderNumber(),generateOrderNumber());assert.throws(()=>normalizeIdempotencyKey("invalid"));});
+
+test("quote token binds variant, price, quantity and discount",()=>{
+ const line={productId:"p",variantId:"a",quantity:1,unitMinor:10000};
+ const q=checkoutQuote([line],0,null);
+ assert.equal(q.total,350);assert.equal(q.shippingCost,250);
+ for(const patch of [{variantId:"b"},{unitMinor:11000},{quantity:2}])assert.notEqual(checkoutQuote([{...line,...patch}],0,null).quoteToken,q.quoteToken);
+ assert.notEqual(checkoutQuote([line],100,"SAVE").quoteToken,q.quoteToken);
+ assert.equal(checkoutQuote([line],0,null).quoteToken,q.quoteToken);
+});
+test("shared line resolver rejects invalid shade, legacy parent, stock and inactive products",()=>{
+ const money=(n:number)=>({mul:(m:number)=>({toFixed:(d:number)=>(n*m).toFixed(d)})});
+ const p={id:"p",isActive:true,trackInventory:true,inventory:5,metadata:null,price:money(100),variants:[{id:"a",isActive:true,inventory:1,price:money(200)},{id:"b",isActive:false,inventory:8,price:money(99)}]};
+ const line={productId:"p",variantId:"a",quantity:1};
+ assert.equal(resolveCheckoutLine(p,line).unitMinor,20000);
+ for(const variantId of [null,"b","missing"])assert.throws(()=>resolveCheckoutLine(p,{...line,variantId}));
+ assert.throws(()=>resolveCheckoutLine(p,{...line,quantity:2}));
+ assert.throws(()=>resolveCheckoutLine({...p,isActive:false},line));
+ assert.throws(()=>resolveCheckoutLine({...p,variants:[],metadata:{variants:[{}]}},{...line,variantId:null}));
+ assert.throws(()=>resolveCheckoutLine(undefined,line));
+});
+test("known city/province mismatch is rejected",()=>{
+ const a={country:"PK",shippingMethod:"standard",province:"Sindh",city:"Lahore",area:"Gulberg",line1:"House 10 Street 5",fullName:"Test Customer"};assert.throws(()=>normalizeAddress(a));
+});
