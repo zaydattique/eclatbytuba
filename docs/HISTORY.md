@@ -219,3 +219,6 @@ Admin editor, media, inventory, content, exports, discount, reviews and activity
 
 ### Low-storage VPS verification follow-up
 Removed fixed 3 GiB build admission gate at owner request. Candidate disk usage monitored with a 256 MiB emergency reserve; hardlink install, no side-effect cache, disposable package store removed after Prisma generation, per-app build caches removed early. Candidate stage logs retained. Production backup/switch, RAM isolation and security checks unchanged; VPS acceptance pending.
+
+### Isolated VPS verification follow-up (14 December)
+Owner log for 09539f6 confirms 46 Merchant, 27 discovery, 17 privacy, 8 media, 6 SMTP and 10 checkout checks passed; shared rate-limit concurrency/expiry/independent process and marketing payload checks also passed. Isolated PostgreSQL initialized, database and web typecheck reached and passed before admin typecheck failed. Corrected variant narrowing, validated pack JSON assignment, and isolated decoder ProcessEnv typing in c5a5365 / 6032af2. Full rerun required; no live changes or resource-limit changes.
