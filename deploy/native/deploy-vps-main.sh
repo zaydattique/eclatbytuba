@@ -58,12 +58,23 @@ trap cleanup EXIT
 git archive "$sha" | tar -xf - -C "$candidate"
 chown -Rh eclat-build:eclat-build "$candidate"
 echo "Building exact $branch $sha; current release remains live."
-systemd-run --wait --pipe --collect --unit="eclat-build-$sha" \
+build_unit="eclat-build-$sha-$(date +%s)"
+echo "Candidate journal: journalctl -u $build_unit.service --no-pager"
+if systemd-run --wait --collect --unit="$build_unit" \
+  -p StandardOutput=journal -p StandardError=journal \
   -p User=eclat-build -p Group=eclat-build -p MemoryMax="$cap"M -p MemorySwapMax="$swapcap"M \
   -p WorkingDirectory="$candidate" -p CPUQuota=100% -p Nice=10 -p IOWeight=25 -p PrivateTmp=true -p NoNewPrivileges=true \
   -p ProtectHome=true -p ProtectSystem=strict -p "ReadWritePaths=$candidate" \
   -p "InaccessiblePaths=/etc/eclatbytuba /srv/eclatbytuba" \
   /usr/bin/env -i PATH="$nodedir:/usr/bin:/bin" /bin/bash "$candidate/deploy/native/build-vps-candidate.sh" "$candidate"
+then
+  journalctl -u "$build_unit.service" --no-pager -n 30 || true
+else
+  rc=$?
+  echo "Isolated candidate failed (exit $rc); live release unchanged."
+  journalctl -u "$build_unit.service" --no-pager -n 120 || true
+  exit "$rc"
+fi
 [[ ! -e "$candidate/.build-work" && -f "$candidate/apps/web/.next/BUILD_ID" && -f "$candidate/apps/admin/.next/BUILD_ID" ]]
 [[ "$(git rev-parse HEAD)" == "$sha" && "$(git rev-parse "origin/$branch")" == "$sha" ]]
 if ((verify)); then
