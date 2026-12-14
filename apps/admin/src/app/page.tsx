@@ -1,3 +1,4 @@
+import {prisma} from "@eclat/db";
 import {requirePage} from "@/lib/access";
 import Link from "next/link";
 import { Badge } from "@eclat/ui";
@@ -11,7 +12,8 @@ const statusVariant: Record<string, "warning" | "default" | "secondary" | "succe
 };
 
 export default async function AdminDashboard() {await requirePage("/");
-  const stats = await getDashboardStats();
+  const [stats,pendingEmails,failedEmails,oldestEmail]=await Promise.all([getDashboardStats(),prisma.emailJob.count({where:{status:{in:["PENDING","SENDING"]}}}),prisma.emailJob.count({where:{status:"FAILED"}}),prisma.emailJob.findFirst({where:{status:{in:["PENDING","SENDING"]}},orderBy:{createdAt:"asc"},select:{createdAt:true}})]);
+  const age=oldestEmail?Math.max(0,Math.floor((Date.now()-oldestEmail.createdAt.getTime())/60000)):0;
 
   const cardStyle = {
     boxShadow:
@@ -49,7 +51,7 @@ export default async function AdminDashboard() {await requirePage("/");
         ))}
       </div>
 
-      <p className="mt-3 text-sm text-[#6B5E62]">Booked value includes open unpaid and paid orders; collected COD counts delivered, paid orders only. Cancelled and refunded orders are excluded.</p><div className="mt-6">
+      <section className="mt-4 rounded-xl border bg-white p-4"><h2 className="font-semibold">Transactional email queue</h2><div className="mt-2 flex flex-wrap gap-5 text-sm"><span>Waiting: <strong>{pendingEmails}</strong></span><span>Failed: <strong>{failedEmails}</strong></span><span>Oldest waiting: <strong>{age} min</strong></span></div>{(failedEmails>0||age>=10)&&<p role="status" className="mt-2 text-sm text-red-700">Review email jobs in Orders. Do not resend an unknown SMTP outcome without checking the mailbox/provider.</p>}<p className="mt-2 text-xs text-gray-600">SENT means provider acceptance, not confirmed inbox delivery.</p></section><p className="mt-3 text-sm text-[#6B5E62]">Booked value includes open unpaid and paid orders; collected COD counts delivered, paid orders only. Cancelled and refunded orders are excluded.</p><div className="mt-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-[#2D2A2B]">Recent Orders</h2>
           <Link href="/orders" className="text-sm text-[#6B5E62] hover:text-[#C45C7A]">
