@@ -222,3 +222,6 @@ Removed fixed 3 GiB build admission gate at owner request. Candidate disk usage 
 
 ### Isolated VPS verification follow-up (14 December)
 Owner log for 09539f6 confirms 46 Merchant, 27 discovery, 17 privacy, 8 media, 6 SMTP and 10 checkout checks passed; shared rate-limit concurrency/expiry/independent process and marketing payload checks also passed. Isolated PostgreSQL initialized, database and web typecheck reached and passed before admin typecheck failed. Corrected variant narrowing, validated pack JSON assignment, and isolated decoder ProcessEnv typing in c5a5365 / 6032af2. Full rerun required; no live changes or resource-limit changes.
+
+### Isolated VPS lint follow-up
+Owner log for dcae9a8 confirms all three explicit TypeScript checks reached completion. Admin ESLint rejected three literal JSX apostrophes in MerchantBatch.tsx; corrected in a891124. Image warnings are nonblocking. Web lint and full build/HTTP acceptance still require rerun; no production changes, no gate bypass.
