@@ -129,7 +129,7 @@ export default async function ProductsPage({
               <tr key={product.id} className="hover:bg-[#FFF0F5]/60">
                 <td className="whitespace-nowrap px-6 py-4">
                   <Link
-                    href={`/products/${product.id}`}
+                    href={`/products/${product.id}?${new URLSearchParams({q:typeof sp.q==="string"?sp.q:"",readiness:typeof sp.readiness==="string"?sp.readiness:""}).toString()}`}
                     className="font-medium text-[#2D2A2B] hover:text-[#C45C7A]"
                   >
                     {product.name}
