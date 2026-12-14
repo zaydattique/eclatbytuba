@@ -1,5 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
-import {prisma,getProducts,getProductById,createProduct,CheckoutError,Prisma} from "@eclat/db";
+import {prisma,getProducts,getProductById,CheckoutError,Prisma} from "@eclat/db";
 import {merchantPhotoUrl,merchantIdentity,merchantBrand,merchantDistinctPhotos,merchantPack,merchantPackRequired} from "@eclat/config";
 import {requireAdminSession} from "@/lib/access";
 const bad=(message:string):never=>{throw new CheckoutError(message);};
@@ -20,9 +20,10 @@ export async function GET(req:NextRequest){
  }catch{return NextResponse.json({error:"Unable to load products"},{status:503});}
 }
 export async function POST(req:NextRequest){
- if(!await requireAdminSession(req))return NextResponse.json({error:"Unauthorized"},{status:401});
+ const actor=await requireAdminSession(req);if(!actor)return NextResponse.json({error:"Unauthorized"},{status:401});
  try{const b=await req.json();if(typeof b.slug!=="string"||! /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(b.slug)||b.slug.length>180)bad("Invalid slug.");
- const product=await createProduct({name:name(b.name),slug:b.slug,description:description(b.description||""),price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,inventory:stock(b.inventory??0),categoryId:typeof b.categoryId==="string"?b.categoryId:undefined,isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:images(b.images??[])});
+ const photos=images(b.images??[]);if(photos.some(x=>!merchantPhotoUrl(x)))bad("Select an approved catalogue media URL.");
+ const product=await prisma.$transaction(async tx=>{const product=await tx.product.create({data:{name:name(b.name),slug:b.slug,description:description(b.description||""),price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,inventory:stock(b.inventory??0),categoryId:typeof b.categoryId==="string"?b.categoryId:undefined,isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:photos,tags:[]},include:{category:true,variants:true}});await tx.adminAudit.create({data:{actor:actor.id,action:"PRODUCT_CREATE",target:product.id,detail:{active:product.isActive}}});return product});
  return NextResponse.json({product},{status:201});
  }catch(e){return fail(e);}
 }
@@ -38,12 +39,14 @@ export async function PUT(req:NextRequest){
    if(!Array.isArray(b.variants)||b.variants.length!==p.variants.length||new Set(b.variants.map((v:{id:string})=>v.id)).size!==p.variants.length)bad("Reload the shade list.");
    for(const v of b.variants){
      const original=p.variants.find(x=>x.id===v.id);if(!original)bad("Unknown shade.");
+     if(v.imageUrl&&v.imageUrl!==original.imageUrl&&!merchantPhotoUrl(v.imageUrl))bad("New shade photos must use approved catalogue media URLs.");
      const result=await tx.productVariant.updateMany({where:{id:v.id,productId:p.id,updatedAt:version(v.expectedUpdatedAt)},data:{inventory:stock(v.inventory),price:v.price===""||v.price===null?null:price(v.price),...(v.imageUrl!==undefined?{imageUrl:v.imageUrl?images([v.imageUrl])[0]:null}:{})}});
      if(result.count!==1)throw new CheckoutError("Shade stock changed. Reload before saving.",409);
    }
    if(b.categoryId!==undefined&&b.categoryId!==null&&(typeof b.categoryId!=="string"||!await tx.category.findUnique({where:{id:b.categoryId}})))bad("Unknown collection.");
    const metadata:Prisma.JsonObject=p.metadata&&typeof p.metadata==="object"&&!Array.isArray(p.metadata)?{...p.metadata}:{};if(b.seoTitle!==undefined)metadata.customSeoTitle=seoText(b.seoTitle,85);if(b.seoDescription!==undefined)metadata.customSeoDescription=seoText(b.seoDescription,160);
    const nextImages=images(b.images),nextName=name(b.name),nextDescription=description(b.description);
+   if(nextImages.some(x=>!p.images.includes(x)&&!merchantPhotoUrl(x)))bad("New photos must use approved catalogue media URLs.");
    if(nextDescription!==p.description){if(nextDescription.trim())metadata.customProductDescription=nextDescription;else delete metadata.customProductDescription;}
    const identityChanged=nextName!==p.name||nextDescription!==p.description||JSON.stringify(nextImages)!==JSON.stringify(p.images)||p.variants.some(v=>{const incoming=b.variants.find((x:{id:string})=>x.id===v.id);return incoming?.imageUrl!==undefined&&(incoming.imageUrl||null)!==v.imageUrl});
    if(identityChanged){metadata.discoveryApproved=false;if(record(metadata.merchant))metadata.merchant={...metadata.merchant,approved:false} as Prisma.JsonObject;}
