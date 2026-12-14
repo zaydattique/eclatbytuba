@@ -344,18 +344,18 @@ export async function moderateReview(id:string,isApproved:boolean,actorId?:strin
   });
 }
 
-export async function getDashboardStats() {
-  const products = await getProducts({ activeOnly: false });
-  const orders = await getOrders();
-  const revenue = orders.filter(o => o.status === "DELIVERED" && o.paymentStatus === "PAID").reduce((s, o) => s + Number(o.total), 0);
-  const booked=orders.filter(o=>!["CANCELLED","REFUNDED"].includes(o.status)&&["PENDING","PAID"].includes(o.paymentStatus)).reduce((sum,o)=>sum+Number(o.total),0);
-  const pendingCod=orders.filter(o=>!["CANCELLED","REFUNDED"].includes(o.status)&&o.paymentStatus==="PENDING").reduce((sum,o)=>sum+Number(o.total),0);
-  const awaitingReview=orders.filter(o=>o.status==="PENDING").length;
-  return {
-    totalOrders: orders.length,
-    revenue,booked,pendingCod,awaitingReview,
-    products: products.length,
-    customers: new Set(orders.map((o: any) => o.email)).size,
-    recentOrders: orders.slice(0, 5),
-  };
+export async function getDashboardStats(){
+ const {prisma}=await import("./index");
+ const result=await prisma.$transaction(async tx=>{
+  const [totalOrders,products,awaitingReview,paid,booked,pending,customers,recentOrders]=await Promise.all([
+   tx.order.count(),tx.product.count(),tx.order.count({where:{status:"PENDING"}}),
+   tx.order.aggregate({where:{status:"DELIVERED",paymentStatus:"PAID"},_sum:{total:true}}),
+   tx.order.aggregate({where:{status:{notIn:["CANCELLED","REFUNDED"]},paymentStatus:{in:["PENDING","PAID"]}},_sum:{total:true}}),
+   tx.order.aggregate({where:{status:{notIn:["CANCELLED","REFUNDED"]},paymentStatus:"PENDING"},_sum:{total:true}}),
+   tx.$queryRaw<{count:number}[]>`SELECT COUNT(DISTINCT "email")::int AS "count" FROM "orders"`,
+   tx.order.findMany({orderBy:[{createdAt:"desc"},{id:"desc"}],take:5,select:{id:true,orderNumber:true,email:true,total:true,status:true,paymentStatus:true}})
+  ]);
+  return {totalOrders,products,awaitingReview,revenue:Number(paid._sum.total??0),booked:Number(booked._sum.total??0),pendingCod:Number(pending._sum.total??0),customers:customers[0]?.count??0,recentOrders};
+ },{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead});
+ return result;
 }
