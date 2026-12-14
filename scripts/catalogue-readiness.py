@@ -49,6 +49,7 @@ def main():
         if not isinstance(m.get("brand"),str) or len(m["brand"])>100 or re.search(r"[<>]",m["brand"]) or (bool(m["brand"].strip()) if m.get("unbranded") is True else not m["brand"].strip()):common.append("brand")
         if m.get("discoveryApproved") is not True:common.append("identity/photo approval")
         if merchant.get("approved") is not True or merchant.get("condition")!="new":common.append("merchant approval/new condition")
+        if not photo((p["images"] or [None])[0]):common.append("permitted parent photo URL")
         variants=p["variants"]
         options=[(v["id"],v["image"],v["price"] if v["price"] is not None else p["price"],record(record(merchant.get("variants")).get(v["id"]))) for v in variants if v["active"]] if variants else [(p["id"],(p["images"] or [None])[0],p["price"],merchant)]
         if not options:totals["no active shade"]+=1;print("BLOCKED",p["slug"],"| no active shade");continue
