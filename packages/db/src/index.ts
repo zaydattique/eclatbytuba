@@ -58,6 +58,10 @@ export {
   generateOrderNumber,
   assertFinancialInvariants,
   normalizeIdempotencyKey,
+  resolveCheckoutLine,
+  checkoutQuote,
+  QuoteChangedError,
+  normalizePhone,
 } from "./checkout";
 
 export {getStoreContent,saveStoreContent} from "./content-store";
