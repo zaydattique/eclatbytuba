@@ -57,8 +57,8 @@ export type MerchantPack={kind:PackKind;items:PackItem[];shadeMode:"fixed"|"asso
 export function merchantPack(value:unknown):MerchantPack|null{
   if(!value||typeof value!=="object"||Array.isArray(value))return null;
   const p=value as Record<string,unknown>;
-  if(!["single","manufacturer_set","retailer_multipack","retailer_bundle","retailer_set"].includes(String(p.kind))||
-     !["fixed","assorted","not_applicable"].includes(String(p.shadeMode))||!Array.isArray(p.items)||!p.items.length||p.items.length>50)return null;
+  if(typeof p.kind!=="string"||typeof p.shadeMode!=="string"||!["single","manufacturer_set","retailer_multipack","retailer_bundle","retailer_set"].includes(p.kind)||
+     !["fixed","assorted","not_applicable"].includes(p.shadeMode)||!Array.isArray(p.items)||!p.items.length||p.items.length>50)return null;
   const items:PackItem[]=[];
   const validText=(x:unknown,max:number)=>typeof x==="string"&&x.length<=max&&!/[<>\u0000-\u001f]/.test(x);
   for(const item of p.items){
