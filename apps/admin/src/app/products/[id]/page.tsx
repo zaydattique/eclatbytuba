@@ -14,6 +14,8 @@ export default function EditProductPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [reload,setReload]=useState(0),[notice,setNotice]=useState(""),[back,setBack]=useState("/products");
+  useEffect(()=>{const p=new URLSearchParams(window.location.search),q=p.get("q"),readiness=p.get("readiness"),out=new URLSearchParams();if(q)out.set("q",q);if(readiness)out.set("readiness",readiness);setBack("/products"+(out.size?"?"+out.toString():""));},[]);
   const [error, setError] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [version,setVersion]=useState("");
@@ -35,6 +37,7 @@ export default function EditProductPage() {
 
   useEffect(() => {
     if (!id) return;
+    setLoading(true);setVersion("");
     let cancelled = false;
     (async () => {
       try {
@@ -72,12 +75,14 @@ export default function EditProductPage() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id,reload]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(saving||!version)return;
+    const stay=(e.nativeEvent as SubmitEvent).submitter?.getAttribute("data-stay")==="true";
     setSaving(true);
-    setError("");
+    setError("");setNotice("");
 
     try {
       const res = await fetch(`/api/products`, {
@@ -102,8 +107,7 @@ export default function EditProductPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to update");
-      router.push("/products");
-      router.refresh();
+      if(stay){setVersion("");setReload(v=>v+1);setNotice("Product saved. Latest product and shade versions loaded.");}else{router.push(back);router.refresh();}
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -118,13 +122,13 @@ export default function EditProductPage() {
   return (
     <div>
       <div className="mb-8">
-        <Link href="/products" className="text-sm text-[#6B5E62] hover:text-[#C45C7A]">
+        <Link href={back} className="text-sm text-[#6B5E62] hover:text-[#C45C7A]">
           ← Back to products
         </Link>
         <h1 className="mt-2 text-2xl font-semibold text-[#2D2A2B]">Edit Product</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+      {notice&&<p role="status" className="mb-3 rounded-xl border bg-white p-3 text-sm">{notice}</p>}<form onSubmit={handleSubmit} className="max-w-3xl space-y-6">
         <div
           className="space-y-4 rounded-[24px] border border-[#F0D6E0] bg-white p-6"
           style={{
@@ -220,11 +224,12 @@ export default function EditProductPage() {
 
         {error && <p className="text-sm text-[#C45C5C]">{error}</p>}
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" data-stay="true" disabled={saving||!version}>{saving?"Saving...":"Save & stay"}</Button>
           <Button type="submit" disabled={saving||!version}>
-            {saving ? "Saving..." : "Save changes"}
+            {saving ? "Saving..." : "Save & return"}
           </Button>
-          <Link href="/products">
+          <Link href={back}>
             <Button type="button" variant="outline">
               Cancel
             </Button>
