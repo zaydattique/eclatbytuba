@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createOrder, CheckoutError,getPublicSettings,QuoteChangedError,prisma,normalizeIdempotencyKey,validateEmail,normalizePhone } from "@eclat/db";
-import { rateLimit, RATE_LIMITS, clientKey } from "@eclat/config";
+import { createOrder, CheckoutError,getPublicSettings,QuoteChangedError,prisma,normalizeIdempotencyKey,validateEmail,normalizePhone,sharedRateLimit,trustedClientIp } from "@eclat/db";
+import { RATE_LIMITS, clientKey } from "@eclat/config";
 
 const headers={"Cache-Control":"no-store","X-Robots-Tag":"noindex"};
 type ReceiptOrder=Awaited<ReturnType<typeof createOrder>>;
@@ -14,11 +14,8 @@ function receipt(order:ReceiptOrder){
  */
 export async function POST(req: NextRequest) {
   try {
-    const ip =
-      req.headers.get("x-real-ip") ||
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      "unknown";
-    const rl = rateLimit({
+    const ip=trustedClientIp(req.headers);
+    const rl = await sharedRateLimit({
       key: clientKey("checkout", ip),
       limit: RATE_LIMITS.checkout.limit,
       windowMs: RATE_LIMITS.checkout.windowMs,
@@ -27,7 +24,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Too many checkout attempts. Please try again later." },
         {
-          status: 429,
+          status: rl.unavailable?503:429,
           headers: rl.retryAfterMs
             ? { "Retry-After": String(Math.ceil(rl.retryAfterMs / 1000)) }
             : undefined,
@@ -51,8 +48,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({order:receipt(order)},{status:201,headers});
   } catch (e: unknown) {
     if(e instanceof QuoteChangedError)return NextResponse.json({error:e.message,quote:e.quote},{status:409,headers});
-    if(e instanceof CheckoutError)return NextResponse.json({error:e.message},{status:e.status});
+    if(e instanceof CheckoutError)return NextResponse.json({error:e.message},{status:e.status,headers});
     console.error("Checkout failed",e instanceof Error?e.name:"Unknown");
-    return NextResponse.json({error:"Order outcome is uncertain. Check the same attempt before retrying."},{status:503});
+    return NextResponse.json({error:"Order outcome is uncertain. Check the same attempt before retrying."},{status:503,headers});
   }
 }
