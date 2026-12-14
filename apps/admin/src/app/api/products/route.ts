@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {prisma,getProducts,getProductById,createProduct,CheckoutError,Prisma} from "@eclat/db";
-import {merchantPhotoUrl,merchantIdentity,merchantBrand,merchantDistinctPhotos} from "@eclat/config";
+import {merchantPhotoUrl,merchantIdentity,merchantBrand,merchantDistinctPhotos,merchantPack,merchantPackRequired} from "@eclat/config";
 import {requireAdminSession} from "@/lib/access";
 const bad=(message:string):never=>{throw new CheckoutError(message);};
 function price(v:unknown){if((typeof v!=="string"&&typeof v!=="number")||String(v).trim()===""||!/^\d{1,8}(?:\.\d{1,2})?$/.test(String(v))||Number(v)<=0)throw new CheckoutError("Enter a valid PKR price.");return Number(v);}
@@ -59,6 +59,7 @@ export async function PUT(req:NextRequest){
        if(p.variants.length&&!active.length)bad("No active shade to approve.");
        if((!String(d.brand).trim()&&d.unbranded!==true)||(!!String(d.brand).trim()&&d.unbranded===true)||!merchantDistinctPhotos(nextImages[0],active.map(v=>{const incoming=b.variants.find((x:{id:string})=>x.id===v.id);return incoming?.imageUrl!==undefined?incoming.imageUrl:v.imageUrl})))bad("A verified brand or confirmed unbranded status, plus distinct permitted photos of the product and every active shade, are required.");
        if(d.merchantApproved){
+         if(merchantPackRequired({name:nextName,slug:p.slug,category:b.categoryId?await tx.category.findUnique({where:{id:b.categoryId},select:{slug:true}}):b.categoryId===null?null:p.categoryId?await tx.category.findUnique({where:{id:p.categoryId},select:{slug:true}}):null})&&!merchantPack(metadata.pack))bad("Complete verified pack contents in Bulk Merchant review first.");
          if(active.length){for(const v of active){const value=identifier(record(d.identifiers)?d.identifiers[v.id]:null);if(!merchantIdentity(value,String(d.brand).trim()))bad("Enter a verified GTIN or MPN for every active shade, or confirm that neither exists.");ids[v.id]=value;}}
          else {base=identifier(d.base);if(!merchantIdentity(base,String(d.brand).trim()))bad("Enter a verified GTIN or MPN, or confirm that neither exists.");}
        }
@@ -90,6 +91,8 @@ export async function PATCH(req:NextRequest){
     const p=await tx.product.findUnique({where:{id:row.id},include:{variants:true}});
     if(!p||!p.isActive||p.updatedAt.getTime()!==expected.getTime())throw new CheckoutError("A selected product changed. Reload the batch.",409);
     const active=p.variants.filter(v=>v.isActive);
+    const packMetadata=record(p.metadata)?p.metadata:{};
+    if(merchantPackRequired({name:p.name,slug:p.slug,category:p.categoryId?await tx.category.findUnique({where:{id:p.categoryId},select:{slug:true}}):null})&&!merchantPack(packMetadata.pack))bad(p.name+": verified pack contents and classification required.");
     if(!merchantDistinctPhotos(p.images[0],active.map(v=>v.imageUrl))||p.variants.length&&!active.length)bad(p.name+": distinct valid main and active shade photos required.");
     const ids:Record<string,{gtin:string;mpn:string;noIdentifiers:boolean}>={};let base={gtin:"",mpn:"",noIdentifiers:false};
     const check=(input:unknown)=>{const value=identifier(input);if(!merchantIdentity(value,row.brand.trim()))bad(p.name+": enter a valid identifier (MPN requires brand) or confirm genuine absence.");return value};
@@ -153,6 +156,12 @@ async function merchantEvidence(b:any,actor:string){
     if(typeof row.sku!=="string"||row.sku!==(parent?p.sku||"":variant?.sku||""))bad(p.name+": SKU does not match offer "+row.offerId);
     const photo=input(row.photo,1000),note=input(row.evidence,1000),copy=input(row.description,2000);
     const condition=input(row.condition,20);
+    if(row.pack!==undefined&&row.pack!==""){
+     if(!parent)bad(p.name+": pack contents belong to the parent row.");
+     let rawPack:unknown;try{rawPack=typeof row.pack==="string"?JSON.parse(row.pack):row.pack}catch{bad(p.name+": invalid pack manifest JSON.");}
+     const pack=merchantPack(rawPack);if(!pack)bad(p.name+": invalid pack contents or classification.");
+     if(diff(id,"pack manifest",JSON.stringify(metadata.pack??null),JSON.stringify(pack)))metadata.pack=pack as unknown as Prisma.InputJsonValue;
+    }
     if(condition&&condition!=="new")bad(p.name+": only verified new condition is supported.");
     if(photo){
      if(!merchantPhotoUrl(photo))bad(p.name+": rejected photo URL for "+row.offerId);
