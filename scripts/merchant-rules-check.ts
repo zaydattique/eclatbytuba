@@ -28,5 +28,6 @@ const cases=[
  ()=>assert.match(m.merchantOfferDescription("Gloss","01 Clear"),/selected shade only/),
  ()=>assert.equal(m.merchantOfferDescription("x".repeat(6000),null).length,5000),
 ];
+cases.push(()=>assert.equal(m.merchantPublicTitle("4-rhode-lip-peptide","Deal of 4 Rhode Lip Peptide (100% Original) Imported"),"Rhode Lip Peptide Set of 4"),()=>assert.equal(m.merchantPublicTitle("beauty-kit","Pink Beauty Kit"),"Pink Makeup Deal"));
 cases.forEach(f=>f());
 console.log(cases.length+"/"+cases.length+" Merchant rule assertions passed.");
