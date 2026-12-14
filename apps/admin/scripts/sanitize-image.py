@@ -1,0 +1,37 @@
+"""Bounded upload decoder. stdin original bytes, stdout sanitised WebP only."""
+import io
+import sys
+import warnings
+from PIL import Image, ImageOps
+MAX_BYTES = 10 * 1024 * 1024
+MAX_PIXELS = 16_000_000
+Image.MAX_IMAGE_PIXELS = MAX_PIXELS
+warnings.simplefilter("error", Image.DecompressionBombWarning)
+
+def sanitize(raw, expected):
+    if not raw or len(raw) > MAX_BYTES:
+        raise ValueError("Invalid image length")
+    with Image.open(io.BytesIO(raw), formats=["JPEG", "PNG", "WEBP"]) as im:
+        if im.format != expected or getattr(im, "n_frames", 1) != 1:
+            raise ValueError("Invalid format or animated image")
+        if im.width * im.height > MAX_PIXELS or max(im.size) > 6000:
+            raise ValueError("Image dimensions exceed limits")
+        im.verify()
+    with Image.open(io.BytesIO(raw), formats=["JPEG", "PNG", "WEBP"]) as im:
+        im.load()
+        im = ImageOps.exif_transpose(im)
+        mode = "RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB"
+        clean = Image.new(mode, im.size)
+        clean.paste(im.convert(mode))
+        out = io.BytesIO()
+        clean.save(out, format="WEBP", quality=88, method=3)
+        result = out.getvalue()
+        if len(result) > MAX_BYTES:
+            raise ValueError("Sanitised image exceeds byte limit")
+        return result
+
+if __name__ == "__main__":
+    try:
+        sys.stdout.buffer.write(sanitize(sys.stdin.buffer.read(MAX_BYTES + 1), sys.argv[1]))
+    except Exception:
+        sys.exit(2)
