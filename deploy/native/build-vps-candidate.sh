@@ -48,6 +48,7 @@ pnpm db:migrate
 pnpm db:seed
 pnpm db:seed
 pnpm --filter @eclat/db exec tsx ../../scripts/auth-check.ts
+pnpm --filter @eclat/db exec tsx ../../scripts/merchant-rules-check.ts
 python3 -m unittest discover -s packages/emails/src -p test_smtp.py
 pnpm --filter @eclat/db exec tsx src/marketing.test.ts
 pnpm --filter @eclat/db test:checkout
@@ -74,6 +75,13 @@ for i in {1..45}; do kill -0 "$admin"; curl -fsS --max-time 2 http://127.0.0.1:1
 curl -fsS http://127.0.0.1:13301/login >/dev/null
 python3 scripts/merchant-batch-smoke.py
 kill "$admin"; wait "$admin" || true; admin=""
+# Restart only the disposable web server with the synthetic approved offer.
+(cd apps/web; export COD_CHECKOUT_ENABLED=true GOOGLE_MERCHANT_FEED_ENABLED=true; exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 13300) > "$work/web.log" 2>&1 &
+web=$!
+for i in {1..45}; do kill -0 "$web"; curl -fsS --max-time 2 http://127.0.0.1:13300/api/health >/dev/null && break; sleep 1; done
+curl -fsS http://127.0.0.1:13300/api/health >/dev/null
+python3 scripts/merchant-canary-smoke.py
+kill "$web"; wait "$web" || true; web=""
 export COD_CHECKOUT_ENABLED=true
 pnpm --filter @eclat/db exec tsx src/checkout.integration.test.ts
 python3 - <<'PY'

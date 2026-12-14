@@ -11,7 +11,7 @@ import { ProductGallery } from "./ProductGallery";
 
 import { ReviewsSection } from "./ReviewsSection";
 import {ProductCard,FavouriteButton} from "@/components/StoreProductCard";
-import { siteConfig } from "@eclat/config";
+import { siteConfig, merchantListingDescription, merchantPack, merchantPackDescription } from "@eclat/config";
 import {
   buildSeoTitle,
   buildSeoDescription,
@@ -128,9 +128,11 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const range=(shipping=0)=>money(minPrice+shipping)+(minPrice!==maxPrice?" – "+money(maxPrice+shipping):"");
   const canOrder=checkoutEnabled&&available(product);
   const faqs=[...buildProductFaqs(seoProduct).filter(f=>f.question==="How many pieces are in the set?"),...(activeOptions.length?[{question:"Which shades or options can I choose?",answer:activeOptions.map(v=>v.name).join(", ")+". Check the availability shown next to each option."}]:[])];
-  const images=[...new Set([...product.images,...selectedVariants.map(v=>v.imageUrl||"")])].flatMap(i=>{if(!i)return [];try{const u=new URL(i,siteConfig.url);return u.protocol==="https:"&&!u.username&&!u.password?[u.href]:[]}catch{return []}});
+  const schemaImages=(values: (string | null | undefined)[])=>[...new Set(values.flatMap(i=>{if(!i)return [];try{const u=new URL(i,siteConfig.url);return u.protocol==="https:"&&!u.username&&!u.password?[u.href]:[]}catch{return []}}))];
+  const images=schemaImages(product.images);
   const offer=(price:number,inventory:number,url:string)=>({"@type":"Offer",price,priceCurrency:"PKR",availability:"https://schema.org/"+(checkoutEnabled&&product.trackInventory!==false&&inventory>0?"InStock":"OutOfStock"),url,seller:{"@type":"Organization",name:siteConfig.name,"@id":siteConfig.url+"/#store"},shippingDetails:merchantShippingDetails,hasMerchantReturnPolicy:merchantReturnPolicy});
-  const baseProduct={...(hasVariants?{}:verifiedIdentity(product.metadata)),name:product.name,description:answerFirst,...(images.length?{image:images}:{}),category:product.category?.name};
+  const pack=product.metadata?.discoveryApproved===true?merchantPack(product.metadata.pack):null;
+  const baseProduct={...(hasVariants?{}:verifiedIdentity(product.metadata)),name:product.name,description:merchantListingDescription(answerFirst,null,pack),...(images.length?{image:images}:{}),category:product.category?.name};
   const graph: any[] = [
     {
       "@type": "BreadcrumbList",
@@ -167,7 +169,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             ]),
       ],
     },
-    hasVariants&&selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,...reviewSchema,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product","@id":productUrl+"?shade="+encodeURIComponent(v.id)+"#product",...baseProduct,...verifiedIdentity(product.metadata,v.id),name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),...(v.imageUrl?{image:[new URL(v.imageUrl,siteConfig.url).toString()]}:{}),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product","@id":productUrl+"#product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),hasVariants?0:product.inventory,productUrl),...reviewSchema},
+    hasVariants&&selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,...reviewSchema,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product","@id":productUrl+"?shade="+encodeURIComponent(v.id)+"#product",...baseProduct,description:merchantListingDescription(answerFirst,v.name,pack),image:schemaImages([v.imageUrl])[0] ? schemaImages([v.imageUrl]) : undefined,...verifiedIdentity(product.metadata,v.id),name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product","@id":productUrl+"#product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),hasVariants?0:product.inventory,productUrl),...reviewSchema},
     ...(faqs.length?[{
       "@type": "FAQPage",
       mainEntity: faqs.map((f) => ({
@@ -226,7 +228,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             {product.name}
           </h1><FavouriteButton slug={product.slug} productId={product.id} price={Number(product.price)}/></div>
 
-          <p className="mt-2 text-sm leading-relaxed text-[#2D2A2B]">{answerFirst}</p>
+          <p className="mt-2 text-sm leading-relaxed text-[#2D2A2B]">{answerFirst}</p>{pack&&<p className="mt-2 text-sm leading-relaxed text-[#2D2A2B]">{merchantPackDescription(pack)}</p>}
 
           <a href="#reviews" className="mt-2 inline-flex w-fit items-center gap-2 text-sm text-[#792845] underline underline-offset-2"><span aria-hidden="true">{stats.count?"★":"☆☆☆☆☆"}</span>{stats.count?stats.average.toFixed(1)+" / 5 · "+stats.count+" reviews":"0 reviews · Share your experience"}</a>
 

@@ -326,3 +326,13 @@ Use one owner-only bulk review screen rather than 68 individual editors. Existin
 
 ### Merchant final acceptance — Phase 7
 After owner review, run `python3 scripts/catalogue-readiness.py --require-all` and `python3 scripts/merchant-feed-check.py --verify-images --require-all`. Require exact active product/offer ID coverage, no duplicate/missing/unexpected IDs, and reachable exported image responses. Image MIME/signature checks do not establish authenticity, rights, dimensions or Google approval. Confirm Pakistan destination eligibility in Merchant Center before importing; never target a market not actually served. Keep organic Product/Offer schema regardless of Shopping destination eligibility.
+
+## 14 December owner audit — three-phase remediation (separate from original phase numbering)
+
+Baseline main: 9ebe4da5f4fe5c22529af5be6b509bd00847e583. Open PR #2 is 392 commits behind main and 5 ahead; do not merge it blindly. Production release SHA is not verified. Preserve the pending owner QA COD order; do not deploy, edit Google settings, change live catalogue or create new real orders.
+
+1. **Audit Phase 1: catalogue and Merchant (01–25, 72–75).** Owner-only review, per-offer image and identity evidence, exact feed/JSON/PDP parity, synthetic canary, truthful policy and owner input. No approval of unverifiable assets. Gate: fixture route, role access, feed and offer set pass.
+2. **Audit Phase 2: shopping and COD (26–70).** Storefront UX, shade state, search/filters, quote reconfirmation, idempotent recovery, durable orders, tracking and email. Gate: isolated full purchase and adverse-path suite plus mobile/desktop review.
+3. **Audit Phase 3: operations, security and release (71, 76–100).** Admin CRUD/roles, COD accounting, uploads, bounded defensive controls, analytics consent, indexing, backup and rollback. Gate: isolated regression, screenshot and release evidence.
+
+The detailed 100-ID status register is in PHASES_STATUS.md. Until Phase 1 acceptance passes, Phase 2 and Phase 3 are not started. Owner-only asset and policy gaps remain explicit; no release claim from a build alone.

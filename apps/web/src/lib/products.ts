@@ -1,3 +1,4 @@
+import {merchantPublicTitle} from "@eclat/config";
 import {
   getProducts as dbGetProducts,
   getProductBySlug as dbGetProductBySlug,
@@ -49,7 +50,7 @@ export async function getCategories() {
 function normalize(p: any): Product {
   return {
     id: p.id,
-    name: p.slug==="4-rhode-lip-peptide"?"Rhode Lip Peptide Set of 4":String(p.name).replace(/\s*\(100% Original\)\s*Imported/gi,"").replace(/\b100%\s+original\b/gi,"").trim().replace(/\bBeauty Kit\b/gi,"Makeup Deal").replace(/\bGlam Kit\b/gi,"Glam Deal").replace(/\bGlam Bundle\b/gi,"Glam Deal").replace(/\bUltimate Makeup Bundle\b/gi,"Ultimate Makeup Deal"),
+    name: merchantPublicTitle(p.slug,p.name),
     slug: p.slug,
     description: p.metadata?.customProductDescription||storefrontDescription(p.slug,p.description),
     fullDescription: p.fullDescription,

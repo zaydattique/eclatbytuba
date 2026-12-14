@@ -184,3 +184,123 @@ Owner production logs verify release 731bf52, 122/122 public technical crawl che
 
 ### Merchant final checks — 2026-12-14
 Strict offer-ID reconciliation and image response checks implemented; production verification pending. Pakistan Shopping/free-listing target availability must be checked in Merchant Center; no unsupported market substitution. Actual product identity/photo/identifier attestation still required. The CMS bulk workflow on main supersedes the separate candidate CLI workflow.
+
+## 14 December 2026 — 100-point audit acceptance register
+
+**Audit Phase 1: source implementation complete for the remediation scope; owner evidence and full release acceptance remain open. Phase 2 and 3: not started.**
+Current branch audit-100-phase-1. Reproduced in supplied audit is historical evidence, not a new live retest. Pending statuses are explicit because untested work must not be counted as implemented and tested. No production mutations. Local network/DNS prevented cloning; pnpm is unavailable in this environment. Full candidate build, isolated PostgreSQL, browser screenshots, owner/staff role matrix and live release comparison remain open.
+
+| ID | Audit phase | Status / evidence |
+|---|---|---|
+| 01 | 1 | Needs owner evidence: six distinct KIKO shade photographs, actual packaging and usage rights. Duplicate URLs rejected by API/feed. |
+| 02 | 1 | Needs owner evidence: genuine KIKO parent pack photo, distinct from active shade photographs. |
+| 03 | 1 | Baseline zero-eligible feed; synthetic nonempty ordinary and multipack canaries added. Live feed cannot be declared ready until owner-approved offers and final build. |
+| 04 | 1 | Needs owner action after deploy: fetch source only after live XML returns HTTP 200 and exact offer IDs. |
+| 05 | 1 | Needs owner action: remove US target if still configured, verify PK destination eligibility. |
+| 06 | 1 | Needs owner evidence: distinguish auto-discovered, submitted, pending and approved Google IDs; no account settings changed. |
+| 07 | 1 | Implemented in source: separate blank/rejected/duplicate photo states and parent/shade details. Browser test pending. |
+| 08 | 1 | Implemented in source: brand, identifiers and approval counts, CSV missing-evidence export. Browser test pending. |
+| 09 | 1 | Shared verified brand rules implemented across feed, JSON and schema; genuine brand evidence still required. |
+| 10 | 1 | Shared GTIN/MPN validation implemented; exact actual manufacturer codes/absence still require owner evidence. |
+| 11 | 1 | Source emits deliveryTime and return policy; recrawl actual flagged URLs after deploy, do not duplicate schema. |
+| 12 | 1 | Needs owner evidence: actual handling range, not an invented dispatch promise. |
+| 13 | 1 | Needs owner evidence: actual return method. |
+| 14 | 1 | Needs owner evidence: actual return fees and damaged-item rules. |
+| 15 | 1 | Legacy Rhode fragment fallback fixed using existing factual four-piece editorial; exact size/shades require owner evidence. |
+| 16 | 1 | Public canonical title shared between storefront and bulk review, stored title visible. Provenance needed before rewriting raw data. |
+| 17 | 1 | Needs owner evidence: audit actual image match and rights; generated-looking filenames are not proof of a violation. |
+| 18 | 1 | Existing permitted photos reusable; CSV requests unresolved evidence only. Physical image verification pending. |
+| 19 | 1 | Implemented full decode, MIME, byte and dimension checks using Pillow for feed images and the entire public image sitemap (including held listings). Actual image sweep pending. |
+| 20 | 1 | Implemented exact DB/feed/JSON offer-ID reconciliation, per-offer description, link, image, price, availability, brand, identity and pack-attribute comparison. Final live audit pending. |
+| 21 | 1 | Implemented shade-specific JSON-LD images, no cross-shade fallback. Isolated crawl regression added. |
+| 22 | 1 | Implemented consistent selected-shade description in XML, JSON and schema. Verify actual shade content before approval. |
+| 23 | 1 | Implemented structured pack manifest, owner editor, CSV, validation/preview, hold-only transaction, public contents and correct retailer multipack/bundle attributes. Manufacturer sets and assortments do not receive false bundle attributes. Actual pack contents and identifiers remain owner evidence. |
+| 24 | 1 | Existing genuine-review policy retained; no fake ratings or schema. Google recrawl pending. |
+| 25 | 1 | Needs owner stock reconciliation; no stock changes. Fixture and live availability acceptance pending. |
+| 26 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 27 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 28 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 29 | 2 | Pending improvement; not a reproduced defect. |
+| 30 | 2 | Pending improvement; not a reproduced defect. |
+| 31 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 32 | 2 | Pending improvement; not a reproduced defect. |
+| 33 | 2 | Pending improvement; not a reproduced defect. |
+| 34 | 2 | Pending improvement; not a reproduced defect. |
+| 35 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 36 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 37 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 38 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 39 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 40 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 41 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 42 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 43 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 44 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 45 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 46 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 47 | 2 | Pending improvement; not a reproduced defect. |
+| 48 | 2 | Pending improvement; not a reproduced defect. |
+| 49 | 2 | Pending improvement; not a reproduced defect. |
+| 50 | 2 | Needs owner evidence; do not guess or approve. |
+| 51 | 2 | Pending improvement; not a reproduced defect. |
+| 52 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 53 | 2 | Pending improvement; not a reproduced defect. |
+| 54 | 2 | Needs owner evidence; do not guess or approve. |
+| 55 | 2 | Needs owner evidence; do not guess or approve. |
+| 56 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 57 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 58 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 59 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 60 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 61 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 62 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 63 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 64 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 65 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 66 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 67 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 68 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 69 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 70 | 2 | Pending isolated acceptance; not a reproduced defect. |
+| 71 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 72 | 1 | Owner-only route exists in source; navigation guarded, route regression added. Actual deployed SHA and signed-in live path pending. |
+| 73 | 1 | Implemented stable SKU/offer/version evidence CSV, thumbnails, duplicate URL checks, diff preview and explicit apply. Upload files through existing media flow; link authorised URLs. |
+| 74 | 1 | Implemented separate evidence CSV and versioned atomic hold-only API, without stock import changes. Isolated API acceptance added. |
+| 75 | 1 | Shared rules and separate attestation plus structured pack validation. 46/46 local pure TypeScript assertions passed against hash-verified source/test files. Full app acceptance pending. |
+| 76 | 3 | Pending improvement; not a reproduced defect. |
+| 77 | 3 | Pending improvement; not a reproduced defect. |
+| 78 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 79 | 3 | Pending improvement; not a reproduced defect. |
+| 80 | 3 | Pending improvement; not a reproduced defect. |
+| 81 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 82 | 3 | Pending improvement; not a reproduced defect. |
+| 83 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 84 | 3 | Reproduced in supplied audit baseline only; current live retest pending. |
+| 85 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 86 | 3 | Pending improvement; not a reproduced defect. |
+| 87 | 3 | Pending improvement; not a reproduced defect. |
+| 88 | 3 | Pending isolated acceptance; not a reproduced defect. |
+| 89 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 90 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 91 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 92 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 93 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 94 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 95 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 96 | 3 | Pending isolated acceptance; not a reproduced defect. |
+| 97 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 98 | 3 | Source finding in supplied audit; independent re-verification pending. |
+| 99 | 3 | Needs owner evidence; do not guess or approve. |
+| 100 | 3 | Pending isolated acceptance; not a reproduced defect. |
+
+
+Owner evidence: six exact KIKO shade front photos and packaging/barcode photos (01, 05, 11, 12, 17, 21), one parent pack shot; verify existing images rather than rephotograph all 68 products; supplier SKU/brand/GTIN/MPN/size/pack/licence records; real dispatch/return method and return fee terms; Pakistan-only Merchant target and existing store-branded support route. No synthetic product records outside fixture. No Google settings modified.
+
+
+Owner direction: GitHub Actions quota exhausted; do not deploy or depend on Actions for intermediate progress. Local strict TypeScript compile and 26 isolated helper assertions passed against hash-verified merchant.ts source (with a fixed store-origin test stub). Complete app typecheck, DB/API smoke, browser and final VPS isolated acceptance have not run. All deployment stays at the end of the three-phase work.
+
+### Phase 1 source closure — 2026-12-14
+- Final local verification: strict TypeScript compilation of the exact merchant helper blob `34427146dcf9fc204f611ab141a4ca12e29b5d89` with fixed HTTPS store-origin stub; exact regression test blob `6fdd600db85ff68dc62a0d572af50c30baf20836` compiled and executed on Node 22.16.0, **46/46 passed**. Both local Git blob hashes matched the fetched repository blobs. No full application build or DB/browser run. Python integration/crawl regressions are committed, not claimed executed.
+- Pack manifest persists in existing product metadata; no database migration. The owner editor/CSV never auto-approves. Changes put listings on hold. Pack-like catalogue entries require a manifest for Merchant approval, not for storefront purchasing. Explicit retailer multipack count or bundle flag only where applicable; actual identity must be attested. See Google guidance https://support.google.com/merchants/answer/6324488 and https://support.google.com/merchants/answer/6324449.
+- Continue later audit phases from this branch or a reviewed descendant, retaining all release gates. Do not deploy until all phases are reviewed and final isolated build/DB/browser acceptance passes. No change to production or Google account. PR remains draft pending acceptance. Legacy raw titles are preserved; verified owner copy is required before modifying them.
+- At final release: run existing isolated candidate checks including two approved Merchant canaries, owner/anonymous route checks and pack evidence transactions. After owner deployment and verified catalogue entry, run `python3 scripts/catalogue-readiness.py --require-all` and `python3 scripts/merchant-feed-check.py --verify-images --verify-gallery --require-all` using a QA Python environment with Pillow and read-only DB access. A zero-eligible feed is a deliberate hold, not a success. Google account and recrawl approval remain separate.

@@ -1,4 +1,4 @@
-import {siteConfig} from "@eclat/config";
+import {siteConfig,merchantBrand,merchantIdentity} from "@eclat/config";
 
 // Published store policy: Rs 250, TCS Mon–Sat, estimated 1–4 working
 // days across Pakistan (Punjab 1–2; other provinces 2–4).
@@ -12,10 +12,10 @@ export function validGtin(v:unknown):v is string{
 }
 export function verifiedIdentity(metadata:any,variantId?:string){
   if(metadata?.discoveryApproved!==true)return {};
-  const brand=typeof metadata.brand==="string"?metadata.brand.trim():"";
+  const brand=merchantBrand(metadata);if(brand===null)return {};
   const m=metadata.merchant;
   const id=m?.approved===true?(variantId?m.variants?.[variantId]:m):null;
-  const gtin=validGtin(id?.gtin)?id.gtin:null;
-  const mpn=typeof id?.mpn==="string"&&id.mpn.trim()&&id.mpn.length<=70?id.mpn.trim():null;
+  const verified=merchantIdentity(id,brand);
+  const gtin=verified?.gtin,mpn=verified?.mpn;
   return {...(brand&&brand.length<=100?{brand:{"@type":"Brand",name:brand}}:{}),...(gtin?{["gtin"+gtin.length]:gtin}:{}),...(mpn?{mpn}:{}),...(id&&m.condition==="new"?{itemCondition:"https://schema.org/NewCondition"}:{})};
 }
