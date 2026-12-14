@@ -194,3 +194,7 @@ Owner log confirmed 42 title-derived brands committed, 68 active products in bot
 
 ## 2026-12-14 — strict Merchant verification
 Added optional actual image response checks (Googlebot-Image user agent, bounded range read, content signature and MIME, no redirects), identifier/price checks and strict full-catalogue feed reconciliation by exact offer ID. Normal deployment keeps partial feed permissible; final acceptance requires `python3 scripts/catalogue-readiness.py --require-all` and `python3 scripts/merchant-feed-check.py --verify-images --require-all`. Google's published Shopping/free-listing country lists omit Pakistan; owner must verify account eligibility rather than target a country not served. Organic product rich results are separate. Source only; no new deployment or Google acceptance.
+
+## 2026-12-14 — 100-point audit Phase 1 partial implementation
+
+Branched from main 9ebe4da5. Source fixes: distinct photo/identity/approval counters, owner-only navigation visibility, exact offer references and shade thumbnails, identifier form checks, isolated variant JSON-LD image arrays, full-coverage check invokes existing exact DB offer-ID audit. Added owner/anonymous route, shade-schema and synthetic approved feed canary checks to the existing isolated build path. No production changes, no Google changes and no test order. Full test suite not executed: repository clone blocked by DNS and pnpm unavailable locally. Phase 1 remains open; no subsequent phase started. Do not merge or promote until review and isolated tests pass.
