@@ -11,7 +11,7 @@ import { ProductGallery } from "./ProductGallery";
 
 import { ReviewsSection } from "./ReviewsSection";
 import {ProductCard,FavouriteButton} from "@/components/StoreProductCard";
-import { siteConfig } from "@eclat/config";
+import { siteConfig, merchantOfferDescription } from "@eclat/config";
 import {
   buildSeoTitle,
   buildSeoDescription,
@@ -168,7 +168,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             ]),
       ],
     },
-    hasVariants&&selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,...reviewSchema,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product","@id":productUrl+"?shade="+encodeURIComponent(v.id)+"#product",...baseProduct,image:schemaImages([v.imageUrl])[0] ? schemaImages([v.imageUrl]) : undefined,...verifiedIdentity(product.metadata,v.id),name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product","@id":productUrl+"#product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),hasVariants?0:product.inventory,productUrl),...reviewSchema},
+    hasVariants&&selectedVariants.length?{"@type":"ProductGroup","@id":productUrl+"#group",...baseProduct,...reviewSchema,productGroupID:product.id,variesBy:["https://schema.org/color"],hasVariant:selectedVariants.map(v=>({"@type":"Product","@id":productUrl+"?shade="+encodeURIComponent(v.id)+"#product",...baseProduct,description:merchantOfferDescription(answerFirst,v.name),image:schemaImages([v.imageUrl])[0] ? schemaImages([v.imageUrl]) : undefined,...verifiedIdentity(product.metadata,v.id),name:product.name+" – "+v.name,sku:v.id,color:v.name,url:productUrl+"?shade="+encodeURIComponent(v.id),offers:offer(v.price??Number(product.price),v.inventory,productUrl+"?shade="+encodeURIComponent(v.id))}))}:{"@type":"Product","@id":productUrl+"#product",...baseProduct,sku:product.sku||product.id,url:productUrl,offers:offer(Number(product.price),hasVariants?0:product.inventory,productUrl),...reviewSchema},
     ...(faqs.length?[{
       "@type": "FAQPage",
       mainEntity: faqs.map((f) => ({
