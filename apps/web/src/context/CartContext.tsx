@@ -21,6 +21,7 @@ interface CartContextType {
   clearCart: () => void;
   totalItems: number;
   subtotal: number;
+  hydrated: boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -46,6 +47,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, hydrated]);
 
   const addItem = (item: Omit<CartItem, "quantity" | "id"> & { quantity?: number }) => {
+    if(!Number.isInteger(item.quantity??1)||(item.quantity??1)<1||(item.quantity??1)>20)return;
     setItems((prev) => {
       const existing = prev.find(
         (i) => i.productId === item.productId && (i.variantId||null) === (item.variantId||null)
@@ -57,6 +59,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             : i
         );
       }
+      if(prev.length>=50)return prev;
       return [
         ...prev,
         {
@@ -73,6 +76,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateQuantity = (id: string, quantity: number) => {
+    if(!Number.isInteger(quantity))return;
     if (quantity < 1) {
       removeItem(id);
       return;
@@ -89,7 +93,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ items, addItem, removeItem, updateQuantity, clearCart, totalItems, subtotal }}
+      value={{ items, addItem, removeItem, updateQuantity, clearCart, totalItems, subtotal, hydrated }}
     >
       {children}
     </CartContext.Provider>
