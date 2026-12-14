@@ -38,5 +38,5 @@ export function merchantBrand(metadata:unknown):string|null{
   return m.unbranded===true?(brand?null:""):(brand||null);
 }
 export function merchantOfferDescription(description:string,shade:string|null):string{
-  return (shade? "Selected shade: "+shade+". "+description:description).slice(0,5000);
+  return (shade? "Selected shade: "+shade+". This offer is for the selected shade only. "+description:description).slice(0,5000);
 }
