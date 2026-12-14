@@ -10,7 +10,7 @@ export async function sanitizeImage(buffer:Buffer,format:string):Promise<Buffer>
  if(running>=1)throw new MediaBusy();
  running++;
  try{return await new Promise<Buffer>((resolve,reject)=>{
-  const child=spawn("/usr/bin/python3",[path.join(process.cwd(),"scripts","sanitize-image.py"),format],{stdio:["pipe","pipe","ignore"],env:{PATH:"/usr/bin:/bin",PYTHONNOUSERSITE:"1"}});
+  const child=spawn("/usr/bin/python3",[path.join(process.cwd(),"scripts","sanitize-image.py"),format],{stdio:["pipe","pipe","ignore"],env:{NODE_ENV:"production",PATH:"/usr/bin:/bin",PYTHONNOUSERSITE:"1"}});
   const chunks:Buffer[]=[];let length=0,failed=false;
   const timeout=setTimeout(()=>{failed=true;child.kill("SIGKILL")},15000);
   child.stdout.on("data",(chunk:Buffer)=>{length+=chunk.length;if(length>10*1024*1024){failed=true;child.kill("SIGKILL")}else chunks.push(chunk)});
