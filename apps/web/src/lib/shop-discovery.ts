@@ -15,3 +15,40 @@ export function matchesLook(p:Product,id:string){const look=looks.find(l=>l.id==
 const complements:Record<string,string[]>={"lip-gloss":["lipstick","lip-sets"],"lipstick":["lip-gloss","lip-sets"],"lip-sets":["eyes","nails"],"cosmetic-kits":["tools","nails"],"eyes":["lip-gloss","lipstick"],"face":["tools","lip-gloss"],"nails":["lip-gloss","lipstick"],"tools":["face"]};
 export function complementary(products:Product[],bag:Product[],excluded:string[],limit=3){const categories=new Set(bag.map(p=>p.category?.slug));const target=new Set(bag.flatMap(p=>complements[p.category?.slug||""]||[]));if(!target.size)return [];return products.filter(p=>available(p)&&!excluded.includes(p.slug)&&!categories.has(p.category?.slug)&&target.has(p.category?.slug||"")&&!!p.images[0]).sort((a,b)=>lowestPrice(a)-lowestPrice(b)||a.slug.localeCompare(b.slug)).slice(0,limit)}
 export function shoppingProduct(p:Product):Product{return {id:p.id,slug:p.slug,name:p.name,description:p.description,price:Number(p.price),images:p.images.slice(0,4),category:p.category,categoryId:p.categoryId,tags:[],inventory:p.inventory,isActive:p.isActive,isFeatured:p.isFeatured,trackInventory:p.trackInventory,variants:(p.variants||[]).filter(v=>v.isActive),metadata:(p.variants?.length||p.metadata?.variants?.length)?{variants:[{}]}:undefined}}
+
+export const shopFinishes=["matte","gloss","shimmer","satin","pearl"] as const;
+export type ShopQuery={category?:string;q?:string;sort?:string;look?:string;budget?:string;stock?:string;selection?:string;finish?:string;shade?:string;page?:string};
+export function shopScopeHref(category:string|undefined,query:ShopQuery){
+  const params=new URLSearchParams();
+  for(const key of ["q","sort","look","budget","stock","selection","finish","shade"] as const){
+    const value=query[key];if(typeof value==="string"&&(value!==""||key==="selection"))params.set(key,value);
+  }
+  if(!params.size)return category?"/collections/"+encodeURIComponent(category):"/products";
+  if(category)params.set("category",category);
+  return "/products?"+params.toString();
+}
+const normal=(v:unknown)=>String(v??"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const terms=(value:string)=>normal(value).split(/\s+/).filter(Boolean);
+export function priceRange(p:Product){
+  const active=(p.variants||[]).filter(v=>v.isActive),stocked=active.filter(v=>v.inventory>0&&p.trackInventory!==false);
+  const prices=(stocked.length?stocked:active).map(v=>v.price??Number(p.price));
+  const base=Number(p.price);
+  return {min:prices.length?Math.min(...prices):base,max:prices.length?Math.max(...prices):base};
+}
+export function searchProduct(p:Product,query:ShopQuery,checkoutEnabled:boolean){
+  const q=typeof query.q==="string"?terms(query.q.slice(0,100)):[],shade=typeof query.shade==="string"?terms(query.shade.slice(0,60)):[],finish=typeof query.finish==="string"&&shopFinishes.some(f=>f===query.finish)?query.finish:"";
+  const base=normal([p.name,p.slug,p.description,p.category?.name,...p.tags].join(" "));
+  const active=(p.variants||[]).filter(v=>v.isActive),requiresShade=!!p.variants?.length||!!p.metadata?.variants?.length;
+  const budget=["1000","2000","3000"].includes(query.budget||"")?Number(query.budget):0;
+  const matches=(s:string,option:string)=>q.every(t=>s.includes(t))&&(!finish||s.includes(finish))&&shade.every(t=>option.includes(t));
+  const options=active.filter(v=>matches(base+" "+normal(v.name),normal(v.name))).filter(v=>!budget||(checkoutEnabled&&p.trackInventory!==false&&v.inventory>0&&(v.price??Number(p.price))+250<=budget));
+  const baseMatch=!requiresShade&&matches(base,base)&&(!budget||(checkoutEnabled&&available(p)&&Number(p.price)+250<=budget));
+  if(!options.length&&!baseMatch)return null;
+  const purchasable=checkoutEnabled&&p.isActive!==false&&p.trackInventory!==false&&(requiresShade?options.some(v=>v.inventory>0):p.inventory>0);
+  if(query.stock==="1"&&!purchasable)return null;
+  const matching=options.filter(v=>shade.length>0||q.some(t=>!base.includes(t)&&normal(v.name).includes(t))||!!finish&&!base.includes(finish));
+  const exact=matching.length===1?matching[0]:undefined;
+  const priced=options.filter(v=>checkoutEnabled&&p.trackInventory!==false&&v.inventory>0);
+  const prices=(exact?[exact]:priced.length?priced:options).map(v=>v.price??Number(p.price));
+  return {product:p,variantId:exact?.id,matchLabel:exact?.name,matchedUnavailable:!!exact&&(!checkoutEnabled||p.trackInventory===false||exact.inventory<=0),image:exact?.imageUrl??(exact?null:p.images[0]),purchasable:exact?checkoutEnabled&&p.trackInventory!==false&&exact.inventory>0:purchasable,min:prices.length?Math.min(...prices):Number(p.price),max:prices.length?Math.max(...prices):Number(p.price)};
+}
