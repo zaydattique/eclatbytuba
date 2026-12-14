@@ -187,7 +187,7 @@ Strict offer-ID reconciliation and image response checks implemented; production
 
 ## 14 December 2026 — 100-point audit acceptance register
 
-**Audit Phase 1: source implementation complete for the remediation scope; owner evidence and full release acceptance remain open. Phase 2 and 3: not started.**
+**Audit Phase 1: source implementation complete; owner evidence and release acceptance remain open. Phase 2: in progress. Phase 3: not started.**
 Current branch audit-100-phase-1. Reproduced in supplied audit is historical evidence, not a new live retest. Pending statuses are explicit because untested work must not be counted as implemented and tested. No production mutations. Local network/DNS prevented cloning; pnpm is unavailable in this environment. Full candidate build, isolated PostgreSQL, browser screenshots, owner/staff role matrix and live release comparison remain open.
 
 | ID | Audit phase | Status / evidence |
@@ -217,36 +217,36 @@ Current branch audit-100-phase-1. Reproduced in supplied audit is historical evi
 | 23 | 1 | Implemented structured pack manifest, owner editor, CSV, validation/preview, hold-only transaction, public contents and correct retailer multipack/bundle attributes. Manufacturer sets and assortments do not receive false bundle attributes. Actual pack contents and identifiers remain owner evidence. |
 | 24 | 1 | Existing genuine-review policy retained; no fake ratings or schema. Google recrawl pending. |
 | 25 | 1 | Needs owner stock reconciliation; no stock changes. Fixture and live availability acceptance pending. |
-| 26 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 27 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 28 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 29 | 2 | Pending improvement; not a reproduced defect. |
+| 26 | 2 | Implemented catalogue category-chip scope preservation for query, budget, stock, sort, shade, finish and shared selection; browser acceptance pending. |
+| 27 | 2 | Implemented matched-offer stock/budget resolution, including parent text enumerating shades; local regression passed. |
+| 28 | 2 | Implemented exact shade URI and result label; Quick Shop opens matched shade; pure rule regression passed, browser pending. |
+| 29 | 2 | Implemented distinct global and scoped search labels; visual hierarchy acceptance pending. |
 | 30 | 2 | Pending improvement; not a reproduced defect. |
 | 31 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
 | 32 | 2 | Pending improvement; not a reproduced defect. |
 | 33 | 2 | Pending improvement; not a reproduced defect. |
-| 34 | 2 | Pending improvement; not a reproduced defect. |
-| 35 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 36 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 37 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 38 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 39 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 40 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 41 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 42 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 43 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 44 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 45 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 46 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 47 | 2 | Pending improvement; not a reproduced defect. |
-| 48 | 2 | Pending improvement; not a reproduced defect. |
+| 34 | 2 | Implemented compact gallery, native zoom dialog and larger accessible thumbnail controls; real angle/swatches and browser evidence pending. |
+| 35 | 2 | Implemented actual variant name alt and product-view labels; physical angle provenance remains owner evidence. |
+| 36 | 2 | Implemented aria-pressed and visible thumbnail focus/selection; browser test pending. |
+| 37 | 2 | Implemented explicit missing/failed photo labels in gallery, cards and Quick Shop; live photo repair remains Phase 1 owner evidence. |
+| 38 | 2 | Implemented product-scoped selection events, missing-shade parent gallery with explicit warning, no wrong shade cart image; browser regression pending. |
+| 39 | 2 | Removed duplicate quick-shop variant price; selected offer price derives from selection and active options. Different-price fixture helper passed; interactive browser test pending. |
+| 40 | 2 | Implemented pushState and popstate restoration and native variant links; refresh/share/Back browser acceptance pending. |
+| 41 | 2 | Implemented price ranges and From labels on catalogue, collection, home and related product cards; local price-rule regression passed. |
+| 42 | 2 | Implemented checkout-aware availability for affected cards and shared price rules; remaining saved/recent surfaces need review. |
+| 43 | 2 | Implemented product name as Quick Shop dialog heading and removed duplicate variant price; focus/browser check pending. |
+| 44 | 2 | Implemented real product links for Quick Shop on home and catalogue, enhanced only on click after hydration; browser acceptance pending. |
+| 45 | 2 | Removed repetitive image alt within named card links; accessibility retest pending. |
+| 46 | 2 | Implemented shareable finish/shade filters, name sort and 24-product pages on /products. Finish is based on existing names/tags, not guessed attributes. Browser/SEO crawl pending. |
+| 47 | 2 | Implemented product result counts and scope counts. |
+| 48 | 2 | Implemented explicit one-item-plus-delivery filter scope and exact matched offer budget checks; factual bundle comparisons pending. |
 | 49 | 2 | Pending improvement; not a reproduced defect. |
 | 50 | 2 | Needs owner evidence; do not guess or approve. |
-| 51 | 2 | Pending improvement; not a reproduced defect. |
-| 52 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
-| 53 | 2 | Pending improvement; not a reproduced defect. |
+| 51 | 2 | Implemented 7-day unused-return policy link near purchase and short caveat; actual return terms remain owner input. |
+| 52 | 2 | Implemented required markers and address autofill in checkout; readable authoritative line quote and browser review remain. |
+| 53 | 2 | Implemented required email receipt explanation and no-account clarity. |
 | 54 | 2 | Needs owner evidence; do not guess or approve. |
-| 55 | 2 | Needs owner evidence; do not guess or approve. |
+| 55 | 2 | Implemented province-dependent estimate in checkout summary; courier serviceability needs real evidence. |
 | 56 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
 | 57 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
 | 58 | 2 | Reproduced in supplied audit baseline only; current live retest pending. |
@@ -255,7 +255,7 @@ Current branch audit-100-phase-1. Reproduced in supplied audit is historical evi
 | 61 | 2 | Source finding in supplied audit; independent re-verification pending. |
 | 62 | 2 | Source finding in supplied audit; independent re-verification pending. |
 | 63 | 2 | Source finding in supplied audit; independent re-verification pending. |
-| 64 | 2 | Source finding in supplied audit; independent re-verification pending. |
+| 64 | 2 | Implemented abort and identity guard for discount requests plus base-quote abort guard; simulated race/browser integration test pending. |
 | 65 | 2 | Source finding in supplied audit; independent re-verification pending. |
 | 66 | 2 | Source finding in supplied audit; independent re-verification pending. |
 | 67 | 2 | Source finding in supplied audit; independent re-verification pending. |
@@ -304,3 +304,7 @@ Owner direction: GitHub Actions quota exhausted; do not deploy or depend on Acti
 - Pack manifest persists in existing product metadata; no database migration. The owner editor/CSV never auto-approves. Changes put listings on hold. Pack-like catalogue entries require a manifest for Merchant approval, not for storefront purchasing. Explicit retailer multipack count or bundle flag only where applicable; actual identity must be attested. See Google guidance https://support.google.com/merchants/answer/6324488 and https://support.google.com/merchants/answer/6324449.
 - Continue later audit phases from this branch or a reviewed descendant, retaining all release gates. Do not deploy until all phases are reviewed and final isolated build/DB/browser acceptance passes. No change to production or Google account. PR remains draft pending acceptance. Legacy raw titles are preserved; verified owner copy is required before modifying them.
 - At final release: run existing isolated candidate checks including two approved Merchant canaries, owner/anonymous route checks and pack evidence transactions. After owner deployment and verified catalogue entry, run `python3 scripts/catalogue-readiness.py --require-all` and `python3 scripts/merchant-feed-check.py --verify-images --verify-gallery --require-all` using a QA Python environment with Pillow and read-only DB access. A zero-eligible feed is a deliberate hold, not a success. Google account and recrawl approval remain separate.
+
+
+### Phase 2 first checkpoint — 2026-12-14
+Created `audit-100-phase-2` from Phase 1 head `22247528`. Local strict TypeScript compile using the repository Product interface stub and exact source blob `d517529b5c574f17669a692f5f028a60eda3bc1e` and test blob `dcbd6c710fb5df3408a8e0a23f8e15bd5101fc11`: **27/27 assertions passed**. Both local Git hashes match fetched blobs. Full Next.js/DB/browser build not run (clone DNS unavailable, pnpm missing); no live deployment, data change or orders. Home/brand redesign, remaining card surfaces, true courier serviceability, transactional quote binding and shared line resolver, safe idempotency recovery, redacted receipts/tracking, fulfilment/COD/refund/PKT work and integrated acceptance remain open. Do not mark Phase 2 complete.
