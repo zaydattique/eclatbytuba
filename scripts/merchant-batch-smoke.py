@@ -71,7 +71,7 @@ row["expectedUpdatedAt"]=held["updatedAt"]
 request("/api/products","PATCH",payload,cookie)
 approved,_=request("/api/products?id="+p["id"],cookie=cookie)
 assert approved["product"]["metadata"]["merchant"]["evidence"][p["id"]]=="Fixture package checked."
-# Isolated pack fixture; leave it held after testing so the existing feed canary remains exactly one offer.
+# Isolated pack fixture; approval is permitted only after valid evidence is saved.
 pack_sample,_=request("/api/products","POST",{"name":"CI Gloss Pack","slug":"ci-merchant-pack","description":"Isolated pack test.","price":500,"inventory":7,"isActive":True,"images":[photo]},cookie,201)
 pack_sample=pack_sample["product"]
 pack_row={"id":pack_sample["id"],"expectedUpdatedAt":pack_sample["updatedAt"],"brand":"CI sample brand","base":{"gtin":"","mpn":"CI-PACK","noIdentifiers":False},"identifiers":{}}
@@ -89,6 +89,8 @@ assert pack_saved["metadata"]["pack"]==pack_fixture["pack"] and pack_saved["meta
 pack_fixture["expectedUpdatedAt"]=pack_saved["updatedAt"]
 unchanged,_=request("/api/products","PATCH",pack_evidence,cookie)
 assert not unchanged["changes"],"Identical pack manifest must be a no-op"
-print("Pack fixture: missing/invalid manifest rejected, preview, apply and no-op verified.")
+pack_row["expectedUpdatedAt"]=pack_saved["updatedAt"]
+request("/api/products","PATCH",pack_approve,cookie)
+print("Pack fixture: missing/invalid manifest rejected, preview, apply, no-op and explicit approval verified.")
 print("Evidence preview, no write, SKU mismatch, duplicate, explicit apply, hold, stale version and retained evidence passed.")
 print("Owner batch approval: authorization, explicit confirmation, missing identifier, stale version, CDN image and stock/price preservation passed.")
