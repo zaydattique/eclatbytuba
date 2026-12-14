@@ -45,7 +45,7 @@ export async function verifySessionToken(
 ): Promise<SessionUser | null> {
   try {
     const { payload } = await jwtVerify(token, getSecretKey(), { algorithms: ["HS256"], issuer: "eclat-admin", audience: "eclat-admin" });
-    const owner=payload.email===process.env.ADMIN_EMAIL?.trim().toLowerCase()&&payload.role==="SUPER_ADMIN"&&payload.id==="admin-1";
+    const owner=payload.email===process.env.ADMIN_EMAIL?.trim().toLowerCase()&&payload.role==="SUPER_ADMIN"&&payload.id==="admin-1"&&Number.isSafeInteger(payload.sessionVersion)&&Number(payload.sessionVersion)>=0;
     const staff=payload.role==="ADMIN"&&typeof payload.id==="string"&&payload.id!=="admin-1"&&typeof payload.email==="string"&&["CATALOG","FULFILMENT","ANALYTICS"].includes(String(payload.scope))&&Number.isInteger(payload.sessionVersion);
     if(!owner&&!staff)return null;
     return {
@@ -71,7 +71,7 @@ export async function authenticateAdmin(email: string, password: string): Promis
   const actual = Array.from(result, x => x.toString(16).padStart(2,"0")).join("");
   let mismatch=0; for(let i=0;i<64;i++)mismatch |= actual.charCodeAt(i)^match[2].charCodeAt(i);
   if(mismatch || email.trim().toLowerCase() !== expected)return null;
-  return {id:"admin-1",email:expected,name:"Store owner",role:"SUPER_ADMIN"};
+  return {id:"admin-1",email:expected,name:"Store owner",role:"SUPER_ADMIN",sessionVersion:0};
 }
 
 export const SESSION_COOKIE = "eclat_session";
