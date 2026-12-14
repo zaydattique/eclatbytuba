@@ -2,9 +2,10 @@
 import io
 import sys
 import warnings
+import resource
 from PIL import Image, ImageOps
 MAX_BYTES = 10 * 1024 * 1024
-MAX_PIXELS = 16_000_000
+MAX_PIXELS = 8_000_000
 Image.MAX_IMAGE_PIXELS = MAX_PIXELS
 warnings.simplefilter("error", Image.DecompressionBombWarning)
 
@@ -14,7 +15,7 @@ def sanitize(raw, expected):
     with Image.open(io.BytesIO(raw), formats=["JPEG", "PNG", "WEBP"]) as im:
         if im.format != expected or getattr(im, "n_frames", 1) != 1:
             raise ValueError("Invalid format or animated image")
-        if im.width * im.height > MAX_PIXELS or max(im.size) > 6000:
+        if im.width * im.height > MAX_PIXELS or max(im.size) > 4000:
             raise ValueError("Image dimensions exceed limits")
         im.verify()
     with Image.open(io.BytesIO(raw), formats=["JPEG", "PNG", "WEBP"]) as im:
@@ -32,6 +33,8 @@ def sanitize(raw, expected):
 
 if __name__ == "__main__":
     try:
+        resource.setrlimit(resource.RLIMIT_AS, (240 * 1024 * 1024, 240 * 1024 * 1024))
+        resource.setrlimit(resource.RLIMIT_CPU, (12, 12))
         sys.stdout.buffer.write(sanitize(sys.stdin.buffer.read(MAX_BYTES + 1), sys.argv[1]))
     except Exception:
         sys.exit(2)
