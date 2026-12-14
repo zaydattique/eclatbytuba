@@ -45,3 +45,8 @@ export function merchantDistinctPhotos(parent:unknown,shades:unknown[]):boolean{
   const photos=[parent,...shades].map(merchantPhotoUrl);
   return photos.every(Boolean)&&new Set(photos).size===photos.length;
 }
+
+export function merchantPublicTitle(slug:string,name:string):string{
+  if(slug==="4-rhode-lip-peptide")return "Rhode Lip Peptide Set of 4";
+  return String(name).replace(/\s*\(100% Original\)\s*Imported/gi,"").replace(/\b100%\s+original\b/gi,"").trim().replace(/\bBeauty Kit\b/gi,"Makeup Deal").replace(/\bGlam Kit\b/gi,"Glam Deal").replace(/\bGlam Bundle\b/gi,"Glam Deal").replace(/\bUltimate Makeup Bundle\b/gi,"Ultimate Makeup Deal");
+}
