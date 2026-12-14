@@ -1,9 +1,9 @@
 import {normalizeCode,discountAmount} from "./discounts";
 import {purchaseMarketing} from "./marketing";
 import { Prisma, OrderStatus } from "@prisma/client";
-import { CheckoutError, normalizeCheckoutItems, normalizeIdempotencyKey, normalizePhone, normalizeAddress, validateEmail, checkoutFingerprint, computeLineTotal, computeOrderTotals, generateOrderNumber } from "./checkout";
+import { CheckoutError, normalizeCheckoutItems, normalizeIdempotencyKey, normalizePhone, normalizeAddress, validateEmail, checkoutFingerprint, computeLineTotal, computeOrderTotals, generateOrderNumber, resolveCheckoutLine, checkoutQuote, QuoteChangedError } from "./checkout";
 
-export async function createOrder(input:{email:unknown;phone:unknown;shippingAddress:unknown;items:unknown;paymentMethod:unknown;idempotencyKey:unknown;marketing?:unknown;userAgent?:string;dataset?:string;discountCode?:unknown}){
+export async function createOrder(input:{email:unknown;phone:unknown;shippingAddress:unknown;items:unknown;paymentMethod:unknown;idempotencyKey:unknown;marketing?:unknown;userAgent?:string;dataset?:string;discountCode?:unknown;quoteToken?:unknown}){
   const {prisma}=await import("./index");
   if(input.paymentMethod!=="cod")throw new CheckoutError("Cash on delivery is the only available payment method.");
   const email=validateEmail(input.email),phone=normalizePhone(input.phone),address=normalizeAddress(input.shippingAddress),items=normalizeCheckoutItems(input.items),idempotencyKey=normalizeIdempotencyKey(input.idempotencyKey);
@@ -16,19 +16,19 @@ export async function createOrder(input:{email:unknown;phone:unknown;shippingAdd
     try{
       return await prisma.$transaction(async tx=>{
         const rows:Prisma.OrderItemUncheckedCreateWithoutOrderInput[]=[],totals:number[]=[];
-        for(const line of items){
-          const p=await tx.product.findUnique({where:{id:line.productId},include:{variants:true}});
-          if(!p||!p.isActive||!p.trackInventory)throw new CheckoutError("A product in your bag is not available.",409);
-          const v=line.variantId?p.variants.find(v=>v.id===line.variantId&&v.isActive):undefined;
-          const legacyShades=p.metadata&&typeof p.metadata==="object"&&!Array.isArray(p.metadata)&&Array.isArray(p.metadata.variants)&&p.metadata.variants.length>0;
-          if((line.variantId&&!v)||(!line.variantId&&(p.variants.length||legacyShades)))throw new CheckoutError("Choose an available shade.",409);
-          const price=v?.price??p.price,total=computeLineTotal(Number(price.mul(100).toFixed(0)),line.quantity);
+        const products=await tx.product.findMany({where:{id:{in:[...new Set(items.map(l=>l.productId))]}},include:{variants:true}});
+        const byId=new Map(products.map(p=>[p.id,p]));
+        const resolved=items.map(line=>({line,...resolveCheckoutLine(byId.get(line.productId),line)}));
+        const before=computeOrderTotals(resolved.map(l=>l.total)),quotedDiscount=await discountAmount(tx,code,before.subtotal);
+        const quote=checkoutQuote(resolved.map(({line,unitMinor})=>({...line,unitMinor})),quotedDiscount,code);
+        if(input.quoteToken!==undefined&&input.quoteToken!==quote.quoteToken)throw new QuoteChangedError(quote);
+        for(const {line,p,v,price,total} of resolved){
           const reserved=v?await tx.productVariant.updateMany({where:{id:v.id,productId:p.id,isActive:true,inventory:{gte:line.quantity}},data:{inventory:{decrement:line.quantity}}}):await tx.product.updateMany({where:{id:p.id,isActive:true,trackInventory:true,inventory:{gte:line.quantity}},data:{inventory:{decrement:line.quantity}}});
           if(reserved.count!==1)throw new CheckoutError("An item in your bag has insufficient stock.",409);
           const name=p.slug==="4-rhode-lip-peptide"?"Rhode Lip Peptide Set of 4":p.name.replace(/\s*\(100% Original\)\s*Imported/gi,"").replace(/\b100%\s+original\b/gi,"").trim();
-          totals.push(total);rows.push({productId:p.id,variantId:v?.id,name:v?name+" / "+v.name:name,sku:v?.sku??p.sku,price,quantity:line.quantity,total:new Prisma.Decimal(total).div(100),imageUrl:v?.imageUrl??p.images[0]});
+          totals.push(total);rows.push({productId:p.id,variantId:v?.id,name:v?name+" / "+v.name:name,sku:v?.sku??p.sku,price,quantity:line.quantity,total:new Prisma.Decimal(total).div(100),imageUrl:v?v.imageUrl:p.images[0]});
         }
-        const t=computeOrderTotals(totals),discount=await discountAmount(tx,code,t.subtotal,true),amount=new Prisma.Decimal(t.total-discount).div(100);
+        const t=computeOrderTotals(totals),discount=await discountAmount(tx,code,t.subtotal,true);if(discount!==quotedDiscount)throw new QuoteChangedError(checkoutQuote(resolved.map(({line,unitMinor})=>({...line,unitMinor})),discount,code));const amount=new Prisma.Decimal(t.total-discount).div(100);
         return tx.order.create({data:{orderNumber:generateOrderNumber(),idempotencyKey,requestHash,email,phone,shippingAddress:address,currency:"PKR",subtotal:new Prisma.Decimal(t.subtotal).div(100),shippingCost:new Prisma.Decimal(t.shippingCost).div(100),total:amount,discount:new Prisma.Decimal(discount).div(100),discountCode:code,items:{create:rows},payments:{create:{amount,method:"cod",currency:"PKR"}},emailJobs:{create:[{kind:"CUSTOMER_CONFIRMATION"},{kind:"MERCHANT_NOTIFICATION"}]},...purchaseMarketing(input.marketing,input.userAgent,input.dataset)},include});
       },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
     }catch(e){
@@ -215,7 +215,7 @@ const orderTransitions: Record<string, string[]> = {
   PENDING:["CONFIRMED","CANCELLED"], CONFIRMED:["PROCESSING","CANCELLED"],
   PROCESSING:["SHIPPED","CANCELLED"], SHIPPED:["DELIVERED"], DELIVERED:[], CANCELLED:[], REFUNDED:[]
 };
-export async function updateOrderStatus(id:string,status:string,opts?:{notes?:string|null;trackingNumber?:string|null;markCollected?:boolean;actorId?:string}){
+export async function updateOrderStatus(id:string,status:string,opts?:{notes?:string|null;trackingNumber?:string|null;markCollected?:boolean;settlementReference?:unknown;actorId?:string}){
   if(typeof status!=="string"||!Object.hasOwn(orderTransitions,status))throw new CheckoutError("Invalid order status.");
   if(opts?.notes!=null&&(typeof opts.notes!=="string"||opts.notes.length>2000||opts.notes.split("\n").some(l=>l.startsWith("TRACKING:"))))throw new CheckoutError("Invalid notes.");
   if(opts?.trackingNumber!=null&&(typeof opts.trackingNumber!=="string"||!/^[A-Za-z0-9 -]{0,80}$/.test(opts.trackingNumber)))throw new CheckoutError("Invalid tracking number.");
@@ -226,11 +226,13 @@ export async function updateOrderStatus(id:string,status:string,opts?:{notes?:st
         const old=await tx.order.findUnique({where:{id},include:{items:true,payments:true}});
         if(!old)return null;
         if(old.status!==status&&!orderTransitions[old.status].includes(status))throw new CheckoutError("This order transition is not allowed.",409);
-        const parsed=parseNotesField(old.notes),tracking=opts?.trackingNumber!==undefined?opts.trackingNumber:parsed.trackingNumber;
+        const parsed=parseNotesField(old.notes),tracking=opts?.trackingNumber?.trim()||parsed.trackingNumber;
         const notes=composeNotes(opts?.notes!==undefined?opts.notes:parsed.notes,tracking);
-        if(status==="SHIPPED"&&!tracking?.trim())throw new CheckoutError("Enter the courier tracking number.");
+        if(["SHIPPED","DELIVERED"].includes(status)&&!tracking?.trim())throw new CheckoutError("Enter the courier tracking number.");
         const collecting=opts?.markCollected===true&&old.paymentStatus!=="PAID";
         if(collecting&&(status!=="DELIVERED"||old.paymentStatus!=="PENDING"||old.payments.length!==1||old.payments[0].method!=="cod"||old.payments[0].status!=="PENDING"||!old.payments[0].amount.equals(old.total)))throw new CheckoutError("Confirm actual COD receipt only after delivery.",409);
+        const reference=typeof opts?.settlementReference==="string"?opts.settlementReference.trim():"";
+        if(collecting&&!/^[A-Za-z0-9 _./-]{3,100}$/.test(reference))throw new CheckoutError("Record the actual courier remittance reference.",409);
         const cancelling=status==="CANCELLED"&&old.status!=="CANCELLED";
         if(cancelling&&(!old.requestHash||old.paymentStatus!=="PENDING"||old.payments.some(p=>p.status!=="PENDING")))throw new CheckoutError("Legacy or paid orders require manual reconciliation.",409);
         if(cancelling){
@@ -240,7 +242,7 @@ export async function updateOrderStatus(id:string,status:string,opts?:{notes?:st
           }
         }
         const now=new Date();
-        if(collecting)await tx.payment.update({where:{id:old.payments[0].id},data:{status:"PAID"}});
+        if(collecting)await tx.payment.update({where:{id:old.payments[0].id},data:{status:"PAID",transactionId:reference,providerData:{source:"courier_remittance",reviewedAt:now.toISOString(),reviewedBy:opts?.actorId||null}}});
         if(cancelling)await tx.payment.updateMany({where:{orderId:id,status:"PENDING"},data:{status:"FAILED"}});
         const updated=await tx.order.update({where:{id},data:{status:status as OrderStatus,notes,
           ...(status==="SHIPPED"&&!old.shippedAt?{shippedAt:now}:{}),
@@ -248,7 +250,7 @@ export async function updateOrderStatus(id:string,status:string,opts?:{notes?:st
           ...(collecting?{paymentStatus:"PAID",paidAt:now}:{}),
           ...(cancelling?{paymentStatus:"FAILED"}:{})},include:{items:true,payments:true}});
         if(old.status!==status&&["CONFIRMED","SHIPPED","DELIVERED","CANCELLED"].includes(status))await tx.emailJob.create({data:{orderId:id,kind:"ORDER_"+status}});
-        if(opts?.actorId)await tx.adminAudit.create({data:{actor:opts.actorId,action:"ORDER_UPDATE",target:id,detail:{from:old.status,to:updated.status,paymentBefore:old.paymentStatus,paymentAfter:updated.paymentStatus}}});
+        if(opts?.actorId)await tx.adminAudit.create({data:{actor:opts.actorId,action:"ORDER_UPDATE",target:id,detail:{from:old.status,to:updated.status,paymentBefore:old.paymentStatus,paymentAfter:updated.paymentStatus,trackingChanged:tracking!==parsed.trackingNumber,...(tracking!==parsed.trackingNumber?{trackingBefore:parsed.trackingNumber,trackingAfter:tracking}:{}),...(collecting?{settlementReference:reference,reconciledAt:now.toISOString()}:{} )}}});
         return {...updated,...parseNotesField(updated.notes)};
       },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
     }catch(e){

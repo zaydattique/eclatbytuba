@@ -61,7 +61,7 @@ export default async function OrderDetailPage({ params }: Props) {await requireP
           </h1>
           <p className="mt-1 text-sm text-[#6B5E62]">
             {o.createdAt
-              ? new Date(o.createdAt).toLocaleString("en-GB")
+              ? new Date(o.createdAt).toLocaleString("en-PK",{timeZone:"Asia/Karachi"})+" PKT"
               : ""}
           </p>
         </div>
@@ -92,7 +92,7 @@ export default async function OrderDetailPage({ params }: Props) {await requireP
             </div>
           </div>
 
-          <div className={cardClass}><h2 className="font-medium">Order timeline</h2><p className="mt-2 text-sm">Order received · {o.createdAt.toLocaleString("en-PK",{timeZone:"Asia/Karachi"})}</p>{timeline.map(e=><div key={e.id} className="mt-2 border-t pt-2 text-sm"><p>{String((e.detail as any)?.from)} → {String((e.detail as any)?.to)}</p><p className="text-xs">{e.createdAt.toLocaleString("en-PK",{timeZone:"Asia/Karachi"})}</p></div>)}</div><div className={cardClass} style={cardStyle}>
+          <div className={cardClass}><h2 className="font-medium">Order timeline</h2><p className="mt-2 text-sm">Order received · {o.createdAt.toLocaleString("en-PK",{timeZone:"Asia/Karachi"})} PKT</p>{timeline.map(e=><div key={e.id} className="mt-2 border-t pt-2 text-sm"><p>{String((e.detail as any)?.from)} → {String((e.detail as any)?.to)}</p>{(e.detail as any)?.trackingChanged&&<p>Tracking updated: {String((e.detail as any)?.trackingBefore||"none")} → {String((e.detail as any)?.trackingAfter||"none")}</p>}{(e.detail as any)?.settlementReference&&<p>COD settlement: {String((e.detail as any)?.settlementReference)}</p>}<p className="text-xs">{e.createdAt.toLocaleString("en-PK",{timeZone:"Asia/Karachi"})} PKT</p></div>)}</div><div className={cardClass} style={cardStyle}>
             <h2 className="font-medium text-[#2D2A2B]">Payment</h2>
             <div className="mt-4 space-y-2 text-sm">
               {(o.payments || []).map((p: any) => (
@@ -108,7 +108,7 @@ export default async function OrderDetailPage({ params }: Props) {await requireP
                       {p.status}
                     </Badge>
                   </span>
-                </div>
+                {p.transactionId&&<span className="text-xs break-all">Ref: {p.transactionId}</span>}</div>
               ))}
             </div>
           </div>
@@ -132,7 +132,7 @@ export default async function OrderDetailPage({ params }: Props) {await requireP
         </div>
 
         <div className="space-y-6">
-          <div className={cardClass}><h2 className="font-medium">Transactional emails</h2><p className="mt-2 text-xs text-[#6B5E62]">SENT means accepted by provider, not confirmed inbox delivery.</p>{jobs.length?jobs.map(j=><div key={j.kind} className="mt-3 border-t pt-2 text-sm"><p>{j.kind==="CUSTOMER_CONFIRMATION"?"Customer confirmation":"Merchant notification"}</p><p>{j.status} · {j.attempts} attempts</p>{j.sentAt&&<p>{j.sentAt.toLocaleString("en-PK")}</p>}{j.lastError&&<p>{j.lastError}</p>}{j.status==="FAILED"&&j.lastError&&!j.lastError.includes("outcome unknown")&&<EmailRetry id={j.id}/>}</div>):<p className="mt-2 text-sm">No queued emails.</p>}</div>
+          <div className={cardClass}><h2 className="font-medium">Transactional emails</h2><p className="mt-2 text-xs text-[#6B5E62]">SENT means accepted by provider, not confirmed inbox delivery.</p>{jobs.length?jobs.map(j=><div key={j.id} className="mt-3 border-t pt-2 text-sm"><p>{j.kind==="CUSTOMER_CONFIRMATION"?"Customer confirmation":j.kind==="MERCHANT_NOTIFICATION"?"Merchant notification":j.kind.replaceAll("_"," ").toLowerCase()}</p><p>{j.status} · {j.attempts} attempts</p>{j.sentAt&&<p>{j.sentAt.toLocaleString("en-PK",{timeZone:"Asia/Karachi"})+" PKT"}</p>}{j.lastError&&<p>{j.lastError}</p>}{j.status==="FAILED"&&j.lastError&&!j.lastError.includes("outcome unknown")&&<EmailRetry id={j.id}/>}</div>):<p className="mt-2 text-sm">No queued emails.</p>}</div>
           <div className={cardClass}><h2 className="font-medium">Marketing attribution</h2>{o.attribution&&<pre className="mt-2 whitespace-pre-wrap break-all text-xs">{JSON.stringify({first:o.attribution.first,last:o.attribution.last},null,2)}</pre>}{marketingJobs.map(j=><p key={j.eventName} className="mt-2 text-sm">{j.eventName}: {j.status} · {j.attempts} attempts {j.lastError||""}</p>)}</div><div className={cardClass} style={cardStyle}>
             <h2 className="font-medium text-[#2D2A2B]">Customer</h2>
             <div className="mt-3 space-y-1 text-sm text-[#6B5E62]">
@@ -165,7 +165,7 @@ export default async function OrderDetailPage({ params }: Props) {await requireP
           <div className={cardClass} style={cardStyle}>
             <h2 className="font-medium text-[#2D2A2B]">Update order</h2>
             {(o.status==="DELIVERED"||returnCase)&&<ReturnForm id={o.id} status={returnCase?.status||null}/>}
-              <OrderStatusForm key={o.status+o.paymentStatus}
+              <OrderStatusForm key={o.updatedAt.toISOString()}
               paymentStatus={o.paymentStatus}
               orderId={o.id}
               currentStatus={o.status}

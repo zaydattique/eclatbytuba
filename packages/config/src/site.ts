@@ -14,5 +14,6 @@ export const siteConfig = {
   currency: "PKR",
   whatsapp: "923284824079",
   whatsappDisplay: "+92 328 4824079",
-  email: process.env.STORE_SUPPORT_EMAIL || undefined,
+  // Owner-approved public support mailbox; deployment may explicitly override it.
+  email: process.env.STORE_SUPPORT_EMAIL || "zayd@threezero.agency",
 };

@@ -38,12 +38,12 @@ export default function CartPage() {
               {item.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={item.imageUrl} alt={item.name} className="h-full w-full object-contain" />
-              ) : null}
+              ) : <div className="flex h-full items-center justify-center p-1 text-center text-[10px] text-[#65535B]">Photo unavailable</div>}
             </div>
-            <div className="flex flex-1 flex-col justify-between">
+            <div className="flex min-w-0 flex-1 flex-col justify-between">
               <div>
                 <Link
-                  href={`/products/${item.slug}`}
+                  href={`/products/${item.slug}${item.variantId?"?shade="+encodeURIComponent(item.variantId):""}`}
                   className="font-medium text-[#2D2A2B] hover:text-[#C45C7A]"
                 >
                   {item.name}
@@ -56,16 +56,16 @@ export default function CartPage() {
                 <div className="flex items-center overflow-hidden rounded-[12px] border border-[#F0D6E0]">
                   <button
                     type="button"
-                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                    className="px-3 py-1 text-sm text-[#2D2A2B] hover:bg-[#FFF0F5]"
+                    aria-label={"Decrease "+item.name} onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                    className="h-11 w-11 text-sm text-[#2D2A2B] hover:bg-[#FFF0F5] disabled:opacity-40"
                   >
                     −
                   </button>
                   <span className="w-8 text-center text-sm">{item.quantity}</span>
                   <button
                     type="button"
-                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                    className="px-3 py-1 text-sm text-[#2D2A2B] hover:bg-[#FFF0F5]"
+                    aria-label={"Increase "+item.name} disabled={item.quantity>=20} onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                    className="h-11 w-11 text-sm text-[#2D2A2B] hover:bg-[#FFF0F5] disabled:opacity-40"
                   >
                     +
                   </button>
@@ -73,7 +73,7 @@ export default function CartPage() {
                 <button
                   type="button"
                   onClick={() => removeItem(item.id)}
-                  className="text-sm text-[#6B5E62] hover:text-[#C45C5C]"
+                  className="min-h-11 text-sm text-[#6B5E62] hover:text-[#C45C5C]"
                 >
                   Remove
                 </button>
@@ -92,11 +92,9 @@ export default function CartPage() {
           <p className="text-2xl font-semibold text-[#2D2A2B]">
             PKR {subtotal.toLocaleString()}
           </p>
-          <p className="mt-1 text-xs text-[#6B5E62]">Standard delivery: Rs 250</p>
+          <p className="mt-1 text-xs text-[#6B5E62]">Standard delivery: Rs 250 per order</p><p className="mt-2 text-base font-semibold">Estimated COD: PKR {(subtotal+250).toLocaleString("en-PK")}</p><p className="text-xs text-[#65535B]">Current prices and stock confirmed at checkout.</p>
         </div>
-        <Link href="/checkout">
-          <Button size="lg">Continue to delivery →</Button>
-        </Link><WhatsAppLink message="Hi Éclat by Tuba! I need help completing my shopping bag." label="Need order help?"/>
+        <Link href="/checkout" className="block w-full rounded-full bg-[#792845] px-4 py-3 text-center text-sm font-semibold text-white sm:w-auto">Continue to delivery →</Link><WhatsAppLink message="Hi Éclat by Tuba! I need help completing my shopping bag." label="Need order help?"/>
       </div>
     </main>
   );

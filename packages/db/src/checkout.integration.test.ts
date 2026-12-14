@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {requestReviewCode,submitVerifiedReview,reviewCodeHash} from "./review-verification";
 import {getProductReviews,moderateReview} from "./index";
-import {prisma,createOrder,updateSettings,getPublicSettings,updateOrderStatus,manageReturn} from "./index";
+import {prisma,createOrder,updateSettings,getPublicSettings,updateOrderStatus,manageReturn,checkoutQuote,QuoteChangedError} from "./index";
 async function main(){
   // This test changes inventory and creates orders: refuse every non-isolated DB.
   if(!process.env.DATABASE_URL?.includes("/eclat_test?")||process.env.CI!=="true")throw new Error("Isolated CI database required");
@@ -11,14 +11,21 @@ async function main(){
   assert.equal((await getPublicSettings()).pixels.metaPixelId,"123456789");
   assert.equal((await prisma.setting.findUniqueOrThrow({where:{key:"storefront-v1"}})).key,"storefront-v1");
   await assert.rejects(()=>updateSettings({...editable,pixels:{...editable.pixels,metaPixelId:"invalid"}}));
-  assert.equal(await prisma.product.count(),68);
+  assert.equal(await prisma.product.count({where:{NOT:{slug:{startsWith:"ci-"}}}}),68);
   assert.equal(await prisma.category.count(),8);
   assert.equal(await prisma.productVariant.count({where:{product:{slug:"kiko-3d-hydra-lipgloss"}}}),6);
   const p=await prisma.product.create({data:{name:"CI only",slug:"ci-"+randomUUID(),price:1250,inventory:2,images:[],tags:[]}});
   const v=await prisma.product.create({data:{name:"CI shade",slug:"ci-"+randomUUID(),price:1000,inventory:0,images:[],tags:[],variants:{create:{name:"Test shade",options:{shade:"Test"},price:1500,inventory:1}}},include:{variants:true}});
   const input={email:"ci@example.test",phone:"03001234567",paymentMethod:"cod",shippingAddress:{fullName:"CI Test",houseNumber:"10",street:"Street 5",area:"Gulberg",city:"Lahore",province:"Punjab",country:"PK",shippingMethod:"standard"},items:[{productId:p.id,quantity:1,price:1}],shippingCost:0,idempotencyKey:randomUUID()};
   await assert.rejects(()=>createOrder({...input,idempotencyKey:randomUUID(),shippingAddress:{...input.shippingAddress,street:""}}));
-  const [a,b]=await Promise.all([createOrder(input),createOrder(input)]);
+  const quote=checkoutQuote([{productId:p.id,variantId:null,quantity:1,unitMinor:125000}],0,null);
+  await prisma.product.update({where:{id:p.id},data:{price:1300}});
+  await assert.rejects(()=>createOrder({...input,quoteToken:quote.quoteToken}),QuoteChangedError);
+  assert.equal(await prisma.order.count({where:{idempotencyKey:input.idempotencyKey}}),0);
+  assert.equal((await prisma.product.findUniqueOrThrow({where:{id:p.id}})).inventory,2);
+  await prisma.product.update({where:{id:p.id},data:{price:1250}});
+  const [a,b]=await Promise.all([createOrder({...input,quoteToken:quote.quoteToken}),createOrder({...input,quoteToken:quote.quoteToken})]);
+  assert.equal((await createOrder({...input,email:" CI@EXAMPLE.TEST ",phone:"+923001234567",quoteToken:quote.quoteToken})).id,a.id);
   assert.equal(a.id,b.id);assert.equal((a.shippingAddress as {houseNumber:string}).houseNumber,"10");assert.equal((a.shippingAddress as {line1:string}).line1,"10, Street 5");assert.equal(Number(a.total),1500);
   assert.equal((await prisma.product.findUniqueOrThrow({where:{id:p.id}})).inventory,1);
   assert.equal(await prisma.emailJob.count({where:{orderId:a.id}}),2);
@@ -39,7 +46,10 @@ async function main(){
   await assert.rejects(()=>updateOrderStatus(a.id,"SHIPPED"));
   await updateOrderStatus(a.id,"SHIPPED",{trackingNumber:"TEST-1"});
   const delivered=await updateOrderStatus(a.id,"DELIVERED");assert.equal(delivered?.paymentStatus,"PENDING");
-  const paid=await updateOrderStatus(a.id,"DELIVERED",{markCollected:true});assert.equal(paid?.paymentStatus,"PAID");assert.equal(paid?.payments[0].status,"PAID");
+  await updateOrderStatus(a.id,"DELIVERED",{trackingNumber:null,notes:"CI note"});
+  assert.equal((await prisma.order.findUniqueOrThrow({where:{id:a.id}})).notes,"TRACKING:TEST-1\nCI note");
+  await assert.rejects(()=>updateOrderStatus(a.id,"DELIVERED",{markCollected:true}));
+  const paid=await updateOrderStatus(a.id,"DELIVERED",{markCollected:true,settlementReference:"CI-TCS-SETTLEMENT",actorId:"ci"});assert.equal(paid?.payments[0].transactionId,"CI-TCS-SETTLEMENT");assert.equal(paid?.paymentStatus,"PAID");assert.equal(paid?.payments[0].status,"PAID");
   // Real database verification flow; SMTP delivery itself requires live inbox acceptance.
   const unknown=await requestReviewCode(p.id,"unknown@example.test");
   assert.equal(await prisma.reviewChallenge.count({where:{id:unknown}}),0);
@@ -76,6 +86,9 @@ async function main(){
   await prisma.discountCode.create({data:{code:"CI10",kind:"PERCENT",amount:10,maxUses:1,active:true}});
   const discounted=await createOrder({...input,idempotencyKey:randomUUID(),discountCode:"CI10",items:[{productId:v.id,variantId:v.variants[0].id,quantity:1}]});assert.equal(Number(discounted.total),1600);assert.equal(Number(discounted.discount),150);assert.equal((await prisma.discountCode.findUniqueOrThrow({where:{code:"CI10"}})).used,1);await assert.rejects(()=>createOrder({...input,idempotencyKey:randomUUID(),discountCode:"CI10"}));
   await manageReturn(a.id,"REQUEST","ci",{reason:"Synthetic unopened return"});await manageReturn(a.id,"APPROVED","ci",{});await manageReturn(a.id,"RECEIVED","ci",{restock:true});assert.equal((await prisma.product.findUniqueOrThrow({where:{id:p.id}})).inventory,1);await assert.rejects(()=>manageReturn(a.id,"RECEIVED","ci",{restock:true}));await manageReturn(a.id,"REFUNDED","ci",{reference:"CI-REFUND-1"});assert.equal((await prisma.order.findUniqueOrThrow({where:{id:a.id}})).paymentStatus,"REFUNDED");assert.equal(await prisma.emailJob.count({where:{orderId:a.id,kind:"ORDER_REFUNDED"}}),1);
+  await updateOrderStatus(discounted.id,"CONFIRMED");await updateOrderStatus(discounted.id,"PROCESSING");await updateOrderStatus(discounted.id,"SHIPPED",{trackingNumber:"CI-RETURN"});await updateOrderStatus(discounted.id,"DELIVERED");
+  await manageReturn(discounted.id,"REQUEST","ci",{reason:"Synthetic unpaid return"});await manageReturn(discounted.id,"APPROVED","ci",{});await manageReturn(discounted.id,"RECEIVED","ci",{});await manageReturn(discounted.id,"CLOSED_UNPAID","ci",{});
+  const closed=await prisma.order.findUniqueOrThrow({where:{id:discounted.id},include:{returnCase:true,payments:true}});assert.equal(closed.status,"DELIVERED");assert.equal(closed.paymentStatus,"FAILED");assert.equal(closed.returnCase?.status,"CLOSED_UNPAID");assert.equal(await prisma.emailJob.count({where:{orderId:discounted.id,kind:"ORDER_REFUNDED"}}),0);
   console.log("Database checkout and fulfilment assertions passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>prisma.$disconnect());

@@ -49,6 +49,7 @@ pnpm db:seed
 pnpm db:seed
 pnpm --filter @eclat/db exec tsx ../../scripts/auth-check.ts
 pnpm --filter @eclat/db exec tsx ../../scripts/merchant-rules-check.ts
+pnpm --filter @eclat/db exec tsx ../../scripts/shop-discovery-check.ts
 python3 -m unittest discover -s packages/emails/src -p test_smtp.py
 pnpm --filter @eclat/db exec tsx src/marketing.test.ts
 pnpm --filter @eclat/db test:checkout
@@ -81,6 +82,7 @@ web=$!
 for i in {1..45}; do kill -0 "$web"; curl -fsS --max-time 2 http://127.0.0.1:13300/api/health >/dev/null && break; sleep 1; done
 curl -fsS http://127.0.0.1:13300/api/health >/dev/null
 python3 scripts/merchant-canary-smoke.py
+python3 scripts/checkout-recovery-smoke.py
 kill "$web"; wait "$web" || true; web=""
 export COD_CHECKOUT_ENABLED=true
 pnpm --filter @eclat/db exec tsx src/checkout.integration.test.ts

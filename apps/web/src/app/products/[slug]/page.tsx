@@ -1,6 +1,6 @@
 import {merchantReturnPolicy,merchantShippingDetails,verifiedIdentity} from "@/lib/merchant-schema";
 import {RecentlyViewed} from "@/components/RecentlyViewed";
-import {available,lowestPrice,complementary} from "@/lib/shop-discovery";
+import {available,lowestPrice,complementary,priceRange} from "@/lib/shop-discovery";
 import {ShareProduct} from "@/components/ShareProduct";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -218,7 +218,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
       </nav>
 
       <div className="grid grid-cols-1 items-start gap-3 rounded-[20px] border border-[#EAD2DA] bg-[#FFFDF9] p-3 sm:p-4 md:grid-cols-[minmax(0,380px)_1fr] md:gap-5">
-        <ProductGallery images={[...new Set([...(selectedShade?.imageUrl?[selectedShade.imageUrl]:[]),...product.images,...selectedVariants.flatMap(v=>v.imageUrl?[v.imageUrl]:[])])]} name={product.name} />
+        <ProductGallery key={product.id} productId={product.id} images={product.images} variants={selectedVariants} initialShade={selectedShade?.id} name={product.name} />
 
         <div className="flex min-w-0 flex-col justify-start">
           <p className="text-sm uppercase tracking-wider text-[#792845]">
@@ -232,7 +232,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
 
           <a href="#reviews" className="mt-2 inline-flex w-fit items-center gap-2 text-sm text-[#792845] underline underline-offset-2"><span aria-hidden="true">{stats.count?"★":"☆☆☆☆☆"}</span>{stats.count?stats.average.toFixed(1)+" / 5 · "+stats.count+" reviews":"0 reviews · Share your experience"}</a>
 
-          {!selectedVariants.length&&<div className="mt-2 flex items-center gap-3">
+          {!hasVariants&&<div className="mt-2 flex items-center gap-3">
             <span className="text-xl font-semibold text-[#2D2A2B]">
               PKR {Number(selectedShade?.price??product.price).toLocaleString("en-PK")}
             </span>
@@ -246,13 +246,13 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
           
           {!hasVariants&&checkoutEnabled&&product.inventory>0&&<p className="mt-1 text-xs text-[#65535B]">Rs {(Number(product.price)+250).toLocaleString("en-PK")} for one item with standard delivery.</p>}
           <div className="mt-3">
-            <AddToCartButton product={product} initialShade={typeof query?.shade==="string"?query.shade:undefined} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={siteConfig.whatsapp} />
+            <AddToCartButton product={product} initialShade={selectedShade?.id} checkoutEnabled={process.env.COD_CHECKOUT_ENABLED==="true"} whatsapp={siteConfig.whatsapp} />
             <ShareProduct name={product.name} slug={product.slug}/>
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#EAD2DA] pt-3 text-xs text-[#65535B]">
             <p className="font-medium">{checkoutEnabled?"Cash on delivery · Rs 250 shipping":"Rs 250 standard delivery"}</p>
-            <Link prefetch={false} href="/shipping" className="underline">Delivery</Link><Link prefetch={false} href="/returns" className="underline">Returns</Link>
+            <Link prefetch={false} href="/shipping" className="underline">Delivery</Link><Link prefetch={false} href="/returns" className="underline">7-day unused returns</Link>
           </div>
 
 
@@ -274,7 +274,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
       <section className="mt-3 divide-y divide-[#EAD2DA] rounded-xl border border-[#EAD2DA] bg-white px-3">
         <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Product details & care</summary><article className="mt-2 space-y-1.5">{renderMarkdownish(longCopy.split("\n\n").filter(x=>x!==answerFirst&&!x.startsWith("Standard delivery is")).join("\n"))}</article></details>
         {faqs.length>0&&<details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">About this product</summary><div className="mt-2 space-y-2">{faqs.map(f=><div key={f.question}><p className="text-sm font-semibold">{f.question}</p><p className="text-sm leading-relaxed text-[#6B5E62]">{f.answer}</p></div>)}</div></details>}
-        <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Delivery & returns</summary><p className="mt-2 text-sm">TCS delivery Monday to Saturday. Punjab: 1–2 working days; other provinces: 2–4 working days (estimated). Rs 250 per order. Cash on delivery. <Link prefetch={false} href="/shipping" className="underline">Delivery details</Link> · <Link prefetch={false} href="/returns" className="underline">Returns policy</Link> · <Link prefetch={false} href="/contact" className="underline">Get help</Link></p></details>
+        <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Delivery & returns</summary><p className="mt-2 text-sm">TCS delivery Monday to Saturday. Punjab: 1–2 working days; other provinces: 2–4 working days (estimated). Rs 250 per order. Cash on delivery. Unused products may be returned within 7 days, subject to the returns policy. <Link prefetch={false} href="/shipping" className="underline">Delivery details</Link> · <Link prefetch={false} href="/returns" className="underline">Returns policy</Link> · <Link prefetch={false} href="/contact" className="underline">Get help</Link></p></details>
         {advice&&<Link prefetch={false} href={"/guides/"+advice.guide} className="block py-3 text-sm font-semibold text-[#792845] underline">{advice.label} →</Link>}
         {product.slug.includes("kiko")&&<Link prefetch={false} href="/guides/kiko-brun-rose-vs-pearly-mauve" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare gloss shades →</Link>}
         {product.slug.includes("rhode")&&<Link prefetch={false} href="/guides/rhode-lip-tint-vs-peptide-set" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare lip sets →</Link>}
@@ -301,11 +301,11 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             {related.map((p) => (
               <ProductCard key={p.id} productId={p.id}
                 name={p.name}
-                price={lowestPrice(p)}
+                price={priceRange(p).min} maxPrice={priceRange(p).max} checkoutEnabled={checkoutEnabled}
                 compareAtPrice={null}
                 imageUrl={p.images[0]}
                 href={`/products/${p.slug}`}
-                inventory={p.inventory}
+                inventory={available(p)?p.inventory:0}
               />
             ))}
           </div>

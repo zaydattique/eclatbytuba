@@ -39,6 +39,7 @@ export async function PATCH(
       notes: body.notes,
       trackingNumber: body.trackingNumber,
       markCollected: body.markCollected===true,
+      settlementReference:body.settlementReference,
       actorId:user.id,
     });
     if (!order) {
