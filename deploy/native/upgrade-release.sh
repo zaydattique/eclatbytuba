@@ -73,7 +73,17 @@ for unit in "${units[@]}"; do
 done
 timer=0
 if systemctl is-active --quiet eclat-email.timer; then timer=1; fi
-switch(){ ln -s "$1" "$base/.current-$sha-$$" && mv -Tf "$base/.current-$sha-$$" "$base/current"; }
+switch(){
+ local scratch
+ scratch=$(mktemp -d "$base/.switch-$sha.XXXXXX") || return 1
+ if ln -s "$1" "$scratch/current" && mv -Tf "$scratch/current" "$base/current"; then
+   rmdir "$scratch" || true
+   return 0
+ fi
+ rm -f -- "$scratch/current"
+ rmdir "$scratch" || true
+ return 1
+}
 rollback(){
  armed=0
  rollback_state=failed
