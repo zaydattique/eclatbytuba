@@ -29,6 +29,17 @@ async function main(){
   assert.equal(a.id,b.id);assert.equal((a.shippingAddress as {houseNumber:string}).houseNumber,"10");assert.equal((a.shippingAddress as {line1:string}).line1,"10, Street 5");assert.equal(Number(a.total),1500);
   assert.equal((await prisma.product.findUniqueOrThrow({where:{id:p.id}})).inventory,1);
   assert.equal(await prisma.emailJob.count({where:{orderId:a.id}}),2);
+  // Repeat the same attempt under contention; never mint new attempts after uncertain responses.
+  const burstProduct=await prisma.product.create({data:{name:"CI burst",slug:"ci-"+randomUUID(),price:1000,inventory:1,images:[],tags:[]}});
+  const burst={...input,idempotencyKey:randomUUID(),items:[{productId:burstProduct.id,quantity:1}]};
+  const burstResults=await Promise.allSettled(Array.from({length:8},()=>createOrder(burst)));
+  const recovered=await createOrder(burst);
+  for(const result of burstResults){if(result.status==="fulfilled")assert.equal(result.value.id,recovered.id);else assert.equal(result.reason.status,503);}
+  assert.equal(await prisma.order.count({where:{idempotencyKey:burst.idempotencyKey}}),1);
+  assert.equal(await prisma.emailJob.count({where:{orderId:recovered.id}}),2);
+  assert.equal((await prisma.product.findUniqueOrThrow({where:{id:burstProduct.id}})).inventory,0);
+  for(let i=0;i<3;i++)await updateOrderStatus(recovered.id,"CANCELLED");
+  assert.equal((await prisma.product.findUniqueOrThrow({where:{id:burstProduct.id}})).inventory,1);
   assert.equal(a.paymentStatus,"PENDING");assert.equal(a.payments[0].method,"cod");
   await assert.rejects(()=>createOrder({...input,phone:"03111234567"}));
   await assert.rejects(()=>createOrder({...input,idempotencyKey:randomUUID(),paymentMethod:"stripe"}));

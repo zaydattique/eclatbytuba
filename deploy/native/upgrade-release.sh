@@ -9,7 +9,22 @@ nodebin=${ECLAT_NODE_BIN:-}
 [[ "$nodebin" =~ ^/opt/eclatbytuba/runtime/node-v22\.[0-9]+\.[0-9]+-linux-(x64|arm64)/bin/node$ && -x "$nodebin" && $(stat -c %u "$nodebin") == 0 && $("$nodebin" -p 'process.versions.node.split(".")[0]') == 22 ]] || { echo 'Set ECLAT_NODE_BIN to private Node 22'; exit 1; }
 export ECLAT_NODE_BIN
 base=/opt/eclatbytuba
+scriptdir=$(cd "$(dirname "$0")" && pwd -P)
+# Serialize the current snapshot, migration comparison, backup, switch and rollback.
+exec 8>/run/lock/eclat-native-upgrade.lock
+flock -n 8 || { echo "Another Eclat upgrade is running; no switch attempted."; exit 1; }
 old=$(readlink -f "$base/current")
+switched=0; rollback_state=not-needed; armed=0
+report_exit(){
+  local rc=$?
+  trap - EXIT
+  if ((rc != 0 && armed)); then rollback; fi
+  local active
+  active=$(readlink -f "$base/current" 2>/dev/null || true)
+  printf 'Release result: exit=%s previous=%s active=%s switched=%s rollback=%s\n' "$rc" "$(basename "$old")" "$(basename "${active:-unknown}")" "$switched" "$rollback_state"
+  exit "$rc"
+}
+trap report_exit EXIT
 new="$base/releases/$sha"
 [[ -L "$base/current" && "$old" == "$base/releases/"* && -d "$old" && "$old" != "$new" ]] || { echo 'Invalid current release or already installed'; exit 1; }
 if ((prepared)); then
@@ -39,8 +54,16 @@ if ! diff -qr "$old/packages/db/prisma" "$new/packages/db/prisma" >/dev/null; th
   done
   migrate=1
 fi
-exec 9>/run/lock/eclat-native-upgrade.lock
-flock -n 9 || { echo 'Another Eclat upgrade is running'; exit 1; }
+if ((prepared)); then
+  python3 "$new/scripts/indexing-header-check.py"
+  backup_output=$(bash "$scriptdir/backup-store.sh")
+  printf '%s\n' "$backup_output"
+  store_backup=$(printf '%s\n' "$backup_output" | sed -n 's/^Private backup: //p')
+  [[ "$store_backup" == /var/backups/eclatbytuba/* ]]
+  [[ "$(cat "$store_backup/release.txt")" == "$old" ]]
+  bash "$scriptdir/verify-restore.sh" "$store_backup"
+  (( $(df --output=avail -B1 "$base" | tail -1) >= 1073741824 )) || { echo "Disk safety reserve too low; no switch"; exit 1; }
+fi
 units=(eclat-web.service eclat-admin.service eclat-email.service eclat-email.timer)
 backup=$(mktemp -d /root/eclat-upgrade.XXXXXX)
 chmod 700 "$backup"
@@ -52,17 +75,22 @@ timer=0
 if systemctl is-active --quiet eclat-email.timer; then timer=1; fi
 switch(){ ln -s "$1" "$base/.current-$sha-$$"; mv -Tf "$base/.current-$sha-$$" "$base/current"; }
 rollback(){
- trap - ERR
- echo 'Upgrade failed; restoring previous Eclat release.'
- systemctl stop eclat-email.timer eclat-web.service eclat-admin.service || true
- switch "$old"
- for unit in "${units[@]}"; do cp -p "$backup/$unit" "/etc/systemd/system/$unit"; done
- systemctl daemon-reload
- systemctl start eclat-web.service eclat-admin.service
- if ((timer)); then systemctl start eclat-email.timer; fi
- exit 1
+ armed=0
+ rollback_state=failed
+ echo 'Upgrade failed; restoring previous Eclat release and service units.'
+ local ok=1
+ systemctl stop eclat-email.timer eclat-web.service eclat-admin.service || ok=0
+ switch "$old" || ok=0
+ for unit in "${units[@]}"; do cp -p "$backup/$unit" "/etc/systemd/system/$unit" || ok=0; done
+ systemctl daemon-reload || ok=0
+ systemctl start eclat-web.service eclat-admin.service || ok=0
+ if ((timer)); then systemctl start eclat-email.timer || ok=0; fi
+ if [[ "$(readlink -f "$base/current")" != "$old" ]]; then ok=0; fi
+ if ! systemctl is-active --quiet eclat-web.service || ! systemctl is-active --quiet eclat-admin.service; then ok=0; fi
+ if ((timer)) && ! systemctl is-active --quiet eclat-email.timer; then ok=0; fi
+ if ((ok)); then rollback_state=restored; else echo 'Rollback incomplete: inspect Eclat units and retained backup immediately.' >&2; fi
 }
-trap rollback ERR
+armed=1
 systemctl stop eclat-email.timer
 # Never interrupt an email job mid-delivery.
 for i in $(seq 1 60); do
@@ -82,6 +110,7 @@ if ((migrate)); then
   echo "Additive migrations applied; database backup: $backup/eclat-before-migration.dump"
 fi
 switch "$new"
+switched=1
 for unit in "${units[@]}"; do sed "s|@NODE@|$nodebin|g" "$new/deploy/native/$unit" > "/etc/systemd/system/$unit"; done
 systemctl daemon-reload
 systemctl start eclat-web.service eclat-admin.service
@@ -93,6 +122,21 @@ done
 [[ $ready == 1 ]]
 if [[ -f "$new/scripts/indexing-header-check.py" ]]; then python3 "$new/scripts/indexing-header-check.py"; fi
 if ((timer)); then systemctl start eclat-email.timer; fi
-trap - ERR
+if ((prepared)); then
+  systemctl is-active --quiet eclat-web.service
+  systemctl is-active --quiet eclat-admin.service
+  systemctl is-active --quiet eclat-email.timer
+  python3 "$new/scripts/live-readiness.py"
+fi
+armed=0
 echo "Eclat release $sha active; previous release retained at $old"
 echo "Secrets, Nginx and other projects unchanged. Additive schema migration applied only when explicitly requested."
+
+# Merchant evidence is a separate post-switch gate; never roll back uptime for held offers.
+if ((prepared)); then
+  catalogue_rc=0; merchant_rc=0
+  python3 "$new/scripts/catalogue-readiness.py" || catalogue_rc=$?
+  python3 "$new/scripts/merchant-feed-check.py" || merchant_rc=$?
+  printf 'Catalogue audit exit=%s; Merchant feed exit=%s (0=technical pass, 2=no eligible offers; not Google approval).\n' "$catalogue_rc" "$merchant_rc"
+  if ((catalogue_rc != 0 || (merchant_rc != 0 && merchant_rc != 2))); then exit 1; fi
+fi

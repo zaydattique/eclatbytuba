@@ -32,7 +32,12 @@ export async function createOrder(input:{email:unknown;phone:unknown;shippingAdd
         return tx.order.create({data:{orderNumber:generateOrderNumber(),idempotencyKey,requestHash,email,phone,shippingAddress:address,currency:"PKR",subtotal:new Prisma.Decimal(t.subtotal).div(100),shippingCost:new Prisma.Decimal(t.shippingCost).div(100),total:amount,discount:new Prisma.Decimal(discount).div(100),discountCode:code,items:{create:rows},payments:{create:{amount,method:"cod",currency:"PKR"}},emailJobs:{create:[{kind:"CUSTOMER_CONFIRMATION"},{kind:"MERCHANT_NOTIFICATION"}]},...purchaseMarketing(input.marketing,input.userAgent,input.dataset)},include});
       },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
     }catch(e){
-      if(e instanceof Prisma.PrismaClientKnownRequestError&&["P2002","P2034"].includes(e.code)){const existing=await replay();if(existing)return existing;if(attempt<3)continue;}
+      if(e instanceof Prisma.PrismaClientKnownRequestError&&["P2002","P2034"].includes(e.code)){
+        const existing=await replay();if(existing)return existing;
+        if(attempt===3)throw new CheckoutError("Checkout is busy. Retry this same checkout attempt.",503);
+        await new Promise(resolve=>setTimeout(resolve,15*(2**attempt)+Math.floor(Math.random()*15)));
+        continue;
+      }
       throw e;
     }
   }

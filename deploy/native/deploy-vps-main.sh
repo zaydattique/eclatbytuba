@@ -9,15 +9,17 @@ cd "$(dirname "$0")/../.."
 repo=$(pwd -P)
 [[ "$repo" == /root/eclat-deploy/smtp-source ]] || { echo "Unexpected source directory"; exit 1; }
 branch=$(git branch --show-current)
-[[ -z "$(git status --porcelain)" && ( "$branch" == main || ( "$verify" == 1 && "$branch" == audit-100-phase-3 ) ) ]] || { echo "Clean main required; phase-3 branch allowed only for verification"; exit 1; }
+[[ -z "$(git status --porcelain)" && ( "$branch" == main || "$verify" == 1 ) ]] || { echo "Clean main required for release; clean tracked candidate permitted for verification only"; exit 1; }
 sha=$(git rev-parse HEAD)
 [[ "$sha" == "$(git rev-parse "origin/$branch")" && "$sha" =~ ^[a-f0-9]{40}$ ]]
 base=/opt/eclatbytuba
-old=$(readlink -f "$base/current")
 new="$base/releases/$sha"
-[[ -L "$base/current" && "$old" == "$base/releases/"* && -d "$old" ]]
 exec 9>/run/lock/eclat-vps-build.lock
 flock -n 9 || { echo "Eclat build already running"; exit 1; }
+exec 8>/run/lock/eclat-native-upgrade.lock
+flock -n 8 || { echo "Another Eclat upgrade is running"; exit 1; }
+old=$(readlink -f "$base/current")
+[[ -L "$base/current" && "$old" == "$base/releases/"* && -d "$old" ]]
 check_merchant(){
   local rc=0
   python3 scripts/merchant-feed-check.py || rc=$?
@@ -27,7 +29,12 @@ check_merchant(){
     *) echo "Store deployment active; Merchant integration verification failed." ; return "$rc";;
   esac
 }
-if (( !verify )) && [[ "$old" == "$new" ]]; then python3 scripts/live-readiness.py; python3 scripts/catalogue-readiness.py; check_merchant; exit; fi
+if (( !verify )) && [[ "$old" == "$new" ]]; then
+  trap 'rc=$?; printf "Already active: previous=%s active=%s switched=0 rollback=not-needed exit=%s\\n" "$sha" "$sha" "$rc"' EXIT
+  python3 scripts/live-readiness.py; python3 scripts/catalogue-readiness.py; check_merchant; exit
+fi
+flock -u 8
+exec 8>&-
 (( verify )) || [[ ! -e "$new" && ! -L "$new" ]] || { echo "Candidate already exists; inspect before reusing or deleting."; exit 1; }
 systemctl is-active --quiet eclat-web.service
 systemctl is-active --quiet eclat-admin.service
@@ -59,7 +66,7 @@ if ! id eclat-build >/dev/null 2>&1; then useradd --system --no-create-home --sh
 [[ "$(id -u eclat-build)" != 0 && "$(id -Gn eclat-build)" == eclat-build ]] || exit 1
 candidate=$(mktemp -d "$base/releases/.build-$sha.XXXXXX")
 watcher=""
-cleanup(){ if [[ -n "$watcher" ]]; then kill "$watcher" 2>/dev/null || true; wait "$watcher" 2>/dev/null || true; fi; if [[ -n "$candidate" && -d "$candidate" && "$candidate" == "$base/releases/.build-$sha."* ]]; then rm -rf --one-file-system -- "$candidate"; fi; }
+cleanup(){ local rc=$?; if [[ -n "$watcher" ]]; then kill "$watcher" 2>/dev/null || true; wait "$watcher" 2>/dev/null || true; fi; if [[ -n "$candidate" && -d "$candidate" && "$candidate" == "$base/releases/.build-$sha."* ]]; then rm -rf --one-file-system -- "$candidate"; fi; printf 'Build wrapper exit=%s; initially observed=%s; currently observed=%s (see locked upgrade result for switch/rollback).\n' "$rc" "$(basename "$old")" "$(basename "$(readlink -f "$base/current" || echo unknown)")"; }
 trap cleanup EXIT
 git archive "$sha" | tar -xf - -C "$candidate"
 (( $(free_bytes) > disk_reserve )) || { echo "Source extraction reached emergency disk reserve; removing only candidate."; exit 1; }
@@ -104,17 +111,7 @@ if ((verify)); then
   echo "Isolated candidate checks passed for $sha. No production switch, migration, backup or order changes."
   exit 0
 fi
-if ! diff -qr "$old/packages/db/prisma" "$candidate/packages/db/prisma" >/dev/null; then
-  ((additive)) || { echo "Schema changed. Explicit --apply-additive approval required; live release unchanged."; exit 1; }
-fi
-python3 scripts/indexing-header-check.py
-# Preserve live DB and media. Do not reset inventory or seed production.
-backup_output=$(bash deploy/native/backup-store.sh)
-printf '%s\n' "$backup_output"
-backup=$(printf '%s\n' "$backup_output" | sed -n 's/^Private backup: //p')
-[[ "$backup" == /var/backups/eclatbytuba/* ]]
-bash deploy/native/verify-restore.sh "$backup"
-(( $(df --output=avail -B1 "$base" | tail -1) >= 1073741824 )) || { echo "Disk safety reserve too low; no switch"; exit 1; }
+# The upgrade process re-reads current and verifies schema, backup and restore under the native release lock.
 chown -Rh root:root "$candidate"
 chmod 0755 "$candidate"
 for app in web admin; do install -d -o eclat -g eclat -m 0750 "$candidate/apps/$app/.next/cache"; done
@@ -126,10 +123,6 @@ export ECLAT_NODE_BIN="$nodebin"
 args=(--prepared)
 if ((additive)); then args+=(--apply-additive); fi
 bash deploy/native/upgrade-release.sh "$sha" "${args[@]}"
-systemctl is-active eclat-web.service eclat-admin.service eclat-email.timer
-python3 scripts/live-readiness.py
-python3 scripts/catalogue-readiness.py
-check_merchant
 df -h /
 echo "Active release: $(readlink -f "$base/current")"
 echo "No archive created. Previous active release retained for rollback; build scratch removed."
