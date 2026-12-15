@@ -19,6 +19,8 @@ export default function EditProductPage() {
   const [error, setError] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [version,setVersion]=useState("");
+  const [initialShades,setInitialShades]=useState<Record<string,{inventory:string;price:string;imageUrl:string}>>({});
+  const [initialDiscovery,setInitialDiscovery]=useState("");
   const [variants,setVariants]=useState<{id:string;name:string;inventory:string;price:string;updatedAt:string;imageUrl:string;isActive:boolean}[]>([]);
   const [categories,setCategories]=useState<{id:string;name:string}[]>([]);const [categoryId,setCategoryId]=useState("");
   const [seoTitle,setSeoTitle]=useState(""),[seoDescription,setSeoDescription]=useState("");
@@ -64,8 +66,9 @@ export default function EditProductPage() {
         setImages(product.images || []);setCategoryId(product.categoryId||"");setSeoTitle(product.metadata?.customSeoTitle||"");setSeoDescription(product.metadata?.customSeoDescription||"");const cats=await fetch("/api/categories");if(cats.ok&&!cancelled)setCategories(await cats.json());
         setVersion(product.updatedAt);
         setCanApprove(data.canApproveDiscovery===true);
-        const m=product.metadata?.merchant||{};setDiscovery({approved:product.metadata?.discoveryApproved===true,merchantApproved:m.approved===true,brand:typeof product.metadata?.brand==="string"?product.metadata.brand:"",unbranded:product.metadata?.unbranded===true,base:{gtin:typeof m.gtin==="string"?m.gtin:"",mpn:typeof m.mpn==="string"?m.mpn:"",noIdentifiers:m.noIdentifiers===true},identifiers:m.variants&&typeof m.variants==="object"?m.variants:{}});
-        setVariants((product.variants||[]).map((v:any)=>({id:v.id,name:v.name,inventory:String(v.inventory),price:v.price==null?"":String(v.price),updatedAt:v.updatedAt,imageUrl:v.imageUrl||"",isActive:v.isActive})));
+        const m=product.metadata?.merchant||{};const loadedDiscovery={approved:product.metadata?.discoveryApproved===true,merchantApproved:m.approved===true,brand:typeof product.metadata?.brand==="string"?product.metadata.brand:"",unbranded:product.metadata?.unbranded===true,base:{gtin:typeof m.gtin==="string"?m.gtin:"",mpn:typeof m.mpn==="string"?m.mpn:"",noIdentifiers:m.noIdentifiers===true},identifiers:m.variants&&typeof m.variants==="object"?m.variants:{}};setDiscovery(loadedDiscovery);setInitialDiscovery(JSON.stringify(loadedDiscovery));
+        const loadedShades=(product.variants||[]).map((v:any)=>({id:v.id,name:v.name,inventory:String(v.inventory),price:v.price==null?"":String(v.price),updatedAt:v.updatedAt,imageUrl:v.imageUrl||"",isActive:v.isActive}));
+        setVariants(loadedShades);setInitialShades(Object.fromEntries(loadedShades.map((v:{id:string;inventory:string;price:string;imageUrl:string})=>[v.id,{inventory:v.inventory,price:v.price,imageUrl:v.imageUrl}])));
       } catch (e: any) {
         if (!cancelled) setError(e.message || "Failed to load");
       } finally {
@@ -91,9 +94,10 @@ export default function EditProductPage() {
         body: JSON.stringify({
           id,
           expectedUpdatedAt:version,
-          variants:variants.map(v=>({id:v.id,inventory:v.inventory,price:v.price,imageUrl:v.imageUrl,expectedUpdatedAt:v.updatedAt})),
+          variantPatch:true,
+          variants:variants.flatMap(v=>{const old=initialShades[v.id];if(!old)return [];const patch={...(v.inventory!==old.inventory?{inventory:v.inventory}:{}),...(v.price!==old.price?{price:v.price}:{}),...(v.imageUrl!==old.imageUrl?{imageUrl:v.imageUrl}:{})};return Object.keys(patch).length?[{id:v.id,expectedUpdatedAt:v.updatedAt,...patch}]:[];}),
           categoryId:categoryId||null,seoTitle,seoDescription,
-          ...(canApprove?{discovery}:{}),
+          ...(canApprove&&JSON.stringify(discovery)!==initialDiscovery?{discovery}:{}),
           name: form.name,
           slug: form.slug,
           price: form.price,
@@ -194,7 +198,7 @@ export default function EditProductPage() {
               className="mt-1 w-full rounded-[12px] border border-[#F0D6E0] px-3 py-2 text-sm text-[#2D2A2B] focus:outline-none focus:ring-2 focus:ring-[#C45C7A]/40"
               rows={4}
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              onChange={(e) => {setForm({ ...form, description: e.target.value });setDiscovery(d=>({...d,approved:false,merchantApproved:false}));}}
             />
           </div>
           <fieldset id="search" className="scroll-mt-24 space-y-3 rounded-xl border p-3"><legend className="px-1 font-semibold">Search appearance</legend><label className="block text-sm">SEO title (optional)<Input maxLength={85} value={seoTitle} onChange={e=>setSeoTitle(e.target.value)}/></label><label className="block text-sm">Meta description (optional)<textarea maxLength={160} value={seoDescription} onChange={e=>setSeoDescription(e.target.value)} className="mt-1 w-full rounded-xl border p-3"/></label><p className="text-xs">Leave empty for automatic product title and price-based description. Product URLs stay unchanged.</p></fieldset><div id="media" className="scroll-mt-24"><h2 className="mb-2 font-semibold">Media</h2>

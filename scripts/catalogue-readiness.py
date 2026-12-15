@@ -82,8 +82,12 @@ def main():
             absence=identity.get("noIdentifiers") is True
             if (g and not gtin(g)) or (mpn and (not brand or len(mpn)>70 or re.search(r"[<>]",mpn))) or (absence and (g or mpn)) or (not absence and not (g or mpn)):
                 missing.append("GTIN/MPN or confirmed absence")
-            if missing:issues.update(missing);totals.update(missing)
-            else:ready+=1;eligible.add(oid)
+            if missing:
+                issues.update(missing);totals.update(missing)
+                print("  OFFER BLOCKED",p["slug"],oid,"|","; ".join(missing),"| evidence: actual packaging/identifiers, approved photos and pack manifest as applicable")
+            else:
+                ready+=1;eligible.add(oid)
+                print("  OFFER ELIGIBLE",p["slug"],oid,"| technical readiness only; Google status unknown")
         count+=ready
         print(("READY" if ready==len(options) else "PARTIAL" if ready else "BLOCKED"),p["slug"],str(ready)+"/"+str(len(options)),"|",", ".join(k+" ("+str(v)+")" for k,v in issues.items()))
     print("Expected eligible offers:",count,"/",len(expected))

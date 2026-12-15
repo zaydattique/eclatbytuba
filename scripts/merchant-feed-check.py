@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only production feed checks. No customer details or credentials."""
-import argparse,decimal,re,sys,urllib.request,urllib.error,urllib.parse,subprocess
+import argparse,decimal,re,sys,urllib.request,urllib.error,urllib.parse,subprocess,hashlib
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -45,7 +45,7 @@ def check_image(url):
             image.verify()
         with Image.open(io.BytesIO(data)) as image:
             image.load()
-    return width,height
+    return width,height,hashlib.sha256(data).hexdigest()
 
 def valid_gtin(value):
     return bool(re.fullmatch(r"(?:[0-9]{8}|[0-9]{12,14})",value)) and int(value)>0 and (10-sum(int(d)*(3 if i%2==0 else 1) for i,d in enumerate(reversed(value[:-1])))%10)%10==int(value[-1])
@@ -119,12 +119,19 @@ def main():
     assert not products-catalogue,"Feed includes product pages outside sitemap"
     failed=gallery_failures
     if args.verify_images:
+        digests={}
         for url,offers in images.items():
-            try:check_image(url)
+            try:
+                _,_,digest=check_image(url)
+                digests.setdefault(digest,[]).extend(offers)
             except Exception as e:
                 failed+=1
                 print("IMAGE FAILED",",".join(offers),type(e).__name__,str(e) if isinstance(e,(ValueError,RuntimeError)) else "",url)
-        print("Public feed image responses passed:",len(images)-(failed-gallery_failures),"/",len(images))
+        print("Public feed image responses decoded:",len(images)-(failed-gallery_failures),"/",len(images))
+        for offers in digests.values():
+            if len(offers)>1:
+                failed+=1
+                print("DUPLICATE IMAGE BYTES: inspect actual product/shade evidence",",".join(offers))
     print("This is feed eligibility, not Merchant Center acceptance.")
     if failed or (args.require_all and catalogue-products):
         return 1

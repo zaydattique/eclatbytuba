@@ -54,6 +54,28 @@ request("/api/inventory","POST",{"rows":[row],"reason":"CI stock test","apply":T
 request("/api/inventory","POST",{"rows":[row],"reason":"CI stale stock","apply":True},owner,409)
 after,_=request("/api/products?id="+p["id"],cookie=owner)
 p=after["product"];assert p["inventory"]==3
+page,_=request("/api/inventory?q=CI%20Product&limit=1",cookie=owner)
+assert page["totalProducts"]==1 and page["pageProducts"]==1 and page["nextCursor"] is None
+assert page["rows"][0]["id"]==p["id"] and page["rows"][0]["inventory"]==3
+first,_=request("/api/inventory?limit=1",cookie=owner)
+assert first["nextCursor"] and first["totalProducts"]>=68
+second,_=request("/api/inventory?limit=1&cursor="+first["nextCursor"],cookie=owner)
+assert first["rows"][0]["slug"]<second["rows"][0]["slug"]
+request("/api/inventory?limit=0",cookie=owner,expected=400)
+# A description save must not rewrite an unrelated shade whose stock changed.
+kiko_data,_=request("/api/products",cookie=owner)
+kiko=next(v for v in kiko_data["products"] if v["slug"]=="kiko-3d-hydra-lipgloss")
+shade=kiko["variants"][0]
+request("/api/inventory","POST",{"rows":[{"id":shade["id"],"variant":True,"version":shade["updatedAt"],"inventory":shade["inventory"]+1}],"reason":"CI unrelated shade adjustment","apply":True},owner)
+kiko_after_stock,_=request("/api/products?id="+kiko["id"],cookie=owner)
+stock_version=next(v["updatedAt"] for v in kiko_after_stock["product"]["variants"] if v["id"]==shade["id"])
+payload={"id":kiko["id"],"expectedUpdatedAt":kiko["updatedAt"],"name":kiko["name"],"slug":kiko["slug"],"description":kiko["description"]+" CI description only","price":kiko["price"],"compareAtPrice":kiko["compareAtPrice"],"categoryId":kiko["categoryId"],"images":kiko["images"],"variantPatch":True,"variants":[],"isActive":kiko["isActive"],"isFeatured":kiko["isFeatured"]}
+request("/api/products","PUT",payload,owner)
+saved,_=request("/api/products?id="+kiko["id"],cookie=owner)
+saved_shade=next(v for v in saved["product"]["variants"] if v["id"]==shade["id"])
+assert saved_shade["inventory"]==shade["inventory"]+1 and saved_shade["updatedAt"]==stock_version
+request("/api/products","PUT",{**payload,"expectedUpdatedAt":saved["product"]["updatedAt"],"variants":[{"id":shade["id"],"inventory":shade["inventory"],"expectedUpdatedAt":shade["updatedAt"]}]},owner,409)
+
 request("/api/products","PUT",{"id":p["id"],"expectedUpdatedAt":p["updatedAt"],"name":"CI archived product","slug":p["slug"],"description":p["description"],"price":p["price"],"inventory":3,"images":p["images"],"categoryId":p["categoryId"],"variants":[],"isActive":False,"isFeatured":False},owner)
 archived,_=request("/api/products?id="+p["id"],cookie=owner)
 assert archived["product"]["isActive"] is False
