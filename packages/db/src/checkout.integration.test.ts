@@ -5,7 +5,8 @@ import {getProductReviews,moderateReview} from "./index";
 import {prisma,createOrder,updateSettings,getPublicSettings,updateOrderStatus,manageReturn,checkoutQuote,QuoteChangedError} from "./index";
 async function main(){
   // This test changes inventory and creates orders: refuse every non-isolated DB.
-  if(!process.env.DATABASE_URL?.includes("/eclat_test?")||process.env.CI!=="true")throw new Error("Isolated CI database required");
+  const db=new URL(process.env.DATABASE_URL||"");
+  if(db.hostname!=="127.0.0.1"||db.pathname!=="/eclat_test"||process.env.CI!=="true")throw new Error("Isolated loopback CI database required");
   const editable={play:{enabled:true,tipText:"CI tip"},pixels:{metaPixelId:"123456789",gaId:"G-TEST1234"}};
   await updateSettings(editable);
   assert.equal((await getPublicSettings()).pixels.metaPixelId,"123456789");
@@ -40,6 +41,21 @@ async function main(){
   assert.equal((await prisma.product.findUniqueOrThrow({where:{id:burstProduct.id}})).inventory,0);
   for(let i=0;i<3;i++)await updateOrderStatus(recovered.id,"CANCELLED");
   assert.equal((await prisma.product.findUniqueOrThrow({where:{id:burstProduct.id}})).inventory,1);
+  // Force a failure after reservation, when inserting the durable email job. The whole transaction must roll back.
+  const rollbackInput={...burst,idempotencyKey:randomUUID(),email:"ci-rollback@example.test"};
+  await prisma.$executeRawUnsafe("CREATE FUNCTION ci_fail_email_job() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'isolated checkout rollback probe'; END; $$");
+  try{
+    await prisma.$executeRawUnsafe("CREATE TRIGGER ci_fail_email_job BEFORE INSERT ON email_jobs FOR EACH ROW EXECUTE FUNCTION ci_fail_email_job()");
+    await assert.rejects(()=>createOrder(rollbackInput));
+    assert.equal(await prisma.order.count({where:{idempotencyKey:rollbackInput.idempotencyKey}}),0);
+    assert.equal((await prisma.product.findUniqueOrThrow({where:{id:burstProduct.id}})).inventory,1);
+  }finally{
+    await prisma.$executeRawUnsafe("DROP TRIGGER IF EXISTS ci_fail_email_job ON email_jobs");
+    await prisma.$executeRawUnsafe("DROP FUNCTION IF EXISTS ci_fail_email_job()");
+  }
+  const retry=await createOrder(rollbackInput);
+  assert.equal(await prisma.emailJob.count({where:{orderId:retry.id}}),2);
+  assert.equal((await prisma.product.findUniqueOrThrow({where:{id:burstProduct.id}})).inventory,0);
   assert.equal(a.paymentStatus,"PENDING");assert.equal(a.payments[0].method,"cod");
   await assert.rejects(()=>createOrder({...input,phone:"03111234567"}));
   await assert.rejects(()=>createOrder({...input,idempotencyKey:randomUUID(),paymentMethod:"stripe"}));

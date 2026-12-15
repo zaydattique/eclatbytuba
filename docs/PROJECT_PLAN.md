@@ -343,3 +343,7 @@ Branch `audit-100-phase-2` begins from Phase 1 head `222475286f1ddd6b067e3a92454
 
 ### Audit Phase 3 source handoff — 2026-12-14
 Admin/security source remediation delivered on stacked PR #8. All 100 audit IDs remain tracked. The final build-only verification path and separate explicit migration approval are documented in RELEASE_HANDOFF.md. Local Phase 3 checks: 17 analytics privacy assertions and 8 media tests. Full runtime, browser, backup/restore and Google acceptance remain open; do not deploy before acceptance.
+
+
+### 15 December independent release follow-up
+PRs #6–#8 are merged (f555040, same source tree as independently tested 28b06c9). Post-audit candidate includes lock-before-snapshot, guarded core crawl and explicit rollback outcome, separate Merchant result, bounded checkout contention recovery and new isolated concurrency/rollback/restock cases, sparse product edits, inventory search/cursor paging and offer-level evidence diagnostics. Actual code/build/DB/HTTP/browser verification of this candidate is pending; baseline evidence must not be attributed to it. No new migration, production data writes, Google submissions or approval. Merchant remains blocked on actual evidence; 200×200 shared KIKO image is temporary. Preserve CDN, historical migrations, legacy recovery tooling and saveStoreContent until downstream operator dependency is ruled out. See RELEASE_HANDOFF.md.

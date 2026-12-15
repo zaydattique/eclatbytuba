@@ -69,7 +69,7 @@ shade=kiko["variants"][0]
 request("/api/inventory","POST",{"rows":[{"id":shade["id"],"variant":True,"version":shade["updatedAt"],"inventory":shade["inventory"]+1}],"reason":"CI unrelated shade adjustment","apply":True},owner)
 kiko_after_stock,_=request("/api/products?id="+kiko["id"],cookie=owner)
 stock_version=next(v["updatedAt"] for v in kiko_after_stock["product"]["variants"] if v["id"]==shade["id"])
-payload={"id":kiko["id"],"expectedUpdatedAt":kiko["updatedAt"],"name":kiko["name"],"slug":kiko["slug"],"description":kiko["description"]+" CI description only","price":kiko["price"],"compareAtPrice":kiko["compareAtPrice"],"categoryId":kiko["categoryId"],"images":kiko["images"],"variantPatch":True,"variants":[],"isActive":kiko["isActive"],"isFeatured":kiko["isFeatured"]}
+payload={"id":kiko["id"],"expectedUpdatedAt":kiko["updatedAt"],"name":kiko["name"],"slug":kiko["slug"],"description":(kiko["description"] or "")+" CI description only","price":kiko["price"],"compareAtPrice":kiko["compareAtPrice"],"categoryId":kiko["categoryId"],"images":kiko["images"],"variantPatch":True,"variants":[],"isActive":kiko["isActive"],"isFeatured":kiko["isFeatured"]}
 request("/api/products","PUT",payload,owner)
 saved,_=request("/api/products?id="+kiko["id"],cookie=owner)
 saved_shade=next(v for v in saved["product"]["variants"] if v["id"]==shade["id"])

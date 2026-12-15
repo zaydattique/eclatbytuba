@@ -38,6 +38,7 @@ stage "Production dependency audit"
 pnpm audit --prod --audit-level high
 python3 scripts/prepare-fonts.py
 for script in deploy/native/*.sh; do bash -n "$script"; done
+python3 scripts/release-lock-smoke.py
 python3 -m compileall -q scripts deploy/native
 pass=$(python3 -c 'import secrets;print(secrets.token_hex(24))')
 (umask 077; printf '%s\n' "$pass" > "$work/password")

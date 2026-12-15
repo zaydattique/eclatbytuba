@@ -38,6 +38,9 @@ export async function createOrder(input:{email:unknown;phone:unknown;shippingAdd
         await new Promise(resolve=>setTimeout(resolve,15*(2**attempt)+Math.floor(Math.random()*15)));
         continue;
       }
+      // A contender may observe depleted stock or a changed quote after this same key committed.
+      // Recover the committed immutable receipt before surfacing a domain error.
+      if(e instanceof CheckoutError){const existing=await replay();if(existing)return existing;}
       throw e;
     }
   }

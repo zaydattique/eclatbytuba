@@ -225,3 +225,7 @@ Owner log for 09539f6 confirms 46 Merchant, 27 discovery, 17 privacy, 8 media, 6
 
 ### Isolated VPS lint follow-up
 Owner log for dcae9a8 confirms all three explicit TypeScript checks reached completion. Admin ESLint rejected three literal JSX apostrophes in MerchantBatch.tsx; corrected in a891124. Image warnings are nonblocking. Web lint and full build/HTTP acceptance still require rerun; no production changes, no gate bypass.
+
+
+### 15 December independent release follow-up
+PRs #6–#8 are merged (f555040, same source tree as independently tested 28b06c9). Post-audit candidate includes lock-before-snapshot, guarded core crawl and explicit rollback outcome, separate Merchant result, bounded checkout contention recovery and new isolated concurrency/rollback/restock cases, sparse product edits, inventory search/cursor paging and offer-level evidence diagnostics. Actual code/build/DB/HTTP/browser verification of this candidate is pending; baseline evidence must not be attributed to it. No new migration, production data writes, Google submissions or approval. Merchant remains blocked on actual evidence; 200×200 shared KIKO image is temporary. Preserve CDN, historical migrations, legacy recovery tooling and saveStoreContent until downstream operator dependency is ruled out. See RELEASE_HANDOFF.md.

@@ -13,7 +13,7 @@ scriptdir=$(cd "$(dirname "$0")" && pwd -P)
 # Serialize the current snapshot, migration comparison, backup, switch and rollback.
 exec 8>/run/lock/eclat-native-upgrade.lock
 flock -n 8 || { echo "Another Eclat upgrade is running; no switch attempted."; exit 1; }
-old=$(readlink -f "$base/current")
+old=$(readlink -f "$base/current" || true)
 switched=0; rollback_state=not-needed; armed=0
 report_exit(){
   local rc=$?
@@ -73,7 +73,7 @@ for unit in "${units[@]}"; do
 done
 timer=0
 if systemctl is-active --quiet eclat-email.timer; then timer=1; fi
-switch(){ ln -s "$1" "$base/.current-$sha-$$"; mv -Tf "$base/.current-$sha-$$" "$base/current"; }
+switch(){ ln -s "$1" "$base/.current-$sha-$$" && mv -Tf "$base/.current-$sha-$$" "$base/current"; }
 rollback(){
  armed=0
  rollback_state=failed
@@ -88,6 +88,14 @@ rollback(){
  if [[ "$(readlink -f "$base/current")" != "$old" ]]; then ok=0; fi
  if ! systemctl is-active --quiet eclat-web.service || ! systemctl is-active --quiet eclat-admin.service; then ok=0; fi
  if ((timer)) && ! systemctl is-active --quiet eclat-email.timer; then ok=0; fi
+ if ((ok)); then
+   local recovered=0
+   for i in $(seq 1 25); do
+     if curl -fsS --max-time 3 http://127.0.0.1:3300/api/health >/dev/null && curl -fsS --max-time 3 http://127.0.0.1:3301/login >/dev/null; then recovered=1; break; fi
+     sleep 2
+   done
+   if (( ! recovered )); then ok=0; fi
+ fi
  if ((ok)); then rollback_state=restored; else echo 'Rollback incomplete: inspect Eclat units and retained backup immediately.' >&2; fi
 }
 armed=1

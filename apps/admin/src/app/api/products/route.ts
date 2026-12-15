@@ -79,7 +79,7 @@ export async function PUT(req:NextRequest){
          else {base=identifier(d.base);if(!merchantIdentity(base,String(d.brand).trim()))bad("Enter a verified GTIN or MPN, or confirm that neither exists.");}
        }
      }
-     metadata.brand=String(d.brand).trim();metadata.unbranded=d.unbranded===true&&!String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={...(record(metadata.merchant)?metadata.merchant:{}),approved:d.merchantApproved===true,condition:"new",...base,variants:ids} as Prisma.JsonObject;
+     metadata.brand=String(d.brand).trim();metadata.unbranded=d.unbranded===true&&!String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={...(record(metadata.merchant)?metadata.merchant:{}),approved:d.merchantApproved===true,condition:"new",...(d.merchantApproved?{...base,variants:ids}:{})} as Prisma.JsonObject;
    }
    const nextPrice=price(b.price),nextCompare=b.compareAtPrice?price(b.compareAtPrice):null,nextStock=p.variants.length?p.inventory:stock(b.inventory);
    const parentData:Prisma.ProductUncheckedUpdateManyInput={
