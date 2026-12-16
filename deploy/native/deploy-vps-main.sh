@@ -31,7 +31,7 @@ check_merchant(){
 }
 if (( !verify )) && [[ "$old" == "$new" ]]; then
   trap 'rc=$?; printf "Already active: previous=%s active=%s switched=0 rollback=not-needed exit=%s\\n" "$sha" "$sha" "$rc"' EXIT
-  python3 scripts/live-readiness.py; python3 scripts/catalogue-readiness.py; check_merchant; exit
+  python3 scripts/live-readiness.py --expected-release "$sha"; python3 scripts/catalogue-readiness.py; check_merchant; exit
 fi
 flock -u 8
 exec 8>&-

@@ -67,6 +67,7 @@ pnpm --filter @eclat/db exec tsx ../../scripts/shared-rate-limit-check.ts --seco
 python3 -m unittest discover -s packages/emails/src -p test_smtp.py
 pnpm --filter @eclat/db exec tsx src/marketing.test.ts
 pnpm --filter @eclat/db test:checkout
+pnpm --filter @eclat/db exec tsx ../../scripts/release-revision-check.ts
 pnpm --filter @eclat/db exec tsc --noEmit
 pnpm --filter @eclat/web exec tsc --noEmit
 pnpm --filter @eclat/admin exec tsc --noEmit

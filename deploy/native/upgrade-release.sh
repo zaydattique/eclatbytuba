@@ -108,16 +108,20 @@ rollback(){
  fi
  if ((ok)); then rollback_state=restored; else echo 'Rollback incomplete: inspect Eclat units and retained backup immediately.' >&2; fi
 }
-armed=1
 systemctl stop eclat-email.timer
-# Never interrupt an email job mid-delivery.
+# Do not arm app rollback until existing email activity has drained.
 for i in $(seq 1 60); do
   state=$(systemctl show -p ActiveState --value eclat-email.service)
   [[ "$state" != active && "$state" != activating && "$state" != deactivating ]] && break
   sleep 2
 done
 state=$(systemctl show -p ActiveState --value eclat-email.service)
-[[ "$state" != active && "$state" != activating && "$state" != deactivating ]]
+if [[ "$state" == active || "$state" == activating || "$state" == deactivating ]]; then
+  if ((timer)); then systemctl start eclat-email.timer; fi
+  echo "Email worker still active; no application switch attempted." >&2
+  exit 1
+fi
+armed=1
 systemctl stop eclat-web.service eclat-admin.service
 if ((migrate)); then
   umask 077
@@ -139,14 +143,25 @@ for i in $(seq 1 25); do
 done
 [[ $ready == 1 ]]
 if [[ -f "$new/scripts/indexing-header-check.py" ]]; then python3 "$new/scripts/indexing-header-check.py"; fi
-if ((timer)); then systemctl start eclat-email.timer; fi
 if ((prepared)); then
   systemctl is-active --quiet eclat-web.service
   systemctl is-active --quiet eclat-admin.service
-  systemctl is-active --quiet eclat-email.timer
-  python3 "$new/scripts/live-readiness.py"
+  # Check both actual service process directories, not just the current symlink.
+  for app in web admin; do
+    pid=$(systemctl show "eclat-$app.service" -p MainPID --value)
+    [[ "$pid" =~ ^[1-9][0-9]*$ && "$(readlink -f "/proc/$pid/cwd")" == "$new/apps/$app" ]]
+  done
+  curl -fsS --max-time 5 http://127.0.0.1:3300/api/health | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h.get("status")=="ok" and h.get("release")==sys.argv[1], "Local running release mismatch"' "$sha"
+  python3 "$new/scripts/live-readiness.py" --expected-release "$sha"
 fi
+# The application is validated before the notification timer is allowed to run.
+# A timer activation failure is an explicit operational failure, not a reason to
+# revert a healthy application while an email may be in flight.
 armed=0
+if ((timer)); then
+  systemctl start eclat-email.timer
+  systemctl is-active --quiet eclat-email.timer
+fi
 echo "Eclat release $sha active; previous release retained at $old"
 echo "Secrets, Nginx and other projects unchanged. Additive schema migration applied only when explicitly requested."
 

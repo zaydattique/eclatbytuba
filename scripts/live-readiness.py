@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only production crawl. Never place an order or print response bodies."""
-import concurrent.futures, json, sys, urllib.error, urllib.parse, urllib.request, urllib.robotparser
+import argparse, concurrent.futures, json, re, sys, urllib.error, urllib.parse, urllib.request, urllib.robotparser
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 
@@ -58,6 +58,14 @@ def public(url):
         return url,None
     except Exception as e:return url,str(e) if isinstance(e,AssertionError) else type(e).__name__
 def main():
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--expected-release",help="Exact 40-character deployed Git SHA")
+    args=cli.parse_args()
+    if args.expected_release:
+        if not re.fullmatch(r"[a-f0-9]{40}",args.expected_release):cli.error("Invalid expected SHA")
+        health=json.loads(get(BASE+"/api/health")[3])
+        assert health.get("status")=="ok" and health.get("release")==args.expected_release,"Public running release mismatch"
+        print("Public running release verified:",args.expected_release)
     _,_,_,raw=get(BASE+"/sitemap.xml")
     urls=[n.text for n in ET.fromstring(raw).findall("s:url/s:loc",NS)]
     assert urls and len(urls)==len(set(urls)) and all(u and urllib.parse.urlsplit(u).netloc=="eclatbytuba.store" and urllib.parse.urlsplit(u).scheme=="https" for u in urls),"Invalid sitemap"
