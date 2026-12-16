@@ -81,3 +81,27 @@ export function checkoutQuote(lines:{productId:string;variantId:string|null;quan
 export class QuoteChangedError extends CheckoutError{
  constructor(public quote:ReturnType<typeof checkoutQuote>){super("Your bag total or item prices changed. Review the new breakdown before ordering.",409);}
 }
+
+// Bounded transaction retries; the caller supplies the actual Prisma error classifier.
+// Replay uses the original idempotency key and immutable request fingerprint.
+export async function retryCheckoutTransaction<T>(
+  run:()=>Promise<T>,
+  replay:()=>Promise<T|null>,
+  isTransient:(error:unknown)=>boolean,
+  pause:(attempt:number)=>Promise<unknown> = attempt=>new Promise(resolve=>setTimeout(resolve,15*(2**attempt)+Math.floor(Math.random()*15)))
+):Promise<T>{
+  for(let attempt=0;attempt<4;attempt++){
+    try{return await run();}
+    catch(error){
+      const transient=isTransient(error);
+      if(transient||error instanceof CheckoutError){
+        const existing=await replay();
+        if(existing!==null)return existing;
+      }
+      if(!transient)throw error;
+      if(attempt===3)throw new CheckoutError("Checkout is busy. Retry this same checkout attempt.",503);
+      await pause(attempt);
+    }
+  }
+  throw new CheckoutError("Please retry checkout.",503);
+}

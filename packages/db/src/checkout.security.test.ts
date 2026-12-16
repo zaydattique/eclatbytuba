@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {computeLineTotal,computeOrderTotals,normalizeCheckoutItems,normalizePhone,normalizeAddress,normalizeIdempotencyKey,validateEmail,generateOrderNumber,checkoutQuote,resolveCheckoutLine} from "./checkout";
+import {computeLineTotal,computeOrderTotals,normalizeCheckoutItems,normalizePhone,normalizeAddress,normalizeIdempotencyKey,validateEmail,generateOrderNumber,checkoutQuote,resolveCheckoutLine,CheckoutError,retryCheckoutTransaction} from "./checkout";
 test("client amounts and names are discarded; duplicate lines aggregate",()=>{
   assert.deepEqual(normalizeCheckoutItems([{productId:"p1",quantity:1,price:1,name:"fake"},{productId:"p1",quantity:2,shippingCost:0}]),[{productId:"p1",variantId:null,quantity:3}]);
 });
@@ -35,4 +35,29 @@ test("shared line resolver rejects invalid shade, legacy parent, stock and inact
 });
 test("known city/province mismatch is rejected",()=>{
  const a={country:"PK",shippingMethod:"standard",province:"Sindh",city:"Lahore",area:"Gulberg",line1:"House 10 Street 5",fullName:"Test Customer"};assert.throws(()=>normalizeAddress(a));
+});
+
+test("transient retry exhaustion returns safe 503, checks original receipt each time",async()=>{
+ const conflict=new Error("serialization conflict");
+ let runs=0,replays=0;const waits:number[]=[];
+ await assert.rejects(()=>retryCheckoutTransaction(async()=>{runs++;throw conflict;},async()=>{replays++;return null;},e=>e===conflict,async n=>{waits.push(n);}),e=>e instanceof CheckoutError&&e.status===503);
+ assert.equal(runs,4);assert.equal(replays,4);assert.deepEqual(waits,[0,1,2]);
+});
+test("transient or domain conflict recovers exactly the committed receipt",async()=>{
+ for(const error of [new Error("serialization conflict"),new CheckoutError("Insufficient stock",409)]){
+  let runs=0;const receipt={id:"committed-order"};
+  const recovered=await retryCheckoutTransaction(async()=>{runs++;throw error;},async()=>receipt,e=>!(e instanceof CheckoutError),async()=>{throw Error("unexpected retry");});
+  assert.equal(recovered,receipt);assert.equal(runs,1);
+ }
+});
+test("nonretryable failure is not retried; invalid same-key replay is not hidden",async()=>{
+ const failure=new Error("database failure");let runs=0,replays=0;
+ await assert.rejects(()=>retryCheckoutTransaction(async()=>{runs++;throw failure;},async()=>{replays++;return null;},()=>false),e=>e===failure);
+ assert.equal(runs,1);assert.equal(replays,0);
+ const mismatch=new CheckoutError("Checkout request already used.",409);
+ await assert.rejects(()=>retryCheckoutTransaction(async()=>{throw new Error("conflict");},async()=>{throw mismatch;},()=>true),e=>e===mismatch);
+});
+test("retry succeeds on a subsequent transaction without extra replay",async()=>{
+ let runs=0,replays=0;const result=await retryCheckoutTransaction(async()=>{if(++runs===1)throw Error("conflict");return "success";},async()=>{replays++;return null;},()=>true,async()=>{});
+ assert.equal(result,"success");assert.equal(runs,2);assert.equal(replays,1);
 });

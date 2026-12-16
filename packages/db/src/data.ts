@@ -1,7 +1,7 @@
 import {normalizeCode,discountAmount} from "./discounts";
 import {purchaseMarketing} from "./marketing";
 import { Prisma, OrderStatus } from "@prisma/client";
-import { CheckoutError, normalizeCheckoutItems, normalizeIdempotencyKey, normalizePhone, normalizeAddress, validateEmail, checkoutFingerprint, computeLineTotal, computeOrderTotals, generateOrderNumber, resolveCheckoutLine, checkoutQuote, QuoteChangedError } from "./checkout";
+import { CheckoutError, normalizeCheckoutItems, normalizeIdempotencyKey, normalizePhone, normalizeAddress, validateEmail, checkoutFingerprint, computeLineTotal, computeOrderTotals, generateOrderNumber, resolveCheckoutLine, checkoutQuote, QuoteChangedError, retryCheckoutTransaction } from "./checkout";
 
 export async function createOrder(input:{email:unknown;phone:unknown;shippingAddress:unknown;items:unknown;paymentMethod:unknown;idempotencyKey:unknown;marketing?:unknown;userAgent?:string;dataset?:string;discountCode?:unknown;quoteToken?:unknown}){
   const {prisma}=await import("./index");
@@ -12,9 +12,7 @@ export async function createOrder(input:{email:unknown;phone:unknown;shippingAdd
   const replay=async()=>{const existing=await prisma.order.findUnique({where:{idempotencyKey},include});if(existing&&existing.requestHash!==requestHash)throw new CheckoutError("Checkout request already used.",409);return existing;};
   const previous=await replay();if(previous)return previous;
   if(process.env.COD_CHECKOUT_ENABLED!=="true")throw new CheckoutError("Please contact us on WhatsApp for help with your order.",503);
-  for(let attempt=0;attempt<4;attempt++){
-    try{
-      return await prisma.$transaction(async tx=>{
+  return retryCheckoutTransaction(()=>prisma.$transaction(async tx=>{
         const rows:Prisma.OrderItemUncheckedCreateWithoutOrderInput[]=[],totals:number[]=[];
         const products=await tx.product.findMany({where:{id:{in:[...new Set(items.map(l=>l.productId))]}},include:{variants:true}});
         const byId=new Map(products.map(p=>[p.id,p]));
@@ -30,22 +28,9 @@ export async function createOrder(input:{email:unknown;phone:unknown;shippingAdd
         }
         const t=computeOrderTotals(totals),discount=await discountAmount(tx,code,t.subtotal,true);if(discount!==quotedDiscount)throw new QuoteChangedError(checkoutQuote(resolved.map(({line,unitMinor})=>({...line,unitMinor})),discount,code));const amount=new Prisma.Decimal(t.total-discount).div(100);
         return tx.order.create({data:{orderNumber:generateOrderNumber(),idempotencyKey,requestHash,email,phone,shippingAddress:address,currency:"PKR",subtotal:new Prisma.Decimal(t.subtotal).div(100),shippingCost:new Prisma.Decimal(t.shippingCost).div(100),total:amount,discount:new Prisma.Decimal(discount).div(100),discountCode:code,items:{create:rows},payments:{create:{amount,method:"cod",currency:"PKR"}},emailJobs:{create:[{kind:"CUSTOMER_CONFIRMATION"},{kind:"MERCHANT_NOTIFICATION"}]},...purchaseMarketing(input.marketing,input.userAgent,input.dataset)},include});
-      },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
-    }catch(e){
-      if(e instanceof Prisma.PrismaClientKnownRequestError&&["P2002","P2034"].includes(e.code)){
-        const existing=await replay();if(existing)return existing;
-        if(attempt===3)throw new CheckoutError("Checkout is busy. Retry this same checkout attempt.",503);
-        await new Promise(resolve=>setTimeout(resolve,15*(2**attempt)+Math.floor(Math.random()*15)));
-        continue;
-      }
-      // A contender may observe depleted stock or a changed quote after this same key committed.
-      // Recover the committed immutable receipt before surfacing a domain error.
-      if(e instanceof CheckoutError){const existing=await replay();if(existing)return existing;}
-      throw e;
-    }
-  }
-  throw new CheckoutError("Please retry checkout.",503);
+      },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable}),replay,e=>e instanceof Prisma.PrismaClientKnownRequestError&&["P2002","P2034"].includes(e.code));
 }
+
 function composeNotes(
   notes?: string | null,
   trackingNumber?: string | null
