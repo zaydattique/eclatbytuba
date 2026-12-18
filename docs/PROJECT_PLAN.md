@@ -343,3 +343,50 @@ Branch `audit-100-phase-2` begins from Phase 1 head `222475286f1ddd6b067e3a92454
 
 ### Audit Phase 3 source handoff — 2026-12-14
 Admin/security source remediation delivered on stacked PR #8. All 100 audit IDs remain tracked. The final build-only verification path and separate explicit migration approval are documented in RELEASE_HANDOFF.md. Local Phase 3 checks: 17 analytics privacy assertions and 8 media tests. Full runtime, browser, backup/restore and Google acceptance remain open; do not deploy before acceptance.
+
+
+### 18 December 2026 — Storefront, guides and organic visibility (partial source checkpoint, not release-ready)
+Base: `f555040f5638e7b210e12b69b90423194c12b8b8`. One draft PR; no production or Google writes. The existing 23 static buying-guide objects plus five bespoke routes make 28 unique guide URLs. The current hub and XML/HTML lists share `guideDirectory`; delivery remains separate. The data-backed guide template moves existing answer sections above cards and uses the existing catalogue price/availability helpers. The confirmed shop-all equivalent redirects permanently to /products. No other legacy path inferred.
+
+Required before completion: isolated production build and mobile/desktop tap-to-feedback and route/image traces; route/action pending feedback and regression tests; reversible CMS migration for every guide including bespoke comparisons; permission-checked draft/publish/preview/unpublish/archive/restore and conflict controls; stable product/variant links; shared database publication eligibility including both XML endpoints, hub, HTML sitemap and related links; exact published lastmod; true 404 tests; genuine product photos and pack evidence; complete pre/post acceptance. No global caching or prefetch changes until instrumented baseline. No release until all build/type/lint/DB/browser acceptance is evidenced. In this session Git clone could not resolve github.com, pnpm was unavailable, the GSC connector is not connected, live URLs were not readable through the public lookup, and the exact private video could not be located. Source inventory checks are not HTTP or runtime tests. Do not deploy or merge this draft.
+
+#### Editorial queue (owner edits in CMS after verified migration; no edits published by this PR)
+Owner baseline: Search Console Web /guides/, 8–16 Dec available view, worldwide 97 impressions/2 clicks/21 URL rows, Pakistan 22 impressions/1 click. Exact completed-window Pakistan per-page/query export is unavailable. Seven missing rows cannot be classified individually from the aggregate, except the two inspected URLs below. No penalties, cannibalisation, or ranking conclusions without query evidence. Preserve every URL.
+
+| Guide path | Supplied visibility evidence | Proposed intent/edit |
+|---|---|---|
+| /guides/party-makeup-deals-pakistan | 19 impressions / 0 clicks | Party-specific makeup format; clarify who each deal suits and distinguish from wedding intent. |
+| /guides/mini-capsule-vs-lipstick-set | 12 / 0 | Compare travel/capsule format, verified counts and use, not generic lipstick price. |
+| /guides/rhode-vs-kiko | 8 / 0 | Format comparison, not product price; link canonical product pages and distinct shade guides. |
+| /guides/makeup-kits-under-3000-pakistan | 7 / 1 | Delivered budget including Rs 250; retain winning intent and distinguish from general makeup deals. |
+| /guides/makeup-gifts-pakistan | 3 / 1 | Gift decision hub; link birthday and engagement pages with distinct recipient and occasion intent. |
+| /guides/rhode-lip-peptide-pakistan | Indexed by owner-supplied inspection; no row in supplied window | Buying hub; separate individual product price and tint-vs-set comparison. |
+| /guides/kiko-3d-hydra-pakistan | Indexed by owner-supplied inspection; no row in supplied window | Buying/shade hub; separate product-price and exact shade comparisons. |
+
+Remaining 21 exact URLs, individual visibility/index state unknown in this session. Join to final Pakistan GSC page and query export before prioritising; inspect a representative sample. Target reader intents below derive from the existing guide copy, not measured query demand.
+
+| Guide path | Existing intent to retain/verify |
+|---|---|
+| /guides/kiko-clear-vs-pink-lip-gloss | Kiko 01 Clear vs 05 Pearly Pink lip gloss |
+| /guides/kiko-brun-rose-vs-pearly-mauve | Kiko 21 Brun Rose vs 17 Pearly Mauve |
+| /guides/rhode-lip-tint-vs-peptide-set | Rhode lip tint or four-piece lip peptide set? |
+| /guides/lip-gloss-under-2000-pakistan | Lip gloss under Rs 2,000 in Pakistan |
+| /guides/lip-liner-gloss-combo-pakistan | Buy Lip Liner & Gloss Combo Sets in Pakistan |
+| /guides/pink-vs-brown-beauty-kit | Pink vs Brown Makeup Deal: choose your makeup colour theme |
+| /guides/mini-vs-everyday-glam-kit | Mini Glam Deal vs Everyday Glam Deal: what to buy |
+| /guides/nude-nail-polish-four-vs-five-pack | 4 vs 5 shade nude nail polish sets in Pakistan |
+| /guides/press-on-nails-vs-nail-polish | Press-on nails vs nail polish: choosing a manicure in Pakistan |
+| /guides/bb-cream-vs-skin-tint-vs-foundation | BB cream vs skin tint vs foundation in Pakistan |
+| /guides/makeup-sponge-vs-brush | Makeup sponge vs brush: choose an applicator in Pakistan |
+| /guides/liquid-vs-dry-eyeliner-pakistan | Liquid vs dry eyeliner: eye makeup formats in Pakistan |
+| /guides/eye-makeup-under-1500-delivered | Eye makeup under Rs 1,500 including delivery in Pakistan |
+| /guides/makeup-tools-under-1000-delivered | Makeup tools under Rs 1,000 delivered in Pakistan |
+| /guides/kiko-golden-red-vs-amaryllis-red | Kiko 11 Golden Red vs 12 Pearly Amaryllis Red |
+| /guides/three-vs-nine-piece-lip-combo | 3-piece gloss liner oil set vs 9-piece lip essentials bundle |
+| /guides/wedding-full-makeup-deals-pakistan | Wedding & Full Makeup Deals in Pakistan |
+| /guides/birthday-makeup-gifts-pakistan | Birthday Makeup Gifts & Deals in Pakistan |
+| /guides/engagement-makeup-gifts-pakistan | Engagement Makeup Gifts & Deals in Pakistan |
+| /guides/lip-sets-under-2000 | Lip sets under Rs 2000 |
+| /guides/everyday-glam-kit | Everyday Glam Deal |
+
+XQM exact-price query: 83 impressions / 0 clicks in owner baseline. Existing PDP price/COD is not evidence of photo authenticity or shade completeness. Request genuine pack assets, verified count/size/shades for XQM, Emelie powders/foundation, press-on nails and Rhode set before updating factual copy. Do not assume filenames prove AI provenance. No catalogue/merchant edits. No GSC requests or settings changes.

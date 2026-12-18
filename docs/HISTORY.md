@@ -225,3 +225,7 @@ Owner log for 09539f6 confirms 46 Merchant, 27 discovery, 17 privacy, 8 media, 6
 
 ### Isolated VPS lint follow-up
 Owner log for dcae9a8 confirms all three explicit TypeScript checks reached completion. Admin ESLint rejected three literal JSX apostrophes in MerchantBatch.tsx; corrected in a891124. Image warnings are nonblocking. Web lint and full build/HTTP acceptance still require rerun; no production changes, no gate bypass.
+
+
+## 2026-12-18 — Guide inventory and answer-first source checkpoint
+On one draft branch from f555040, consolidate the 28 legacy guide paths in the existing buying-guide source for the hub, main XML and HTML sitemap; preserve guide text and bespoke routes. The data-backed template moves existing answer content above product cards and uses shared catalogue price/availability helpers. Add the exact shop-all redirect and a source inventory regression in isolated build scripts. No merchant, order, production or Google changes. Source inventory verified by comparing existing hub/sitemap literal paths and 23 JSON guide entries; full regression, migration, CMS, image sitemap publication workflow and navigation trace remain pending. See PROJECT_PLAN for blockers and editorial queue.

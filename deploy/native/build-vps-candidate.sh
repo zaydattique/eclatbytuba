@@ -59,6 +59,7 @@ pnpm db:seed
 pnpm --filter @eclat/db exec tsx ../../scripts/auth-check.ts
 pnpm --filter @eclat/db exec tsx ../../scripts/merchant-rules-check.ts
 pnpm --filter @eclat/db exec tsx ../../scripts/shop-discovery-check.ts
+pnpm --filter @eclat/db exec tsx ../../scripts/guide-registry-check.ts
 pnpm --filter @eclat/db exec tsx ../../scripts/analytics-privacy-check.ts
 /usr/bin/python3 scripts/media-sanitizer-check.py
 pnpm --filter @eclat/db exec tsx ../../scripts/shared-rate-limit-check.ts

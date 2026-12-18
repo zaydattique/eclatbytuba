@@ -1,4 +1,4 @@
-import {buyingGuides} from "@/lib/buying-guides";
+import {guideDirectory} from "@/lib/buying-guides";
 import Link from "next/link";
 import {cities} from "@/lib/delivery-cities";
 import { siteConfig } from "@eclat/config";
@@ -26,7 +26,7 @@ export default async function HtmlSitemapPage() {
 
       <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">Main</h2>
       <ul className="mt-2 space-y-1 text-sm text-[#C45C7A]">
-        {["/", "/products", "/collections", "/about", "/shipping", "/returns", "/contact", "/privacy", "/terms", "/guides", "/delivery", "/guides/rhode-vs-kiko"].map(
+        {["/", "/products", "/collections", "/about", "/shipping", "/returns", "/contact", "/privacy", "/terms", "/guides", "/delivery"].map(
           (p) => (
             <li key={p}>
               <Link href={p} className="underline">
@@ -50,27 +50,7 @@ export default async function HtmlSitemapPage() {
 
       <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">Guides</h2>
       <ul className="mt-2 space-y-1 text-sm text-[#C45C7A]">
-        {buyingGuides.map(g=><li key={g.slug}><Link href={"/guides/"+g.slug} className="underline">{g.title}</Link></li>)}
-        <li>
-          <Link href="/guides/rhode-lip-peptide-pakistan" className="underline">
-            Rhode Lip Peptide Pakistan
-          </Link>
-        </li>
-        <li>
-          <Link href="/guides/kiko-3d-hydra-pakistan" className="underline">
-            Kiko 3D Hydra Pakistan
-          </Link>
-        </li>
-        <li>
-          <Link href="/guides/lip-sets-under-2000" className="underline">
-            Lip sets under Rs 2000
-          </Link>
-        </li>
-        <li>
-          <Link href="/guides/everyday-glam-kit" className="underline">
-            Everyday Glam Kit
-          </Link>
-        </li>
+        {guideDirectory.map(g=><li key={g.slug}><Link href={g.href} className="underline">{g.title}</Link></li>)}
       </ul>
 
       <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">Delivery by city</h2>

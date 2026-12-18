@@ -1,4 +1,4 @@
-import {buyingGuides} from "@/lib/buying-guides";
+import {guideDirectory} from "@/lib/buying-guides";
 import { MetadataRoute } from "next";
 import { siteConfig } from "@eclat/config";
 import { getAllProducts, getCategories } from "@/lib/products";
@@ -9,8 +9,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteConfig.url;
 
   const staticPages: MetadataRoute.Sitemap = [
- ...buyingGuides.map(g=>({url:base+"/guides/"+g.slug})),
-    {url:base+"/delivery"}, {url:base+"/guides/rhode-vs-kiko"}, ...cities.map(c=>({url:base+"/delivery/"+c.slug})),
+ ...guideDirectory.map(g=>({url:base+g.href})),
+    {url:base+"/delivery"}, ...cities.map(c=>({url:base+"/delivery/"+c.slug})),
     { url: base, changeFrequency: "daily", priority: 1 },
     { url: `${base}/collections`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${base}/products`, changeFrequency: "daily", priority: 0.95 },
@@ -22,30 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/terms`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${base}/site-map`, changeFrequency: "weekly", priority: 0.4 },
     { url: `${base}/guides`, changeFrequency: "weekly", priority: 0.8 },
-    {
-      url: `${base}/guides/rhode-lip-peptide-pakistan`,
-      
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${base}/guides/kiko-3d-hydra-pakistan`,
-      
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${base}/guides/lip-sets-under-2000`,
-      
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${base}/guides/everyday-glam-kit`,
-      
-      changeFrequency: "weekly",
-      priority: 0.75,
-    },
+
   ];
 
   {

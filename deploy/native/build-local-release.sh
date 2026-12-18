@@ -51,6 +51,7 @@ pnpm db:migrate
 pnpm db:seed
 pnpm db:seed
 pnpm --filter @eclat/db exec tsx ../../scripts/auth-check.ts
+pnpm --filter @eclat/db exec tsx ../../scripts/guide-registry-check.ts
 python3 -m unittest discover -s packages/emails/src -p test_smtp.py
 pnpm --filter @eclat/db exec tsx src/marketing.test.ts
 pnpm --filter @eclat/db test:checkout
