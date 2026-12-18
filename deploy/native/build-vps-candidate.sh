@@ -60,6 +60,7 @@ pnpm db:seed
 pnpm --filter @eclat/db exec tsx ../../scripts/auth-check.ts
 pnpm --filter @eclat/db exec tsx ../../scripts/merchant-rules-check.ts
 pnpm --filter @eclat/db exec tsx ../../scripts/shop-discovery-check.ts
+pnpm --filter @eclat/db exec tsx ../../scripts/guide-registry-check.ts
 pnpm --filter @eclat/db exec tsx ../../scripts/analytics-privacy-check.ts
 /usr/bin/python3 scripts/media-sanitizer-check.py
 pnpm --filter @eclat/db exec tsx ../../scripts/shared-rate-limit-check.ts
@@ -89,13 +90,14 @@ for i in {1..45}; do
 done
 curl -fsS http://127.0.0.1:13300/api/health >/dev/null
 python3 scripts/seo-smoke.py http://127.0.0.1:13300
-kill "$web"; wait "$web" || true; web=""
 (cd apps/admin; exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 13301) > "$work/admin.log" 2>&1 &
 admin=$!
 for i in {1..45}; do kill -0 "$admin"; curl -fsS --max-time 2 http://127.0.0.1:13301/login >/dev/null && break; sleep 1; done
 curl -fsS http://127.0.0.1:13301/login >/dev/null
 python3 scripts/merchant-batch-smoke.py
 python3 scripts/admin-security-smoke.py
+python3 scripts/guide-publication-smoke.py
+kill "$web"; wait "$web" || true; web=""
 kill "$admin"; wait "$admin" || true; admin=""
 # Restart only the disposable web server with the synthetic approved offer.
 (cd apps/web; export COD_CHECKOUT_ENABLED=true GOOGLE_MERCHANT_FEED_ENABLED=true; exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 13300) > "$work/web.log" 2>&1 &

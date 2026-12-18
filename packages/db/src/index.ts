@@ -76,3 +76,5 @@ export {editorial as catalogEditorial,shoppingNotes,storefrontDescription} from 
 export {requestReviewCode,submitVerifiedReview} from "./review-verification";
 
 export {sharedRateLimit,trustedClientIp,rateBucket} from "./shared-rate-limit";
+export {publicGuides,publicGuide,guideSlug,validateGuide} from "./guides";
+export type {GuideContent} from "./guides";

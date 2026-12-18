@@ -17,6 +17,7 @@ const nextConfig = {
   async redirects() {
     // Legacy Shopify URLs observed in Search Console; preserve relevant destinations.
     return [
+      {source:"/collections/all",destination:"/products",statusCode:301},
       {source:"/collections/eye-makeup",destination:"/collections/eyes",statusCode:301},
       {source:"/pages/eyes",destination:"/collections/eyes",statusCode:301},
       {source:"/collections/lips",destination:"/collections/lip-gloss",statusCode:301},

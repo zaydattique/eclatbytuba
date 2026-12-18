@@ -7,6 +7,7 @@ import {getStoreContent} from "@eclat/db";
 import { siteConfig } from "@eclat/config";
 import {WishlistProvider} from "@/context/WishlistContext";
 import {ShoppingFeedback} from "@/components/ShoppingFeedback";
+import {NavigationFeedback} from "@/components/NavigationFeedback";
 import { CartProvider } from "@/context/CartContext";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -105,7 +106,7 @@ export default async function RootLayout({
           <Suspense fallback={null}>
             <AnalyticsBeacon />
           </Suspense>
-        <ShoppingFeedback/></WishlistProvider></CartProvider>
+        <Suspense fallback={null}><NavigationFeedback/></Suspense><ShoppingFeedback/></WishlistProvider></CartProvider>
       </body>
     </html>
   );

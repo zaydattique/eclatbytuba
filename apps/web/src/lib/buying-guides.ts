@@ -744,3 +744,36 @@ export const buyingGuides=[
   ]
 }
 ] as {slug:string;title:string;desc:string;kind:string;products:string[];category?:string;max?:number;sections:string[][];links:string[][]}[];
+
+// Legacy source registry only. Replace this with the shared published-guide query
+// when the CMS migration is verified; do not add a second public listing.
+export const guideDirectory = [
+  ...buyingGuides.map(g => ({slug:g.slug,title:g.title,blurb:g.desc})),
+  ...[
+  {
+    "slug": "rhode-vs-kiko",
+    "title": "Rhode or Kiko? Find your lip look",
+    "blurb": "Compare prices, formats and delivery costs."
+  },
+  {
+    "slug": "rhode-lip-peptide-pakistan",
+    "title": "Rhode Lip Peptide in Pakistan",
+    "blurb": "Compare the individual lip tint and four-piece set."
+  },
+  {
+    "slug": "kiko-3d-hydra-pakistan",
+    "title": "Kiko 3D Hydra Lipgloss Pakistan",
+    "blurb": "Six shade ideas, current price and delivery."
+  },
+  {
+    "slug": "lip-sets-under-2000",
+    "title": "Lip sets under Rs 2000",
+    "blurb": "Budget soft-gloss sets with COD and Rs 250 shipping."
+  },
+  {
+    "slug": "everyday-glam-kit",
+    "title": "Everyday Glam Deal",
+    "blurb": "What’s inside the Éclat kit and who it’s for."
+  }
+]
+].map(g => ({...g,href:"/guides/"+g.slug}));
