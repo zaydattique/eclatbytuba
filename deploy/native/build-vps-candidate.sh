@@ -38,6 +38,7 @@ stage "Production dependency audit"
 pnpm audit --prod --audit-level high
 python3 scripts/prepare-fonts.py
 for script in deploy/native/*.sh; do bash -n "$script"; done
+python3 scripts/release-lock-smoke.py
 python3 -m compileall -q scripts deploy/native
 pass=$(python3 -c 'import secrets;print(secrets.token_hex(24))')
 (umask 077; printf '%s\n' "$pass" > "$work/password")
@@ -66,6 +67,7 @@ pnpm --filter @eclat/db exec tsx ../../scripts/shared-rate-limit-check.ts --seco
 python3 -m unittest discover -s packages/emails/src -p test_smtp.py
 pnpm --filter @eclat/db exec tsx src/marketing.test.ts
 pnpm --filter @eclat/db test:checkout
+pnpm --filter @eclat/db exec tsx ../../scripts/release-revision-check.ts
 pnpm --filter @eclat/db exec tsc --noEmit
 pnpm --filter @eclat/web exec tsc --noEmit
 pnpm --filter @eclat/admin exec tsc --noEmit
@@ -102,6 +104,8 @@ for i in {1..45}; do kill -0 "$web"; curl -fsS --max-time 2 http://127.0.0.1:133
 curl -fsS http://127.0.0.1:13300/api/health >/dev/null
 python3 scripts/merchant-canary-smoke.py
 python3 scripts/checkout-recovery-smoke.py
+# Optional workstation Chromium gate; never download a browser on the production VPS.
+if [[ "${ECLAT_RUN_BROWSER_QA:-0}" == 1 ]]; then python3 scripts/checkout-browser-smoke.py; else echo "Browser QA not run; execute separately on the isolated QA workstation."; fi
 kill "$web"; wait "$web" || true; web=""
 export COD_CHECKOUT_ENABLED=true
 pnpm --filter @eclat/db exec tsx src/checkout.integration.test.ts
