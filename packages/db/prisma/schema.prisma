@@ -431,3 +431,15 @@ model RateLimitBucket {
   @@index([expiresAt])
   @@map("rate_limit_buckets")
 }
+
+model Guide {
+  slug String @id
+  draft Json
+  published Json?
+  publishedAt DateTime?
+  updatedAt DateTime @updatedAt
+  version Int @default(1)
+  archived Boolean @default(false)
+
+  @@map("guides")
+}

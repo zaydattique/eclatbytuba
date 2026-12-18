@@ -1,4 +1,4 @@
-import {guideDirectory} from "@/lib/buying-guides";
+import {publicGuides} from "@eclat/db";
 import Link from "next/link";
 import { siteConfig } from "@eclat/config";
 import type { Metadata } from "next";
@@ -11,7 +11,9 @@ export const metadata: Metadata = {
 };
 
 
-export default function GuidesIndexPage() {
+export const dynamic="force-dynamic";
+export default async function GuidesIndexPage() {
+ const guideDirectory=await publicGuides();
   return (
     <main className="mx-auto max-w-5xl px-3 py-4 sm:px-5">
       <h1 className="text-3xl font-semibold text-[#2D2A2B]">
@@ -29,7 +31,7 @@ export default function GuidesIndexPage() {
             <Link href={g.href} className="text-base font-semibold text-[#C45C7A]">
               {g.title}
             </Link>
-            <p className="mt-1 text-sm text-[#6B5E62]">{g.blurb}</p>
+            <p className="mt-1 text-sm text-[#6B5E62]">{g.desc}</p>
           </li>
         ))}
       </ul>

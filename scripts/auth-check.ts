@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
-import {merchantPhotoUrl,validMerchantGtin} from "../packages/config/src/merchant";
 import {pbkdf2Sync} from "node:crypto";
 import {authenticateAdmin,createSessionToken,verifySessionToken} from "../packages/auth/src/index";
 async function main(){
- assert.ok(merchantPhotoUrl("/media/uploads/sample.jpg"));
+ // The HTTP listener used by isolated QA is not a valid public merchant origin.
+ process.env.NEXT_PUBLIC_APP_URL="https://eclat.example.test";
+ const {merchantPhotoUrl,validMerchantGtin}=await import("../packages/config/src/merchant");
+ assert.equal(merchantPhotoUrl("/media/uploads/sample.jpg"),"https://eclat.example.test/media/uploads/sample.jpg");
+ assert.equal(merchantPhotoUrl("https://eclat.example.test/media/uploads/sample.jpg"),"https://eclat.example.test/media/uploads/sample.jpg");
+ assert.equal(merchantPhotoUrl("http://eclat.example.test/media/uploads/sample.jpg"),null);
+ assert.equal(merchantPhotoUrl("http://localhost:3000/media/uploads/sample.jpg"),null);
+ assert.equal(merchantPhotoUrl("http://cdn.shopify.com/s/files/1/0765/0679/1981/files/sample.png"),null);
  assert.ok(merchantPhotoUrl("https://cdn.shopify.com/s/files/1/0765/0679/1981/files/sample.png?v=123"));
  assert.equal(merchantPhotoUrl("https://cdn.shopify.com/s/files/1/0000/0000/0000/files/sample.png"),null);
  assert.equal(merchantPhotoUrl("https://cdn.shopify.com.evil.test/s/files/1/0765/0679/1981/files/sample.png"),null);

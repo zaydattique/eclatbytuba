@@ -1,3 +1,4 @@
+import {publicGuides} from "@eclat/db";
 import {merchantReturnPolicy,merchantShippingDetails,verifiedIdentity} from "@/lib/merchant-schema";
 import {RecentlyViewed} from "@/components/RecentlyViewed";
 import {available,lowestPrice,complementary,priceRange} from "@/lib/shop-discovery";
@@ -11,7 +12,7 @@ import { ProductGallery } from "./ProductGallery";
 
 import { ReviewsSection } from "./ReviewsSection";
 import {ProductCard,FavouriteButton} from "@/components/StoreProductCard";
-import { siteConfig, merchantListingDescription, merchantPack, merchantPackDescription } from "@eclat/config";
+import { siteConfig, merchantListingDescription, merchantPack } from "@eclat/config";
 import {
   buildSeoTitle,
   buildSeoDescription,
@@ -116,6 +117,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const stats={count:reviews.length,average:reviews.length?reviews.reduce((n,r)=>n+r.rating,0)/reviews.length:0};
   const reviewMarkup=reviews.filter(r=>r.authorName?.trim()&&(r.body?.trim()||r.title?.trim())).slice(0,10).map(r=>({"@type":"Review",author:{"@type":"Person",name:r.authorName!.trim()},datePublished:r.createdAt.slice(0,10),reviewRating:{"@type":"Rating",ratingValue:r.rating,bestRating:5,worstRating:1},...(r.title?{name:r.title}:{}),...(r.body?{reviewBody:r.body}:{})}));
   const reviewSchema={...(stats.count?{aggregateRating:{"@type":"AggregateRating",ratingValue:stats.average,reviewCount:stats.count}}:{}),...(reviewMarkup.length?{review:reviewMarkup}:{})};
+  const guidePaths=new Set((await publicGuides()).map(g=>g.slug));
   const advice=collectionAdvice[product.category?.slug||""];
   const answerFirst=buildAnswerFirst(seoProduct),longCopy=buildLongDescription(seoProduct),productUrl=productCanonical(product.slug);
   const checkoutEnabled=process.env.COD_CHECKOUT_ENABLED==="true";
@@ -228,7 +230,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
             {product.name}
           </h1><FavouriteButton slug={product.slug} productId={product.id} price={Number(product.price)}/></div>
 
-          <p className="mt-2 text-sm leading-relaxed text-[#2D2A2B]">{answerFirst}</p>{pack&&<p className="mt-2 text-sm leading-relaxed text-[#2D2A2B]">{merchantPackDescription(pack)}</p>}
+          <p className="mt-2 text-sm leading-relaxed text-[#2D2A2B]">{answerFirst}</p>{pack&&<details className="mt-2 rounded-lg border border-[#EAD2DA] bg-white p-2" open><summary className="text-sm font-semibold">What is included</summary><ul className="mt-1 space-y-1 text-sm">{pack.items.map((item,i)=><li key={i}>{item.quantity} × {item.name}{item.size?" · "+item.size:""}{item.shade?" · "+item.shade:""}</li>)}</ul>{pack.shadeMode!=="not_applicable"&&<p className="mt-1 text-xs">{pack.shadeMode==="assorted"?"Shades are assorted.":"Shades are fixed."}</p>}</details>}
 
           <a href="#reviews" className="mt-2 inline-flex w-fit items-center gap-2 text-sm text-[#792845] underline underline-offset-2"><span aria-hidden="true">{stats.count?"★":"☆☆☆☆☆"}</span>{stats.count?stats.average.toFixed(1)+" / 5 · "+stats.count+" reviews":"0 reviews · Share your experience"}</a>
 
@@ -275,9 +277,9 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Product details & care</summary><article className="mt-2 space-y-1.5">{renderMarkdownish(longCopy.split("\n\n").filter(x=>x!==answerFirst&&!x.startsWith("Standard delivery is")).join("\n"))}</article></details>
         {faqs.length>0&&<details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">About this product</summary><div className="mt-2 space-y-2">{faqs.map(f=><div key={f.question}><p className="text-sm font-semibold">{f.question}</p><p className="text-sm leading-relaxed text-[#6B5E62]">{f.answer}</p></div>)}</div></details>}
         <details className="py-3"><summary className="cursor-pointer text-sm font-semibold text-[#792845]">Delivery & returns</summary><p className="mt-2 text-sm">TCS delivery Monday to Saturday. Punjab: 1–2 working days; other provinces: 2–4 working days (estimated). Rs 250 per order. Cash on delivery. Unused products may be returned within 7 days, subject to the returns policy. <Link prefetch={false} href="/shipping" className="underline">Delivery details</Link> · <Link prefetch={false} href="/returns" className="underline">Returns policy</Link> · <Link prefetch={false} href="/contact" className="underline">Get help</Link></p></details>
-        {advice&&<Link prefetch={false} href={"/guides/"+advice.guide} className="block py-3 text-sm font-semibold text-[#792845] underline">{advice.label} →</Link>}
-        {product.slug.includes("kiko")&&<Link prefetch={false} href="/guides/kiko-brun-rose-vs-pearly-mauve" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare gloss shades →</Link>}
-        {product.slug.includes("rhode")&&<Link prefetch={false} href="/guides/rhode-lip-tint-vs-peptide-set" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare lip sets →</Link>}
+        {advice&&guidePaths.has(advice.guide)&&<Link prefetch={false} href={"/guides/"+advice.guide} className="block py-3 text-sm font-semibold text-[#792845] underline">{advice.label} →</Link>}
+        {product.slug.includes("kiko")&&guidePaths.has("kiko-brun-rose-vs-pearly-mauve")&&<Link prefetch={false} href="/guides/kiko-brun-rose-vs-pearly-mauve" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare gloss shades →</Link>}
+        {product.slug.includes("rhode")&&guidePaths.has("rhode-lip-tint-vs-peptide-set")&&<Link prefetch={false} href="/guides/rhode-lip-tint-vs-peptide-set" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare lip sets →</Link>}
       </section>
       <ReviewsSection key={product.id} productId={product.id} reviews={reviews} stats={stats} />
 

@@ -82,12 +82,22 @@ def main():
             absence=identity.get("noIdentifiers") is True
             if (g and not gtin(g)) or (mpn and (not brand or len(mpn)>70 or re.search(r"[<>]",mpn))) or (absence and (g or mpn)) or (not absence and not (g or mpn)):
                 missing.append("GTIN/MPN or confirmed absence")
-            if missing:issues.update(missing);totals.update(missing)
-            else:ready+=1;eligible.add(oid)
+            if missing:
+                issues.update(missing);totals.update(missing)
+                print("  OFFER BLOCKED",p["slug"],oid,"|","; ".join(missing),"| evidence: actual packaging/identifiers, approved photos and pack manifest as applicable")
+            else:
+                ready+=1;eligible.add(oid)
+                print("  OFFER ELIGIBLE",p["slug"],oid,"| technical readiness only; Google status unknown")
         count+=ready
         print(("READY" if ready==len(options) else "PARTIAL" if ready else "BLOCKED"),p["slug"],str(ready)+"/"+str(len(options)),"|",", ".join(k+" ("+str(v)+")" for k,v in issues.items()))
     print("Expected eligible offers:",count,"/",len(expected))
     print("Missing fields across offers:",dict(totals))
+    catalogue=json.loads(fetch("/catalogue.json"))["products"]
+    by_id={v["id"]:v for v in catalogue}
+    catalogue_ok=len(by_id)==len(catalogue) and set(by_id)==expected
+    if not catalogue_ok:print("Catalogue JSON offer set mismatch")
+    print("Public catalogue offers:",len(catalogue),"eligible in-stock offers:",sum(v["id"] in eligible and v["availability"]=="in_stock" for v in catalogue))
+    pending=False
     try:
         root=ET.fromstring(fetch("/feeds/google.xml"))
         items=root.findall("./channel/item")
@@ -95,10 +105,7 @@ def main():
         ids=set(listed)
         feed_ok=bool(ids) and None not in ids and len(ids)==len(listed) and ids==eligible
         if len(ids)!=len(listed):print("Duplicate live feed IDs")
-        catalogue=json.loads(fetch("/catalogue.json"))["products"]
-        by_id={v["id"]:v for v in catalogue}
-        if len(by_id)!=len(catalogue) or set(by_id)!=expected:
-            print("Catalogue JSON offer set mismatch");feed_ok=False
+        if not catalogue_ok:feed_ok=False
         ns={"g":"http://base.google.com/ns/1.0"}
         for item in items:
             def g(key):return item.findtext("g:"+key,namespaces=ns)
@@ -112,7 +119,10 @@ def main():
         for oid in sorted(eligible-ids):print("MISSING FEED ID",oid)
         for oid in sorted(ids-eligible,key=str):print("UNEXPECTED FEED ID",oid)
         print("Live feed offers:",len(ids),"missing expected IDs:",len(eligible-ids),"unexpected IDs:",len(ids-eligible))
-    except urllib.error.HTTPError as e:print("Live Merchant feed HTTP",e.code)
+    except urllib.error.HTTPError as e:
+        print("Live Merchant feed HTTP",e.code)
+        pending=e.code==503 and not eligible and e.read(128).decode("utf-8",errors="replace").strip()=="No eligible products"
+        if pending:print("Merchant pending: zero eligible offers. No Google submission or approval implied.")
     print("This is technical coverage and catalogue eligibility, not Google's indexed-page count or acceptance.")
-    if paths-sitemap or paths-links.paths or (args.require_all and (not expected or expected!=eligible or not feed_ok or totals)):raise SystemExit(1)
+    if paths-sitemap or paths-links.paths or not catalogue_ok or not (feed_ok or pending) or (args.require_all and (not expected or expected!=eligible or not feed_ok or totals)):raise SystemExit(1)
 if __name__=="__main__":main()

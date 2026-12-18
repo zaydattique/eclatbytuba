@@ -52,6 +52,8 @@ pnpm db:seed
 pnpm db:seed
 pnpm --filter @eclat/db exec tsx ../../scripts/auth-check.ts
 pnpm --filter @eclat/db exec tsx ../../scripts/guide-registry-check.ts
+pnpm --filter @eclat/db exec tsx ../../scripts/release-revision-check.ts
+python3 scripts/release-lock-smoke.py
 python3 -m unittest discover -s packages/emails/src -p test_smtp.py
 pnpm --filter @eclat/db exec tsx src/marketing.test.ts
 pnpm --filter @eclat/db test:checkout
@@ -88,6 +90,7 @@ curl -fsS http://127.0.0.1:3301/login >/dev/null
 test "$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3301/api/reviews)" = 401
 cookie=$(python3 scripts/local-admin-login.py)
 python3 scripts/admin-workflow-smoke.py "$cookie"
+ECLAT_GUIDE_WEB_PORT=3300 ECLAT_GUIDE_ADMIN_PORT=3301 python3 scripts/guide-publication-smoke.py
 unset cookie
 kill "$admin"; wait "$admin" || true; admin=""
 stop_web

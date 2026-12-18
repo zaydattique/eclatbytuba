@@ -1,4 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
+import {isDeepStrictEqual} from "node:util";
 import {prisma,getProducts,getProductById,CheckoutError,Prisma} from "@eclat/db";
 import {merchantPhotoUrl,merchantIdentity,merchantBrand,merchantDistinctPhotos,merchantPack,merchantPackRequired} from "@eclat/config";
 import {requireAdminSession} from "@/lib/access";
@@ -36,25 +37,36 @@ export async function PUT(req:NextRequest){
    const p=await tx.product.findUnique({where:{id:b.id},include:{variants:true}});if(!p)throw new CheckoutError("Product not found.",404);
    if(b.slug!==p.slug)bad("Existing product URLs are locked during migration.");
    if(p.updatedAt.getTime()!==expected.getTime())throw new CheckoutError("Product or stock changed. Reload before saving.",409);
-   if(!Array.isArray(b.variants)||b.variants.length!==p.variants.length||new Set(b.variants.map((v:{id:string})=>v.id)).size!==p.variants.length)bad("Reload the shade list.");
+   const sparse=b.variantPatch===true;
+   if(!Array.isArray(b.variants)||(!sparse&&b.variants.length!==p.variants.length)||b.variants.length>p.variants.length||b.variants.some((v:unknown)=>!record(v)||typeof v.id!=="string")||new Set(b.variants.map((v:{id:string})=>v.id)).size!==b.variants.length)bad("Reload the shade list.");
+   const shadeChanges:{id:string;fields:string[];before:number;after:number}[]=[];
    for(const v of b.variants){
      const original=p.variants.find(x=>x.id===v.id);if(!original)throw new CheckoutError("Unknown shade.");
-     if(v.imageUrl&&v.imageUrl!==original.imageUrl&&!merchantPhotoUrl(v.imageUrl))bad("New shade photos must use approved catalogue media URLs.");
-     const result=await tx.productVariant.updateMany({where:{id:v.id,productId:p.id,updatedAt:version(v.expectedUpdatedAt)},data:{inventory:stock(v.inventory),price:v.price===""||v.price===null?null:price(v.price),...(v.imageUrl!==undefined?{imageUrl:v.imageUrl?images([v.imageUrl])[0]:null}:{})}});
+     const expectedShade=version(v.expectedUpdatedAt);
+     const inventory=v.inventory===undefined&&sparse?original.inventory:stock(v.inventory);
+     const shadePrice=v.price===undefined&&sparse?(original.price===null?null:Number(original.price)):v.price===""||v.price===null?null:price(v.price);
+     const imageUrl=v.imageUrl===undefined?original.imageUrl:v.imageUrl?images([v.imageUrl])[0]:null;
+     if(imageUrl&&imageUrl!==original.imageUrl&&!merchantPhotoUrl(imageUrl))bad("New shade photos must use approved catalogue media URLs.");
+     const data={...(inventory!==original.inventory?{inventory}:{}),...(shadePrice!==(original.price===null?null:Number(original.price))?{price:shadePrice}:{}),...(imageUrl!==original.imageUrl?{imageUrl}:{})};
+     if(!Object.keys(data).length)continue;
+     if(expectedShade.getTime()!==original.updatedAt.getTime())throw new CheckoutError("Shade stock or media changed. Reload before saving.",409);
+     const result=await tx.productVariant.updateMany({where:{id:v.id,productId:p.id,updatedAt:expectedShade},data});
      if(result.count!==1)throw new CheckoutError("Shade stock changed. Reload before saving.",409);
+     shadeChanges.push({id:v.id,fields:Object.keys(data),before:original.inventory,after:inventory});
    }
    if(b.categoryId!==undefined&&b.categoryId!==null&&(typeof b.categoryId!=="string"||!await tx.category.findUnique({where:{id:b.categoryId}})))bad("Unknown collection.");
-   const metadata:Prisma.JsonObject=p.metadata&&typeof p.metadata==="object"&&!Array.isArray(p.metadata)?{...p.metadata}:{};if(b.seoTitle!==undefined)metadata.customSeoTitle=seoText(b.seoTitle,85);if(b.seoDescription!==undefined)metadata.customSeoDescription=seoText(b.seoDescription,160);
+   const metadata:Prisma.JsonObject=p.metadata&&typeof p.metadata==="object"&&!Array.isArray(p.metadata)?{...p.metadata}:{};if(b.seoTitle!==undefined){const v=seoText(b.seoTitle,85);if(v!==String(metadata.customSeoTitle??""))metadata.customSeoTitle=v;}if(b.seoDescription!==undefined){const v=seoText(b.seoDescription,160);if(v!==String(metadata.customSeoDescription??""))metadata.customSeoDescription=v;}
    const nextImages=images(b.images),nextName=name(b.name),nextDescription=description(b.description);
    if(nextImages.some(x=>!p.images.includes(x)&&!merchantPhotoUrl(x)))bad("New photos must use approved catalogue media URLs.");
    if(nextDescription!==p.description){if(nextDescription.trim())metadata.customProductDescription=nextDescription;else delete metadata.customProductDescription;}
-   const identityChanged=nextName!==p.name||nextDescription!==p.description||JSON.stringify(nextImages)!==JSON.stringify(p.images)||p.variants.some(v=>{const incoming=b.variants.find((x:{id:string})=>x.id===v.id);return incoming?.imageUrl!==undefined&&(incoming.imageUrl||null)!==v.imageUrl});
+   const identityChanged=nextName!==p.name||nextDescription!==p.description||!isDeepStrictEqual(nextImages,p.images)||shadeChanges.some(v=>v.fields.includes("imageUrl"))||(b.categoryId!==undefined&&b.categoryId!==p.categoryId);
    if(identityChanged){metadata.discoveryApproved=false;if(record(metadata.merchant))metadata.merchant={...metadata.merchant,approved:false} as Prisma.JsonObject;}
    if(b.discovery!==undefined){
      if(actor.role!=="SUPER_ADMIN")throw new CheckoutError("Only the store owner can approve product identity.",403);
      const d=b.discovery;
      if(!record(d)||typeof d.approved!=="boolean"||typeof d.merchantApproved!=="boolean"||typeof d.brand!=="string"||d.brand.length>100||/[<>]/.test(d.brand))bad("Invalid discovery approval.");
      if(d.merchantApproved&&!d.approved)bad("Approve factual product identity first.");
+     if(identityChanged&&d.approved)bad("Save product identity or image changes first, then reload and approve the evidence separately.");
      const active=p.variants.filter(v=>v.isActive);
      const ids:Record<string,{gtin:string;mpn:string;noIdentifiers:boolean}>={};
      let base={gtin:"",mpn:"",noIdentifiers:false};
@@ -67,11 +79,27 @@ export async function PUT(req:NextRequest){
          else {base=identifier(d.base);if(!merchantIdentity(base,String(d.brand).trim()))bad("Enter a verified GTIN or MPN, or confirm that neither exists.");}
        }
      }
-     metadata.brand=String(d.brand).trim();metadata.unbranded=d.unbranded===true&&!String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={...(record(metadata.merchant)?metadata.merchant:{}),approved:d.merchantApproved===true,condition:"new",...base,variants:ids} as Prisma.JsonObject;
+     metadata.brand=String(d.brand).trim();metadata.unbranded=d.unbranded===true&&!String(d.brand).trim();metadata.discoveryApproved=d.approved===true;metadata.merchant={...(record(metadata.merchant)?metadata.merchant:{}),approved:d.merchantApproved===true,condition:"new",...(d.merchantApproved?{...base,variants:ids}:{})} as Prisma.JsonObject;
    }
-   const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:{name:nextName,price:price(b.price),compareAtPrice:b.compareAtPrice?price(b.compareAtPrice):null,description:nextDescription,metadata:metadata as Prisma.InputJsonValue,...(b.categoryId!==undefined?{categoryId:b.categoryId}:{}),isActive:b.isActive===true,isFeatured:b.isFeatured===true,images:nextImages,...(p.variants.length?{}:{inventory:stock(b.inventory)})}});
-   if(result.count!==1)throw new CheckoutError("Product or stock changed. Reload before saving.",409);
-   await tx.adminAudit.create({data:{actor:actor.id,action:"PRODUCT_UPDATE",target:p.id,detail:{discoveryApproval:metadata.discoveryApproved===true,oldStock:p.inventory,newStock:p.variants.length?p.inventory:stock(b.inventory),shades:p.variants.map(v=>({id:v.id,before:v.inventory,after:stock(b.variants.find((x:{id:string})=>x.id===v.id).inventory)}))}}});
+   const nextPrice=price(b.price),nextCompare=b.compareAtPrice?price(b.compareAtPrice):null,nextStock=p.variants.length?p.inventory:stock(b.inventory);
+   const parentData:Prisma.ProductUncheckedUpdateManyInput={
+     ...(nextName!==p.name?{name:nextName}:{}),
+     ...(nextPrice!==Number(p.price)?{price:nextPrice}:{}),
+     ...(nextCompare!==(p.compareAtPrice===null?null:Number(p.compareAtPrice))?{compareAtPrice:nextCompare}:{}),
+     ...(nextDescription!==p.description?{description:nextDescription}:{}),
+     ...(!isDeepStrictEqual(metadata,record(p.metadata)?p.metadata:{})?{metadata:metadata as Prisma.InputJsonValue}:{}),
+     ...(b.categoryId!==undefined&&b.categoryId!==p.categoryId?{categoryId:b.categoryId}:{}),
+     ...((b.isActive===true)!==p.isActive?{isActive:b.isActive===true}:{}),
+     ...((b.isFeatured===true)!==p.isFeatured?{isFeatured:b.isFeatured===true}:{}),
+     ...(!isDeepStrictEqual(nextImages,p.images)?{images:nextImages}:{}),
+     ...(nextStock!==p.inventory?{inventory:nextStock}:{})
+   };
+   const fields=Object.keys(parentData);
+   if(fields.length){
+     const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:parentData});
+     if(result.count!==1)throw new CheckoutError("Product or stock changed. Reload before saving.",409);
+   }
+   if(fields.length||shadeChanges.length)await tx.adminAudit.create({data:{actor:actor.id,action:"PRODUCT_UPDATE",target:p.id,detail:{fields,discoveryApproval:metadata.discoveryApproved===true,...(nextStock!==p.inventory?{oldStock:p.inventory,newStock:nextStock}:{}),shades:shadeChanges}}});
    return tx.product.findUniqueOrThrow({where:{id:p.id},include:{variants:true,category:true}});
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
  return NextResponse.json({product});

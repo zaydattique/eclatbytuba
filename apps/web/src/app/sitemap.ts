@@ -1,4 +1,4 @@
-import {guideDirectory} from "@/lib/buying-guides";
+import {publicGuides} from "@eclat/db";
 import { MetadataRoute } from "next";
 import { siteConfig } from "@eclat/config";
 import { getAllProducts, getCategories } from "@/lib/products";
@@ -7,9 +7,10 @@ import {cities} from "@/lib/delivery-cities";
 export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteConfig.url;
+  const guideDirectory=await publicGuides();
 
   const staticPages: MetadataRoute.Sitemap = [
- ...guideDirectory.map(g=>({url:base+g.href})),
+ ...guideDirectory.map(g=>({url:base+g.href,...(g.lastModified?{lastModified:g.lastModified}:{}),...(g.image?{images:[base+g.image]}:{})})),
     {url:base+"/delivery"}, ...cities.map(c=>({url:base+"/delivery/"+c.slug})),
     { url: base, changeFrequency: "daily", priority: 1 },
     { url: `${base}/collections`, changeFrequency: "weekly", priority: 0.9 },

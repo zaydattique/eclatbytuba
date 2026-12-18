@@ -1,3 +1,4 @@
+import {publicGuides} from "@eclat/db";
 import Link from "next/link";
 import {BeautyArt} from "@/components/BeautyArt";
 import { notFound } from "next/navigation";
@@ -30,6 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CollectionPage({ params }: Props) {
+ const guidePaths=new Set((await publicGuides()).map(g=>g.slug));
   const {slug}=await params;
   const categories = await getCategories();
   const cat = (categories as any[]).find((c) => c.slug === slug);
@@ -129,7 +131,7 @@ export default async function CollectionPage({ params }: Props) {
         </div>
       )}
 
-      {advice&&<section className="mt-4 rounded-xl border border-[#EAD2DA] bg-white p-3"><h2 className="text-base font-semibold text-[#792845]">How to choose {cat.name.toLowerCase()}</h2><p className="mt-1 text-sm leading-relaxed text-[#65535B]">{advice.copy}</p><Link href={"/guides/"+advice.guide} className="mt-2 inline-block text-sm font-semibold text-[#792845] underline">{advice.label} →</Link></section>}
+      {advice&&<section className="mt-4 rounded-xl border border-[#EAD2DA] bg-white p-3"><h2 className="text-base font-semibold text-[#792845]">How to choose {cat.name.toLowerCase()}</h2><p className="mt-1 text-sm leading-relaxed text-[#65535B]">{advice.copy}</p>{guidePaths.has(advice.guide)&&<Link href={"/guides/"+advice.guide} className="mt-2 inline-block text-sm font-semibold text-[#792845] underline">{advice.label} →</Link>}</section>}
     </main>
   );
 }

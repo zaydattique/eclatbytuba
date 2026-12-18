@@ -1,4 +1,4 @@
-import {guideDirectory} from "@/lib/buying-guides";
+import {publicGuides} from "@eclat/db";
 import Link from "next/link";
 import {cities} from "@/lib/delivery-cities";
 import { siteConfig } from "@eclat/config";
@@ -11,7 +11,9 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteConfig.url}/site-map` },
 };
 
+export const dynamic="force-dynamic";
 export default async function HtmlSitemapPage() {
+ const guideDirectory=await publicGuides();
   const [products, categories] = await Promise.all([
     getAllProducts(),
     getCategories(),
