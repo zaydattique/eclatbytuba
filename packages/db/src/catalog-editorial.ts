@@ -134,7 +134,7 @@ export const shoppingNotes:Record<string,string>={
   "she-glam-foundation": "Match foundation to your complexion and undertone. Compare the foundation with the skin tint if you prefer a simpler base routine; confirm the exact product and shade first.",
   "she-glam-tint": "A skin tint is a different base format from foundation. Check its shade and actual coverage description on the packaging before choosing between the two.",
   "makeup-remover-can": "Check whether the particular remover is intended for face, lips or eyes. Use according to its directions rather than assuming it is compatible with every makeup type.",
-  "miss-rose-long-lasting-concealer": "Compare this concealer with the other Miss Rose liquid concealer listing. Check shade, applicator and finish rather than relying on an unverified wear-time claim.",
+  "miss-rose-long-lasting-concealer": "Compare this concealer with the other Miss Rose liquid concealer listing. Choose the shade that suits your skin tone and compare the applicator and finish on each listing.",
   "miss-rose-liquid-concealer": "Choose a liquid concealer for targeted areas of your makeup base. Compare the actual shade and applicator with the long-lasting listing before buying.",
   "flormar-pencil": "The twelve-pencil set provides several lip-defining colours in one order. Check the pack for the exact colours and pencil format before pairing with lipstick.",
   "huxia-beauty-lip-pencil": "Compare the twelve-pencil pack with the Flormar set based on actual colour selection. Choose pencils that coordinate with lip colours you already own.",

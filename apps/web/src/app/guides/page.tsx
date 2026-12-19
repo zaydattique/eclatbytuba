@@ -1,6 +1,6 @@
 import {publicGuides} from "@eclat/db";
 import Link from "next/link";
-import { siteConfig } from "@eclat/config";
+import { siteConfig,guideContributor,resolveGuideAuthor } from "@eclat/config";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -22,6 +22,7 @@ export default async function GuidesIndexPage() {
       <p className="mt-3 text-sm text-[#6B5E62]">
         Compare prices, choose shades and find the right beauty set for your budget.
       </p>
+      {guideDirectory.some(g=>resolveGuideAuthor(g)==="zaid-attique")&&<p className="mt-3 text-sm"><Link className="font-semibold text-[#792845] underline" href={guideContributor.path}>Meet contributor {guideContributor.name} ({guideContributor.byline})</Link></p>}
       <ul className="mt-4 grid gap-2 sm:grid-cols-2">
         {guideDirectory.map((g) => (
           <li

@@ -36,6 +36,19 @@ assert media.is_absolute() and not str(media).startswith("/srv/")
 Image.new("RGB",(16,16),(220,180,190)).save(media/"catalog"/"ci-fixture.webp")
 r=mutate("publish",r["version"]);discovered(True)
 assert "CI guide publication" in call(web,path)[0]
+assert "/authors/zaid-attique" not in call(web,path)[0], "Unassigned guides must not gain a personal byline"
+assert "/authors/zaid-attique" in call(web,"/sitemap.xml")[0]
+profile=call(web,"/authors/zaid-attique")[0]
+assert "ProfilePage" in profile and "Zaid Attique" in profile and path not in profile
+assert "/authors/zaid-attique" in call(web,"/guides/rhode-lip-peptide-pakistan")[0]
+content["author"]="zaid-attique"
+r=mutate("publish",r["version"])
+assert path in call(web,"/authors/zaid-attique")[0]
+assert "Zayd A." in call(web,path)[0]
+content["author"]="store"
+r=mutate("publish",r["version"])
+assert path not in call(web,"/authors/zaid-attique")[0]
+
 old=r["version"];content["title"]="CI unpublished revision"
 r=mutate("save",old);assert "CI unpublished revision" not in call(web,path)[0]
 mutate("publish",old,409)

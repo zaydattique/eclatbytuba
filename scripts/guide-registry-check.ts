@@ -1,3 +1,4 @@
+import "./guide-author-check";
 import {buyingGuides,guideDirectory} from "../apps/web/src/lib/buying-guides";
 const expected=[
   "kiko-clear-vs-pink-lip-gloss",
@@ -45,6 +46,11 @@ async function migration(){
  const rows=await publicGuides();
  assert(rows.length===28,"All migrated guides public");
  for(const r of rows)validateGuide(r);
+ const authorFixture={...rows[0],author:"zaid-attique"};
+ assert(validateGuide(authorFixture).author==="zaid-attique","Author assignment must round-trip");
+ assert(validateGuide({...authorFixture,author:"store"}).author==="store","Store override must round-trip");
+ let invalid=false;try{validateGuide({...authorFixture,author:"unknown-person"})}catch{invalid=true}
+ assert(invalid,"Unrecognised author must be rejected");
  for(const g of buyingGuides){const r=rows.find(x=>x.slug===g.slug);assert(!!r&&g.title===r.title&&g.desc===r.desc&&JSON.stringify(g.sections)===JSON.stringify(r.sections),"Original guide content changed "+g.slug)}
  const first=rows[0],before=await prisma.guide.findUniqueOrThrow({where:{slug:first.slug}});
  try{

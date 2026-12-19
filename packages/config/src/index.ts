@@ -7,3 +7,5 @@ export * from "./shipping";
 export { siteConfig } from "./site";
 
 export * from "./merchant";
+
+export * from "./guide-authors";
