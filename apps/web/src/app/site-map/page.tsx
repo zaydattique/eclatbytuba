@@ -1,7 +1,7 @@
 import {publicGuides} from "@eclat/db";
 import Link from "next/link";
 import {cities} from "@/lib/delivery-cities";
-import { siteConfig } from "@eclat/config";
+import { siteConfig,guideContributor,resolveGuideAuthor } from "@eclat/config";
 import { getAllProducts, getCategories } from "@/lib/products";
 import type { Metadata } from "next";
 
@@ -51,6 +51,7 @@ export default async function HtmlSitemapPage() {
       </ul>
 
       <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">Guides</h2>
+      {guideDirectory.some(g=>resolveGuideAuthor(g)==="zaid-attique")&&<Link className="text-sm underline" href={guideContributor.path}>Guides by {guideContributor.name}</Link>}
       <ul className="mt-2 space-y-1 text-sm text-[#C45C7A]">
         {guideDirectory.map(g=><li key={g.slug}><Link href={g.href} className="underline">{g.title}</Link></li>)}
       </ul>

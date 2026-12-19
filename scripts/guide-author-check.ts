@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {attributedGuideSlugs, guideContributor, guidePerson, isGuideAuthorKey, resolveGuideAuthor} from "../packages/config/src/guide-authors";
+assert.equal(attributedGuideSlugs.size,58);
+assert.equal(resolveGuideAuthor({slug:"rhode-lip-peptide-set-dha-phase-4-lahore"}),"zaid-attique");
+assert.equal(resolveGuideAuthor({slug:"rhode-lip-peptide-pakistan"}),"zaid-attique");
+assert.equal(resolveGuideAuthor({slug:"unrelated-new-guide"}),"store");
+assert.equal(resolveGuideAuthor({slug:"unrelated-new-guide",author:"zaid-attique"}),"zaid-attique");
+assert.equal(resolveGuideAuthor({slug:"rhode-lip-peptide-pakistan",author:"store"}),"store");
+assert.equal(isGuideAuthorKey("unknown-person"),false);
+const p=guidePerson("https://eclatbytuba.store");
+assert.equal(p["@id"],"https://eclatbytuba.store/authors/zaid-attique#person");
+assert.equal(p.name,"Zaid Attique");assert.equal(guideContributor.byline,"Zayd A.");
+assert.ok(p.alternateName.includes("Zayd A."));
+console.log("Guide authorship checks passed: scope, default, explicit override and consistent identity.");
