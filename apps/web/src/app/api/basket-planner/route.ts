@@ -13,8 +13,8 @@ export async function GET(){
     if(stock<1||!Number.isFinite(price)||price<=0||!p.category?.isActive)return [];
     const fact=meta?.editorial?.shadeFacts?.find((f:{id:string})=>f.id===v?.id);
     return [{productId:p.id,variantId:v?.id??null,slug:p.slug,name:p.name,shade:v?.name??null,
-     category:p.category.slug,categoryName:p.category.name,price,stock,
-     image:v?.imageUrl||p.images[0]||null,finish:typeof fact?.finish==="string"?fact.finish:""}];
+     category:p.category.slug,categoryName:p.category.name,price,
+     image:v?.imageUrl||p.images[0]||null,imageKind:v?.imageUrl?"shade":p.images[0]?"product":null,finish:typeof fact?.finish==="string"?fact.finish:""}];
    });
   });
   return NextResponse.json({items,config,shipping:computeOrderTotals([1]).shippingCost/100,asOf:new Date().toISOString(),ordering:process.env.COD_CHECKOUT_ENABLED==="true"},{headers:{"Cache-Control":"no-store"}});

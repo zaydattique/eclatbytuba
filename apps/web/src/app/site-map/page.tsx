@@ -1,4 +1,4 @@
-import {publicGuides} from "@eclat/db";
+import {publicGuides,publishedSeoPages} from "@eclat/db";
 import Link from "next/link";
 import {cities} from "@/lib/delivery-cities";
 import { siteConfig,guideContributor,resolveGuideAuthor } from "@eclat/config";
@@ -13,7 +13,9 @@ export const metadata: Metadata = {
 
 export const dynamic="force-dynamic";
 export default async function HtmlSitemapPage() {
- const guideDirectory=await publicGuides();
+ const editorial=await publishedSeoPages();
+ const indexed=(path:string)=>editorial.get(path)?.published?.indexable!==false;
+ const guideDirectory=(await publicGuides()).filter(g=>indexed(g.href));
   const [products, categories] = await Promise.all([
     getAllProducts(),
     getCategories(),
@@ -28,7 +30,7 @@ export default async function HtmlSitemapPage() {
 
       <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">Main</h2>
       <ul className="mt-2 space-y-1 text-sm text-[#C45C7A]">
-        {["/", "/products", "/collections", "/about", "/shipping", "/returns", "/contact", "/privacy", "/terms", "/guides", "/delivery"].map(
+        {["/basket-planner", "/", "/products", "/collections", "/about", "/shipping", "/returns", "/contact", "/privacy", "/terms", "/guides", "/delivery"].map(
           (p) => (
             <li key={p}>
               <Link href={p} className="underline">
@@ -41,7 +43,7 @@ export default async function HtmlSitemapPage() {
 
       <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">Collections</h2>
       <ul className="mt-2 space-y-1 text-sm text-[#C45C7A]">
-        {(categories as any[]).map((c) => (
+        {(categories as any[]).filter(c=>indexed("/collections/"+c.slug)).map((c) => (
           <li key={c.slug}>
             <Link href={`/collections/${c.slug}`} className="underline">
               {c.name}
@@ -53,16 +55,16 @@ export default async function HtmlSitemapPage() {
       <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">Guides</h2>
       {guideDirectory.some(g=>resolveGuideAuthor(g)==="zaid-attique")&&<Link className="text-sm underline" href={guideContributor.path}>Guides by {guideContributor.name}</Link>}
       <ul className="mt-2 space-y-1 text-sm text-[#C45C7A]">
-        {guideDirectory.map(g=><li key={g.slug}><Link href={g.href} className="underline">{g.title}</Link></li>)}
+        {guideDirectory.map(g=><li key={g.slug}><Link href={g.href} className="underline">{editorial.get(g.href)?.published?.title||g.title}</Link></li>)}
       </ul>
 
       <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">Delivery by city</h2>
-      <ul className="mt-2 space-y-1 text-sm text-[#792845]">{cities.map(c=><li key={c.slug}><Link prefetch={false} href={"/delivery/"+c.slug} className="underline">Makeup delivery in {c.name}</Link></li>)}</ul>
+      <ul className="mt-2 space-y-1 text-sm text-[#792845]">{cities.filter(c=>indexed("/delivery/"+c.slug)).map(c=><li key={c.slug}><Link prefetch={false} href={"/delivery/"+c.slug} className="underline">Makeup delivery in {c.name}</Link></li>)}</ul>
       <h2 className="mt-10 text-lg font-semibold text-[#2D2A2B]">
-        Products ({products.length})
+        Products
       </h2>
       <ul className="mt-2 columns-1 gap-4 text-sm text-[#C45C7A] sm:columns-2">
-        {products.map((p) => (
+        {products.filter(p=>p.metadata?.editorial?.indexable!==false).map((p) => (
           <li key={p.id} className="break-inside-avoid">
             <Link href={`/products/${p.slug}`} className="underline">
               {p.name}
