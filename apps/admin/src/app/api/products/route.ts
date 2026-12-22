@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {isDeepStrictEqual} from "node:util";
+import {randomUUID} from "node:crypto";
 import {prisma,getProducts,getProductById,CheckoutError,Prisma,validateProductEditorial,existingSeoPath} from "@eclat/db";
 import {merchantPhotoUrl,merchantIdentity,merchantBrand,merchantDistinctPhotos,merchantPack,merchantPackRequired} from "@eclat/config";
 import {requireAdminSession} from "@/lib/access";
@@ -132,7 +133,7 @@ export async function PATCH(req:NextRequest){
  if(actor.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only the store owner can approve listings."},{status:403});
  try{
   const raw=await req.text();if(raw.length>200000)bad("Batch too large.");
-  const b=JSON.parse(raw);if(b.action==="productEditorialDraft")return await saveProductEditorialDraft(b,actor.id);if(b.action==="merchantEvidence")return await merchantEvidence(b,actor.id);
+  const b=JSON.parse(raw);if(b.action==="productEditorialDraft")return await saveProductEditorialDraft(b,actor.id);if(b.action==="publishProductEditorial")return await publishProductEditorial(b,actor.id);if(b.action==="merchantEvidence")return await merchantEvidence(b,actor.id);
   if(b.action!=="merchantBatch"||b.confirm!==true||!Array.isArray(b.rows)||!b.rows.length||b.rows.length>100||new Set(b.rows.map((x:any)=>x.id)).size!==b.rows.length)bad("Select and confirm a valid batch.");
   const updated=await prisma.$transaction(async tx=>{
    let offers=0;
@@ -260,10 +261,38 @@ async function saveProductEditorialDraft(b:any,actor:string){
   for(const link of editorial.links)if(!await existingSeoPath(link.path))bad("Linked page does not exist.");
   const key="product-seo-draft:"+product.id,row=await tx.setting.findUnique({where:{key}});
   const prior=row?.value as any;
-  if((prior?.revision??0)!==b.revision)throw new CheckoutError("Draft changed. Reload before saving.",409);
-  const value={title,description:descriptionText,editorial,revision:b.revision+1,baseUpdatedAt:product.updatedAt.toISOString()};
+  if((prior?.revision??0)!==b.revision||(prior?.token??"")!==(b.token??""))throw new CheckoutError("Draft changed. Reload before saving.",409);
+  const value={title,description:descriptionText,editorial,revision:b.revision+1,token:randomUUID(),baseUpdatedAt:product.updatedAt.toISOString()};
   await tx.setting.upsert({where:{key},create:{key,value:value as unknown as Prisma.InputJsonValue},update:{value:value as unknown as Prisma.InputJsonValue}});
   await tx.adminAudit.create({data:{actor,action:"PRODUCT_SEO_DRAFT",target:product.id,detail:{revision:value.revision,snapshot:value as unknown as Prisma.InputJsonValue}}});
   return NextResponse.json({draft:value});
+ },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+}
+
+/** Publish only the saved search fields. Never write price, inventory or offer identity. */
+async function publishProductEditorial(b:any,actor:string){
+ if(typeof b.id!=="string"||typeof b.token!=="string"||!b.token)bad("Save a search draft first.");
+ return prisma.$transaction(async tx=>{
+  const key="product-seo-draft:"+b.id;
+  const [row,product]=await Promise.all([
+   tx.setting.findUnique({where:{key}}),
+   tx.product.findUnique({where:{id:b.id},include:{variants:true}})
+  ]);
+  const draft=row?.value as any;
+  if(!product||!draft||draft.token!==b.token)throw new CheckoutError("Search draft changed. Reload before publishing.",409);
+  if(draft.baseUpdatedAt!==product.updatedAt.toISOString())throw new CheckoutError("Product changed. Reload and save the search draft again.",409);
+  const title=seoText(draft.title,85),description=seoText(draft.description,160);
+  const editorial=productEditorial(draft.editorial,product.images,product.variants.map(v=>v.id));
+  for(const link of editorial.links)if(!await existingSeoPath(link.path))bad("Linked page does not exist: "+link.path);
+  const metadata:Prisma.JsonObject=record(product.metadata)?{...product.metadata} as Prisma.JsonObject:{};
+  if(!editorial.indexable&&record(metadata.merchant)&&metadata.merchant.approved===true)bad("Revoke Merchant approval before disabling indexing.");
+  metadata.customSeoTitle=title;metadata.customSeoDescription=description;
+  metadata.editorial=editorial as unknown as Prisma.JsonObject;
+  const result=await tx.product.updateMany({where:{id:product.id,updatedAt:product.updatedAt},data:{metadata:metadata as Prisma.InputJsonValue}});
+  if(result.count!==1)throw new CheckoutError("Product changed. Reload before publishing.",409);
+  await tx.setting.delete({where:{key}});
+  await tx.adminAudit.create({data:{actor,action:"PRODUCT_SEO_PUBLISH",target:product.id,detail:{snapshot:{title,description,editorial} as unknown as Prisma.InputJsonValue}}});
+  const saved=await tx.product.findUniqueOrThrow({where:{id:product.id},select:{updatedAt:true}});
+  return NextResponse.json({updatedAt:saved.updatedAt},{headers:{"Cache-Control":"no-store"}});
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
 }

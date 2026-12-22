@@ -253,3 +253,9 @@ Reconciled the merged guide contributor release (#11). Added owner-controlled pa
 
 ### Makeup basket and gift planner
 Added a catalogue-backed planner with budget comparisons, shade selection, swaps, server quote recheck before cart addition, anonymous sharing and print. Added owner occasion mappings and reused SEO page editing for public copy, FAQs and internal links. Delivery uses checkout totals. No migrations or external tracking added. Static review only. Runtime acceptance and public verification remain pending.
+
+## Basket planner and search publishing refinement
+
+- Added catalogue-photo occasion and category selection, live basket comparisons and swaps, and pre-add quote validation with an atomic local bag update. Public planner responses omit inventory counts.
+- Aligned guide structured data and sitemap directories with published editorial fields. Added independent owner-controlled product search draft, preview and publish with revision checks.
+- Source review only. Functional, visual and deployment verification remain with the release owner. No production data or checkout rules were changed.

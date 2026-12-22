@@ -9,6 +9,11 @@ import type {ProductEditorial} from "@eclat/db";
 import {VariantManager} from "./VariantManager";
 import { ImageUpload } from "@/components/ImageUpload";
 
+function stable(value:unknown):string{
+ if(Array.isArray(value))return "["+value.map(stable).join(",")+"]";
+ if(value&&typeof value==="object")return "{"+Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>JSON.stringify(k)+":"+stable(v)).join(",")+"}";
+ return JSON.stringify(value)??"null";
+}
 export default function EditProductPage() {
   const router = useRouter();
   const params = useParams();
@@ -25,6 +30,7 @@ export default function EditProductPage() {
   const [initialDiscovery,setInitialDiscovery]=useState(""),[discoveryEdited,setDiscoveryEdited]=useState(false);
   const [variants,setVariants]=useState<{id:string;name:string;inventory:string;price:string;updatedAt:string;imageUrl:string;isActive:boolean}[]>([]);
   const [categories,setCategories]=useState<{id:string;name:string}[]>([]);const [categoryId,setCategoryId]=useState("");
+  const [draftToken,setDraftToken]=useState(""),[savedSearch,setSavedSearch]=useState(""),[canPublish,setCanPublish]=useState(false);
   const [draftRevision,setDraftRevision]=useState(0),[previewSeo,setPreviewSeo]=useState(false),[seoHistory,setSeoHistory]=useState<{createdAt:string;detail:{snapshot?:{title:string;description:string;editorial:ProductEditorial}}}[]>([]);
   const [editorial,setEditorial]=useState<ProductEditorial>({heading:"",indexable:true,sections:[],faqs:[],links:[],media:[]});
   const [seoTitle,setSeoTitle]=useState(""),[seoDescription,setSeoDescription]=useState("");
@@ -68,7 +74,7 @@ export default function EditProductPage() {
           isFeatured: product.isFeatured ?? false,
         });
         const savedDraft=data.editorialDraft;
-        setDraftRevision(savedDraft?.revision||0);setSeoHistory(data.editorialHistory||[]);
+        setDraftRevision(savedDraft?.revision||0);setDraftToken(savedDraft?.token||"");setCanPublish(data.canApproveDiscovery===true);setSavedSearch(savedDraft?stable({title:savedDraft.title,description:savedDraft.description,editorial:savedDraft.editorial}):"");setSeoHistory(data.editorialHistory||[]);
         setEditorial(savedDraft?.editorial||product.metadata?.editorial||{heading:"",indexable:true,sections:[],faqs:[],links:[],media:[]});
         setImages(product.images || []);setCategoryId(product.categoryId||"");setSeoTitle(savedDraft?.title??product.metadata?.customSeoTitle??"");setSeoDescription(savedDraft?.description??product.metadata?.customSeoDescription??"");const cats=await fetch("/api/categories");if(cats.ok&&!cancelled)setCategories(await cats.json());
         setVersion(product.updatedAt);
@@ -103,7 +109,7 @@ export default function EditProductPage() {
           expectedUpdatedAt:version,
           variantPatch:true,
           variants:variants.flatMap(v=>{const old=initialShades[v.id];if(!old)return [];const patch={...(v.inventory!==old.inventory?{inventory:v.inventory}:{}),...(v.price!==old.price?{price:v.price}:{}),...(v.imageUrl!==old.imageUrl?{imageUrl:v.imageUrl}:{})};return Object.keys(patch).length?[{id:v.id,expectedUpdatedAt:v.updatedAt,...patch}]:[];}),
-          categoryId:categoryId||null,seoTitle,seoDescription,draftRevision,editorial:{...editorial,media:editorial.media.filter(m=>images.includes(m.url))},
+          categoryId:categoryId||null,
           ...(canApprove&&discoveryEdited&&JSON.stringify(discovery)!==initialDiscovery?{discovery}:{}),
           name: form.name,
           slug: form.slug,
@@ -130,10 +136,23 @@ export default function EditProductPage() {
     if(saving||!version)return;
     setSaving(true);setError("");setNotice("");
     try{
-      const r=await fetch("/api/products",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"productEditorialDraft",id,revision:draftRevision,title:seoTitle,description:seoDescription,editorial})});
+      const r=await fetch("/api/products",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"productEditorialDraft",id,revision:draftRevision,token:draftToken,title:seoTitle,description:seoDescription,editorial})});
       const d=await r.json();if(!r.ok)throw Error(d.error||"Draft save failed.");
-      setDraftRevision(d.draft.revision);setNotice("Search draft saved. Product remains unchanged.");
+      setDraftRevision(d.draft.revision);setDraftToken(d.draft.token);setSeoTitle(d.draft.title);setSeoDescription(d.draft.description);setEditorial(d.draft.editorial);setSavedSearch(stable({title:d.draft.title,description:d.draft.description,editorial:d.draft.editorial}));setNotice("Search draft saved. Product remains unchanged.");
     }catch(e){setError(e instanceof Error?e.message:"Draft save failed.")}finally{setSaving(false)}
+  }
+
+  const searchSnapshot=stable({title:seoTitle,description:seoDescription,editorial});
+  async function publishSeo(){
+    if(saving||!draftToken||!canPublish||!window.confirm("Publish the saved search draft?"))return;
+    setSaving(true);setError("");setNotice("");
+    try{
+      const r=await fetch("/api/products",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"publishProductEditorial",id,token:draftToken})});
+      const d=await r.json();if(!r.ok)throw Error(d.error||"Publishing failed.");
+      setVersion(d.updatedAt);setDraftRevision(0);setDraftToken("");setSavedSearch("");
+      setSeoHistory(old=>[{createdAt:new Date().toISOString(),detail:{snapshot:{title:seoTitle,description:seoDescription,editorial}}},...old]);
+      setNotice("Search content published. Price and stock were unchanged.");
+    }catch(e){setError(e instanceof Error?e.message:"Publishing failed.")}finally{setSaving(false)}
   }
 
   if (loading) {
@@ -223,7 +242,7 @@ export default function EditProductPage() {
            const fact=editorial.shadeFacts?.find(f=>f.id===v.id)||{id:v.id,finish:"",notes:""};
            return <div key={v.id} className="mt-2"><p className="text-sm font-semibold">{v.name}</p>{(["finish","notes"] as const).map(k=><label key={k} className="block text-xs capitalize">{k}<input className="mt-1 w-full rounded border p-2" maxLength={k==="finish"?120:1000} value={fact[k]} onChange={e=>setEditorial(d=>({...d,shadeFacts:[...(d.shadeFacts||[]).filter(f=>f.id!==v.id),{...fact,[k]:e.target.value}]}))}/></label>)}</div>
           })}</fieldset>}
-          <div className="flex flex-wrap gap-2"><button type="button" disabled={saving} onClick={()=>void saveSeoDraft()} className="rounded border px-3 py-2 text-sm">Save search draft</button><button type="button" onClick={()=>setPreviewSeo(v=>!v)} className="rounded border px-3 py-2 text-sm">Preview search content</button></div>
+          <div className="flex flex-wrap gap-2"><button type="button" disabled={saving} onClick={()=>void saveSeoDraft()} className="rounded border px-3 py-2 text-sm">Save search draft</button><button type="button" onClick={()=>setPreviewSeo(v=>!v)} className="rounded border px-3 py-2 text-sm">Preview search content</button>{canPublish&&<button type="button" disabled={saving||!draftToken||savedSearch!==searchSnapshot} onClick={()=>void publishSeo()} className="rounded border px-3 py-2 text-sm disabled:opacity-50">Publish saved search draft</button>}</div><p className="text-xs">Search changes are saved and published separately from product prices and stock. Save the draft before publishing.</p>
           {previewSeo&&<article className="rounded bg-[#FFF8F4] p-3"><p className="text-xs">{seoTitle} · {seoDescription}</p><h3 className="font-semibold">{editorial.heading||form.name}</h3>{editorial.sections.map((x,i)=><section key={i}><h4>{x.heading}</h4><p>{x.body}</p></section>)}{editorial.faqs.map((x,i)=><section key={i}><h4>{x.question}</h4><p>{x.answer}</p></section>)}</article>}
           {!!seoHistory.length&&<details><summary className="cursor-pointer text-sm">Search draft history</summary>{seoHistory.map((h,i)=><div key={i} className="border-b py-2 text-xs">{h.createdAt}{h.detail.snapshot&&<button type="button" className="ml-2 underline" onClick={()=>{const v=h.detail.snapshot!;setSeoTitle(v.title);setSeoDescription(v.description);setEditorial(v.editorial)}}>Load revision</button>}</div>)}</details>}</fieldset><div id="media" className="scroll-mt-24"><h2 className="mb-2 font-semibold">Media</h2>
             <label className="mb-2 block text-sm font-medium text-[#2D2A2B]">Images</label>
