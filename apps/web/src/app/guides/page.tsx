@@ -36,7 +36,7 @@ export default async function GuidesIndexPage() {
         ))}
       </ul>
       <p className="mt-5 text-sm"><Link href="/delivery" className="font-semibold text-[#792845] underline">Beauty delivery by city</Link> · Useful address tips for Pakistan’s major cities.</p>
-    <SeoSections path="/guides"/></main>
+    <SeoSections path="/guides"/><nav className="my-4"><a href="/basket-planner" className="font-semibold text-[#792845] underline">Plan a makeup basket or gift</a></nav></main>
   );
 }
 

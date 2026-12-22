@@ -18,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(guideDirectory.some(g=>resolveGuideAuthor(g)==="zaid-attique")?[{url:base+guideContributor.path}]:[]),
  ...guideDirectory.map(g=>({url:base+g.href,...(g.lastModified?{lastModified:g.lastModified}:{}),...(g.image?{images:[base+g.image]}:{})})),
     {url:base+"/delivery",...pageDate("/delivery")}, ...cities.filter(c=>editorial.get("/delivery/"+c.slug)?.published?.indexable!==false).map(c=>({url:base+"/delivery/"+c.slug,...pageDate("/delivery/"+c.slug)})),
+    {url:base+"/basket-planner",...pageDate("/basket-planner")},
     { url: base, ...pageDate("/"), changeFrequency: "daily", priority: 1 },
     { url: `${base}/collections`, ...pageDate("/collections"), changeFrequency: "weekly", priority: 0.9 },
     { url: `${base}/products`, ...pageDate("/products"), changeFrequency: "daily", priority: 0.95 },

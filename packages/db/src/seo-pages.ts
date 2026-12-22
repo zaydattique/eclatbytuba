@@ -7,7 +7,7 @@ export type SeoPageContent={
 };
 export type SeoPageRecord={draft:SeoPageContent;published:SeoPageContent|null;revision:number;publishedAt:string|null};
 const prefix="seo-page-v1:";
-const fixed=new Set(["/","/collections","/guides","/delivery","/about","/shipping","/returns","/privacy","/terms","/contact","/products"]);
+const fixed=new Set(["/basket-planner","/","/collections","/guides","/delivery","/about","/shipping","/returns","/privacy","/terms","/contact","/products"]);
 const cities=new Set(["lahore","karachi","islamabad","rawalpindi","faisalabad","multan"]);
 export function seoPagePath(v:unknown):v is string{
  return typeof v==="string"&&(fixed.has(v)||/^\/(collections|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v)&&v.length<180||/^\/delivery\/[a-z0-9-]+$/.test(v)&&cities.has(v.split("/")[2]));
@@ -134,4 +134,40 @@ export function validateProductEditorial(input:unknown,images:string[],variantId
  return {heading:text(b.heading,200),indexable:b.indexable,shadeFacts,
   sections:list(b.sections,20).map(x=>({heading:text(x.heading,200,true),body:text(x.body,8000,true)})),
   faqs:list(b.faqs,20).map(x=>({question:text(x.question,250,true),answer:text(x.answer,3000,true)})),links,media};
+}
+
+export type PlannerConfig={occasions:Record<string,string[]>;sources?:{label:string;url:string}[]};
+export const defaultPlannerConfig:PlannerConfig={occasions:{
+ daily:["lip-gloss","face","eyes"],work:["face","lipstick","eyes"],
+ wedding:["face","eyes","lipstick","cosmetic-kits"],gift:["cosmetic-kits","lip-sets","lip-gloss"]
+}};
+export async function getPlannerConfig():Promise<PlannerConfig>{
+ const row=await prisma.setting.findUnique({where:{key:"basket-planner-config-v1"}});
+ return row?row.value as unknown as PlannerConfig:defaultPlannerConfig;
+}
+export async function savePlannerConfig(input:unknown,actor:string){
+ if(!input||typeof input!=="object")throw Error("Invalid mappings.");
+ const o=(input as PlannerConfig).occasions;
+ const keys=["daily","work","wedding","gift"];
+ const cats=await prisma.category.findMany({where:{isActive:true},select:{slug:true}});
+ const valid=new Set(cats.map(c=>c.slug));
+ const occasions:Record<string,string[]>={};
+ for(const key of keys){
+  const list=o?.[key];
+  if(!Array.isArray(list)||list.length>20||list.some(x=>typeof x!=="string"||!valid.has(x)))throw Error("Select existing categories.");
+  occasions[key]=[...new Set(list)];
+ }
+ const sources=(input as PlannerConfig).sources??[];
+ if(!Array.isArray(sources)||sources.length>20)throw Error("Invalid sources.");
+ const verifiedSources=sources.map(s=>{
+  if(typeof s.label!=="string"||!s.label.trim()||s.label.length>150||typeof s.url!=="string"||s.url.length>1000)throw Error("Invalid source.");
+  const url=new URL(s.url);if(url.protocol!=="https:"||url.username||url.password)throw Error("Use a public HTTPS source.");
+  return {label:s.label.trim(),url:url.href};
+ });
+ return prisma.$transaction(async tx=>{
+  const value={occasions,sources:verifiedSources};
+  await tx.setting.upsert({where:{key:"basket-planner-config-v1"},create:{key:"basket-planner-config-v1",value},update:{value}});
+  await tx.adminAudit.create({data:{actor,action:"PLANNER_MAPPINGS",target:"basket-planner-config-v1",detail:value}});
+  return value;
+ });
 }
