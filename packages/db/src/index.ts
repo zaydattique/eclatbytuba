@@ -78,3 +78,8 @@ export {requestReviewCode,submitVerifiedReview} from "./review-verification";
 export {sharedRateLimit,trustedClientIp,rateBucket} from "./shared-rate-limit";
 export {publicGuides,publicGuide,guideSlug,validateGuide} from "./guides";
 export type {GuideContent} from "./guides";
+
+export {getSeoPage,publishedSeoPages,saveSeoPage,seoPagePath,existingSeoPath,getSeoRedirects,saveSeoRedirects,resolveSeoRedirect,seoRedirectVersion} from "./seo-pages";
+export type {SeoPageContent,SeoPageRecord,SeoRedirect} from "./seo-pages";
+export {validateProductEditorial,emptyProductEditorial} from "./seo-pages";
+export type {ProductEditorial} from "./seo-pages";

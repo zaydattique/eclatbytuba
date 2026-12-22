@@ -403,3 +403,11 @@ Web health now includes the actual native process release SHA, derived from its 
 
 ### 19 December — Guide CMS continuation
 One additive migration 20261219000000_guides, guarded by explicit --apply-additive in the native release path. Existing slugs immutable; no existing migration, catalogue or production order edits. The owner edits drafts in Admin → Guides; save leaves the published snapshot unchanged; publish updates public discovery immediately, unpublish/archive remove it, restore returns an unpublished draft. Existing public article credits remain organisational; unresolved personal credits and actual photo provenance are owner evidence, not fabricated. Publication regression covers actual routes and both sitemaps using local fixtures. Browser QA, Search Console and field metrics remain separate.
+
+### Search publication and catalogue editorial follow-up — 2026-12-22
+
+- Extend the existing owner CMS with page-level search drafts, previews, revision snapshots, approved internal links, safe self-canonicals, indexing controls and legacy redirects. Keep product editing in Products and preserve catalogue identities.
+- Add optional product headings, comparison sections, FAQs, media descriptions and verified shade notes. Keep Merchant approval and external identifiers separate from internal SKUs.
+- Synchronise published indexing decisions and modification dates with sitemaps and eligible feeds. Preserve the author profile and guide publication workflow from PR #11.
+- Classify consented referral traffic from recognised search and AI referrers. Existing checkout and purchase tracking remain unchanged.
+- Owner/Dot must verify actual product evidence, titles, live feeds, Search Console, GA4, browser performance and production checkout after release. No ranking or Merchant approval is implied.

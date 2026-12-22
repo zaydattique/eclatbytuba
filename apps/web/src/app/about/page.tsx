@@ -1,9 +1,10 @@
+import {editorialMetadata,SeoHeading,SeoSections} from "@/lib/editorial";
 
 import Link from "next/link";
 import { siteConfig } from "@eclat/config";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
+const metadata: Metadata = {
   title: `About ${siteConfig.name} | Soft Gloss Beauty Pakistan`,
   description:
     "Lahore-based online makeup store with Pakistan-wide delivery, lip products and makeup deals.",
@@ -33,9 +34,7 @@ export default async function AboutPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <h1 className="text-3xl font-semibold text-[#2D2A2B]">
-        About {siteConfig.name}
-      </h1>
+      <h1 className="text-3xl font-semibold text-[#2D2A2B]"><SeoHeading path="/about" fallback={`About ${siteConfig.name}`}/></h1>
       <p className="mt-4 text-sm leading-relaxed text-[#6B5E62]">
         Éclat by Tuba is a Lahore-based online makeup store.
       </p>
@@ -66,6 +65,10 @@ export default async function AboutPage() {
         </Link>
         .
       </p>
-    </main>
+    <SeoSections path="/about"/></main>
   );
 }
+
+export async function generateMetadata(){return editorialMetadata("/about",metadata)}
+
+export const dynamic="force-dynamic";
