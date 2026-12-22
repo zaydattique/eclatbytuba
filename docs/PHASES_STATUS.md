@@ -342,3 +342,6 @@ Web health now includes the actual native process release SHA, derived from its 
 - Existing product, guide author, checkout, order and Merchant records remain untouched.
 - No schema migration or dependency change in this work.
 - Runtime typecheck, build, browser, database, live feed and production verification remain pending with Dot. No Actions or live CMS changes were requested.
+
+### Basket planner
+Source implemented. Dot must verify compilation, mobile layout, catalogue changes, cart limits, quote consistency, printing and public indexing before release.

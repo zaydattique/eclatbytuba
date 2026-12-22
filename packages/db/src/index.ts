@@ -83,3 +83,6 @@ export {getSeoPage,publishedSeoPages,saveSeoPage,seoPagePath,existingSeoPath,get
 export type {SeoPageContent,SeoPageRecord,SeoRedirect} from "./seo-pages";
 export {validateProductEditorial,emptyProductEditorial} from "./seo-pages";
 export type {ProductEditorial} from "./seo-pages";
+
+export {getPlannerConfig,savePlannerConfig} from "./seo-pages";
+export type {PlannerConfig} from "./seo-pages";

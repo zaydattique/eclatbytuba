@@ -133,7 +133,7 @@ export default async function CollectionPage({ params }: Props) {
       )}
 
       {advice&&<section className="mt-4 rounded-xl border border-[#EAD2DA] bg-white p-3"><h2 className="text-base font-semibold text-[#792845]">How to choose {cat.name.toLowerCase()}</h2><p className="mt-1 text-sm leading-relaxed text-[#65535B]">{advice.copy}</p>{guidePaths.has(advice.guide)&&<Link href={"/guides/"+advice.guide} className="mt-2 inline-block text-sm font-semibold text-[#792845] underline">{advice.label} →</Link>}</section>}
-    <SeoSections path={"/collections/" + (await params).slug}/></main>
+    <SeoSections path={"/collections/" + (await params).slug}/><nav className="my-4"><a href="/basket-planner" className="font-semibold text-[#792845] underline">Plan a makeup basket or gift</a></nav></main>
   );
 }
 

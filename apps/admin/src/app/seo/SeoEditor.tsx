@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import {PlannerMappings} from "./PlannerMappings";
 import Link from "next/link";
 import {EditorialFields} from "@/components/EditorialFields";
 import type {ProductEditorial,SeoPageContent,SeoPageRecord,SeoRedirect} from "@eclat/db";
@@ -22,8 +23,9 @@ export function SeoEditor(){
  const editor:ProductEditorial={...draft,media:[]};
  const change=(v:ProductEditorial)=>setDraft(d=>({...d,heading:v.heading,indexable:v.indexable,sections:v.sections,faqs:v.faqs,links:v.links}));
  return <main className="max-w-5xl space-y-4"><h1 className="text-2xl font-semibold">Search &amp; redirects</h1>
-  <nav className="flex flex-wrap gap-2">{["pages","products","redirects"].map(t=><button key={t} disabled={busy} className={"rounded border px-3 py-2 capitalize "+(tab===t?"bg-[#792845] text-white":"bg-white")} onClick={()=>{setTab(t);setMessage("");if(t==="redirects")void loadRedirects()}}>{t}</button>)}</nav>
+  <nav className="flex flex-wrap gap-2">{["pages","products","redirects","planner"].map(t=><button key={t} disabled={busy} className={"rounded border px-3 py-2 capitalize "+(tab===t?"bg-[#792845] text-white":"bg-white")} onClick={()=>{setTab(t);setMessage("");if(t==="redirects")void loadRedirects()}}>{t}</button>)}</nav>
   <p role="status" className="text-sm">{message}</p>
+  {tab==="planner"&&<PlannerMappings/>}
   {tab==="pages"&&<section className="space-y-3 rounded-xl border bg-white p-4">
    <label className="block text-sm">Page<select className="mt-1 w-full rounded border p-2" disabled={busy} value={path} onChange={e=>void loadPage(e.target.value)}><option value="">Choose a page</option>{paths.map(p=><option key={p}>{p}</option>)}</select></label>
    {path&&<><p className="text-xs">Canonical URL is fixed to {path}. Core policy and hub pages remain indexable.</p>

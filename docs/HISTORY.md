@@ -250,3 +250,6 @@ Final local run on Node 24.24.0, pnpm 9.12.0, disposable PostgreSQL 16.16: uncha
 
 ### 22 December — search publication and catalogue editorial
 Reconciled the merged guide contributor release (#11). Added owner-controlled page search drafts and publication history using existing settings and audit tables, safe legacy redirect management, product SEO drafts and preview in Products, optional shade details and image descriptions, and catalogue readiness flags. Connected published page headings, metadata and sections to public page families, aligned indexability with XML sitemaps and feeds, and classified consented search/AI referrers. Existing checkout, prices, stock, IDs, author records and live settings were preserved. Static source and diff review only. Runtime acceptance and live evidence remain pending. No migrations, deployments, Google changes or live CMS writes.
+
+### Makeup basket and gift planner
+Added a catalogue-backed planner with budget comparisons, shade selection, swaps, server quote recheck before cart addition, anonymous sharing and print. Added owner occasion mappings and reused SEO page editing for public copy, FAQs and internal links. Delivery uses checkout totals. No migrations or external tracking added. Static review only. Runtime acceptance and public verification remain pending.
