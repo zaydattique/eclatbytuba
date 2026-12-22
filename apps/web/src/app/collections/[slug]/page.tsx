@@ -1,7 +1,8 @@
+import {editorialMetadata,SeoHeading,SeoSections,redirectLegacy} from "@/lib/editorial";
 import {publicGuides} from "@eclat/db";
 import Link from "next/link";
 import {BeautyArt} from "@/components/BeautyArt";
-import { notFound } from "next/navigation";
+
 import {available,priceRange} from "@/lib/shop-discovery";
 import {ProductCard} from "@/components/StoreProductCard";
 import { siteConfig } from "@eclat/config";
@@ -13,7 +14,7 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+async function baseMetadata({ params }: Props): Promise<Metadata> {
   const {slug}=await params;
   const categories = await getCategories();
   const cat = (categories as any[]).find((c) => c.slug === slug);
@@ -35,7 +36,7 @@ export default async function CollectionPage({ params }: Props) {
   const {slug}=await params;
   const categories = await getCategories();
   const cat = (categories as any[]).find((c) => c.slug === slug);
-  if (!cat) notFound();
+  if (!cat) return redirectLegacy("/collections/"+slug);
 
   const products = (await getAllProducts(cat.slug)).sort((a,b)=>Number(available(b))-Number(available(a))||Number(b.isFeatured)-Number(a.isFeatured));
   const canonical = collectionCanonical(cat.slug);
@@ -101,7 +102,7 @@ export default async function CollectionPage({ params }: Props) {
       </nav>
 
       <div className="flex items-center justify-between gap-2 rounded-[20px] border border-[#EAD2DA] bg-[#FFF8F3] p-3"><div><h1 className="text-xl font-semibold text-[#2D2A2B] md:text-3xl">
-        {commercial?.title||cat.name+" in Pakistan"}
+        <SeoHeading path={"/collections/"+slug} fallback={commercial?.title||cat.name+" in Pakistan"}/>
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#6B5E62]">
         {commercial?.intro||cat.description||"Explore current prices and shop your favourites."}
@@ -132,6 +133,10 @@ export default async function CollectionPage({ params }: Props) {
       )}
 
       {advice&&<section className="mt-4 rounded-xl border border-[#EAD2DA] bg-white p-3"><h2 className="text-base font-semibold text-[#792845]">How to choose {cat.name.toLowerCase()}</h2><p className="mt-1 text-sm leading-relaxed text-[#65535B]">{advice.copy}</p>{guidePaths.has(advice.guide)&&<Link href={"/guides/"+advice.guide} className="mt-2 inline-block text-sm font-semibold text-[#792845] underline">{advice.label} →</Link>}</section>}
-    </main>
+    <SeoSections path={"/collections/" + (await params).slug}/></main>
   );
 }
+
+export async function generateMetadata(props:Props):Promise<Metadata>{const p=await props.params;return editorialMetadata("/collections/"+p.slug,await baseMetadata(props))}
+
+export const dynamic="force-dynamic";

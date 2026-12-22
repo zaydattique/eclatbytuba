@@ -1,3 +1,4 @@
+import {editorialMetadata,SeoHeading,SeoSections} from "@/lib/editorial";
 import Link from "next/link";
 import {BeautyPostcard} from "@/components/BeautyPostcard";
 import {RecentlyViewed} from "@/components/RecentlyViewed";
@@ -18,7 +19,7 @@ interface Props {
   searchParams: Promise<ShopQuery>;
 }
 
-export async function generateMetadata({searchParams:pending}:Props):Promise<Metadata>{const searchParams=await pending;return {...metadata,...(searchParams.q||searchParams.sort||searchParams.category||searchParams.look||searchParams.budget||searchParams.stock||searchParams.selection!==undefined||searchParams.finish||searchParams.shade||searchParams.page?{robots:{index:false,follow:true}}:{})}}
+export async function generateMetadata({searchParams:pending}:Props):Promise<Metadata>{const searchParams=await pending;const base=await editorialMetadata("/products",metadata);return {...base,...(searchParams.q||searchParams.sort||searchParams.category||searchParams.look||searchParams.budget||searchParams.stock||searchParams.selection!==undefined||searchParams.finish||searchParams.shade||searchParams.page?{robots:{index:false,follow:true}}:{})}}
 export default async function ProductsPage({ searchParams:pending }: Props) {
   const searchParams=await pending;
   const category = typeof searchParams.category==="string"?searchParams.category:undefined;
@@ -40,7 +41,7 @@ export default async function ProductsPage({ searchParams:pending }: Props) {
     <main className="mx-auto max-w-6xl px-3 py-3 sm:px-5 sm:py-4">
       <div className="mb-3">
         <h1 className="text-3xl font-semibold text-[#2D2A2B] md:text-4xl">
-          {searchParams.selection!==undefined?"A little beauty wish list":look?look.label+" makeup":scopedName||"Shop makeup"}
+          {searchParams.selection!==undefined?"A little beauty wish list":look?look.label+" makeup":scopedName||<SeoHeading path="/products" fallback="Shop makeup"/>}
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-[#6B5E62]">
           {products.length} product{products.length !== 1 ? "s" : ""}{products.length!==all.length?` matching ${all.length} in this scope`:""} · {checkoutEnabled?"COD · ":""}Rs 250 standard delivery per order.
@@ -85,6 +86,7 @@ export default async function ProductsPage({ searchParams:pending }: Props) {
         </div>
       )}
       {totalPages>1&&<nav aria-label="Product pages" className="mt-4 flex flex-wrap items-center justify-center gap-2">{Array.from({length:totalPages},(_,i)=>i+1).map(n=><Link key={n} href={pageHref(n)} aria-current={n===page?"page":undefined} className={"grid h-11 min-w-11 place-items-center rounded-xl border text-sm font-semibold "+(n===page?"bg-[#792845] text-white":"bg-white text-[#792845]")}>{n}</Link>)}</nav>}
+      {Object.keys(searchParams).length===0&&<SeoSections path="/products"/>}
       <RecentlyViewed/>
     </main>
   );

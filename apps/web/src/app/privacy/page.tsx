@@ -1,8 +1,9 @@
+import {editorialMetadata,SeoHeading,SeoSections} from "@/lib/editorial";
 import {getStoreContent} from "@eclat/db";
 import { siteConfig } from "@eclat/config";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
+const metadata: Metadata = {
   title: `Privacy Policy | ${siteConfig.name}`,
   description: `How ${siteConfig.name} handles order and contact data in Pakistan.`,
   alternates: { canonical: `${siteConfig.url}/privacy` },
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 export default async function PrivacyPage(){const content=await getStoreContent();
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
-      <h1 className="text-3xl font-semibold text-[#2D2A2B]">Privacy policy</h1>
+      <h1 className="text-3xl font-semibold text-[#2D2A2B]"><SeoHeading path="/privacy" fallback={'Privacy policy'}/></h1>
       <p className="mt-4 text-sm leading-relaxed text-[#6B5E62]">
         We collect information you provide at checkout (name, phone, address,
         email) to fulfil orders and contact you about delivery. Payment wallet
@@ -32,6 +33,10 @@ export default async function PrivacyPage(){const content=await getStoreContent(
           {siteConfig.email||"eclatbytuba@gmail.com"}
         </a>
       </p>
-    {content.privacyNote&&<section className="mt-5 rounded-xl border bg-white p-4 text-sm whitespace-pre-wrap">{content.privacyNote}</section>}</main>
+    {content.privacyNote&&<section className="mt-5 rounded-xl border bg-white p-4 text-sm whitespace-pre-wrap">{content.privacyNote}</section>}<SeoSections path="/privacy"/></main>
   );
 }
+
+export async function generateMetadata(){return editorialMetadata("/privacy",metadata)}
+
+export const dynamic="force-dynamic";

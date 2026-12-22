@@ -336,3 +336,9 @@ Web health now includes the actual native process release SHA, derived from its 
 
 ### 19 December — Guide CMS integrated local acceptance
 #9 merged; #10 candidate completed and locally verified for the publication workflow, migration stability, route feedback implementation and existing product pack presentation. All 28 canonical guide paths retained; no inferred authorship or new guide catalogue. Browser/field performance, verified photo assets and owner editorial revisions remain deferred to post-deploy QA. See HISTORY for exact local evidence; no live or Actions tests.
+
+### Search publication follow-up — source review only
+- Source implemented for page drafts, publication history, redirects, product editorial fields and catalogue readiness flags.
+- Existing product, guide author, checkout, order and Merchant records remain untouched.
+- No schema migration or dependency change in this work.
+- Runtime typecheck, build, browser, database, live feed and production verification remain pending with Dot. No Actions or live CMS changes were requested.

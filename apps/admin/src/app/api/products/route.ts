@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {isDeepStrictEqual} from "node:util";
-import {prisma,getProducts,getProductById,CheckoutError,Prisma} from "@eclat/db";
+import {prisma,getProducts,getProductById,CheckoutError,Prisma,validateProductEditorial,existingSeoPath} from "@eclat/db";
 import {merchantPhotoUrl,merchantIdentity,merchantBrand,merchantDistinctPhotos,merchantPack,merchantPackRequired} from "@eclat/config";
 import {requireAdminSession} from "@/lib/access";
 const bad=(message:string):never=>{throw new CheckoutError(message);};
@@ -13,10 +13,15 @@ function seoText(v:unknown,max:number){if(typeof v!=="string"||v.length>max||/[<
 function description(v:unknown){if(typeof v!=="string"||v.length>10000)throw new CheckoutError("Invalid description.");return v;}
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==="object"&&!Array.isArray(v);
 function identifier(v:unknown){if(!record(v))bad("Enter product identifiers.");const row=v as Record<string,unknown>;const gtin=typeof row.gtin==="string"?row.gtin.trim():"",mpn=typeof row.mpn==="string"?row.mpn.trim():"";if(gtin){if(!/^(?:\d{8}|\d{12,14})$/.test(gtin)||/^0+$/.test(gtin))bad("Invalid GTIN.");const digits=[...gtin].map(Number),check=digits.pop();if((10-digits.reverse().reduce((sum,d,i)=>sum+d*(i%2===0?3:1),0)%10)%10!==check)bad("GTIN checksum is invalid.");}if(mpn.length>70||/[<>]/.test(mpn))bad("Invalid MPN.");const noIdentifiers=row.noIdentifiers===true;if(noIdentifiers&&(gtin||mpn))bad("Choose either verified identifiers or confirmed absence, not both.");return {gtin,mpn,noIdentifiers}}
+function productEditorial(input:unknown,images:string[],ids:string[]){
+ try{return validateProductEditorial(input,images,ids)}catch(e){throw new CheckoutError(e instanceof Error?e.message:"Invalid editorial fields.")}
+}
 function fail(e:unknown){return e instanceof CheckoutError?NextResponse.json({error:e.message},{status:e.status}):e instanceof Prisma.PrismaClientKnownRequestError&&e.code==="P2034"?NextResponse.json({error:"Stock or product changed. Reload before saving."},{status:409}):NextResponse.json({error:"Unable to save product."},{status:500});}
 export async function GET(req:NextRequest){
  const actor=await requireAdminSession(req);if(!actor)return NextResponse.json({error:"Unauthorized"},{status:401});
- try{const id=req.nextUrl.searchParams.get("id");if(id){const product=await getProductById(id);return product?NextResponse.json({product,canApproveDiscovery:actor.role==="SUPER_ADMIN"},{headers:{"Cache-Control":"no-store"}}):NextResponse.json({error:"Product not found"},{status:404});}
+ try{const id=req.nextUrl.searchParams.get("id");if(id){const product=await getProductById(id);const draft=product?await prisma.setting.findUnique({where:{key:"product-seo-draft:"+product.id}}):null;
+ const history=product?await prisma.adminAudit.findMany({where:{target:product.id,action:{in:["PRODUCT_SEO_DRAFT","PRODUCT_SEO_PUBLISH"]}},orderBy:{createdAt:"desc"},take:10,select:{createdAt:true,detail:true}}):[];
+ return product?NextResponse.json({product,editorialDraft:draft?.value??null,editorialHistory:history,canApproveDiscovery:actor.role==="SUPER_ADMIN"},{headers:{"Cache-Control":"no-store"}}):NextResponse.json({error:"Product not found"},{status:404});}
  return NextResponse.json({products:await getProducts({activeOnly:false})},{headers:{"Cache-Control":"no-store"}});
  }catch{return NextResponse.json({error:"Unable to load products"},{status:503});}
 }
@@ -57,6 +62,18 @@ export async function PUT(req:NextRequest){
    if(b.categoryId!==undefined&&b.categoryId!==null&&(typeof b.categoryId!=="string"||!await tx.category.findUnique({where:{id:b.categoryId}})))bad("Unknown collection.");
    const metadata:Prisma.JsonObject=p.metadata&&typeof p.metadata==="object"&&!Array.isArray(p.metadata)?{...p.metadata}:{};if(b.seoTitle!==undefined){const v=seoText(b.seoTitle,85);if(v!==String(metadata.customSeoTitle??""))metadata.customSeoTitle=v;}if(b.seoDescription!==undefined){const v=seoText(b.seoDescription,160);if(v!==String(metadata.customSeoDescription??""))metadata.customSeoDescription=v;}
    const nextImages=images(b.images),nextName=name(b.name),nextDescription=description(b.description);
+   if(b.editorial!==undefined){
+    if(Number.isInteger(b.draftRevision)&&b.draftRevision>0){
+     const key="product-seo-draft:"+p.id,stored=await tx.setting.findUnique({where:{key}});
+     if((stored?.value as any)?.revision!==b.draftRevision)throw new CheckoutError("Search draft changed. Reload before publishing.",409);
+     await tx.setting.delete({where:{key}});
+    }
+    const editorial=productEditorial(b.editorial,nextImages,p.variants.map(v=>v.id));
+    for(const link of editorial.links)if(!await existingSeoPath(link.path))bad("Linked page does not exist: "+link.path);
+    if(!editorial.indexable&&record(metadata.merchant)&&metadata.merchant.approved===true)bad("Revoke Merchant approval before disabling indexing.");
+    metadata.editorial=editorial as unknown as Prisma.JsonObject;
+   }
+
    if(nextImages.some(x=>!p.images.includes(x)&&!merchantPhotoUrl(x)))bad("New photos must use approved catalogue media URLs.");
    if(nextDescription!==p.description){if(nextDescription.trim())metadata.customProductDescription=nextDescription;else delete metadata.customProductDescription;}
    const identityChanged=nextName!==p.name||nextDescription!==p.description||!isDeepStrictEqual(nextImages,p.images)||shadeChanges.some(v=>v.fields.includes("imageUrl"))||(b.categoryId!==undefined&&b.categoryId!==p.categoryId);
@@ -99,7 +116,10 @@ export async function PUT(req:NextRequest){
      const result=await tx.product.updateMany({where:{id:p.id,updatedAt:expected},data:parentData});
      if(result.count!==1)throw new CheckoutError("Product or stock changed. Reload before saving.",409);
    }
-   if(fields.length||shadeChanges.length)await tx.adminAudit.create({data:{actor:actor.id,action:"PRODUCT_UPDATE",target:p.id,detail:{fields,discoveryApproval:metadata.discoveryApproved===true,...(nextStock!==p.inventory?{oldStock:p.inventory,newStock:nextStock}:{}),shades:shadeChanges}}});
+   if(b.editorial!==undefined&&(fields.includes("metadata"))){
+    await tx.adminAudit.create({data:{actor:actor.id,action:"PRODUCT_SEO_PUBLISH",target:p.id,detail:{snapshot:{title:String(metadata.customSeoTitle||""),description:String(metadata.customSeoDescription||""),editorial:metadata.editorial??null}}}});
+   }
+   if(fields.length||shadeChanges.length)await tx.adminAudit.create({data:{actor:actor.id,action:"PRODUCT_UPDATE",target:p.id,detail:{fields,discoveryApproval:metadata.discoveryApproved===true,...(b.editorial!==undefined?{previousEditorial:(record(p.metadata)?p.metadata.editorial:null)??null}:{}),...(nextStock!==p.inventory?{oldStock:p.inventory,newStock:nextStock}:{}),shades:shadeChanges}}});
    return tx.product.findUniqueOrThrow({where:{id:p.id},include:{variants:true,category:true}});
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
  return NextResponse.json({product});
@@ -112,7 +132,7 @@ export async function PATCH(req:NextRequest){
  if(actor.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only the store owner can approve listings."},{status:403});
  try{
   const raw=await req.text();if(raw.length>200000)bad("Batch too large.");
-  const b=JSON.parse(raw);if(b.action==="merchantEvidence")return await merchantEvidence(b,actor.id);
+  const b=JSON.parse(raw);if(b.action==="productEditorialDraft")return await saveProductEditorialDraft(b,actor.id);if(b.action==="merchantEvidence")return await merchantEvidence(b,actor.id);
   if(b.action!=="merchantBatch"||b.confirm!==true||!Array.isArray(b.rows)||!b.rows.length||b.rows.length>100||new Set(b.rows.map((x:any)=>x.id)).size!==b.rows.length)bad("Select and confirm a valid batch.");
   const updated=await prisma.$transaction(async tx=>{
    let offers=0;
@@ -227,4 +247,23 @@ async function merchantEvidence(b:any,actor:string){
   return {preview:b.preview,changes,products:new Set(changes.map(c=>c.productId)).size};
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable,timeout:30000});
  return NextResponse.json(result,{headers:{"Cache-Control":"no-store"}});
+}
+
+/** Draft search content independently of catalogue, stock and checkout changes. */
+async function saveProductEditorialDraft(b:any,actor:string){
+ if(typeof b.id!=="string"||!Number.isInteger(b.revision)||b.revision<0)bad("Invalid draft revision.");
+ const title=seoText(b.title,85),descriptionText=seoText(b.description,160);
+ return prisma.$transaction(async tx=>{
+  const product=await tx.product.findUnique({where:{id:b.id},include:{variants:true}});
+  if(!product)throw new CheckoutError("Product not found.",404);
+  const editorial=productEditorial(b.editorial,product.images,product.variants.map(v=>v.id));
+  for(const link of editorial.links)if(!await existingSeoPath(link.path))bad("Linked page does not exist.");
+  const key="product-seo-draft:"+product.id,row=await tx.setting.findUnique({where:{key}});
+  const prior=row?.value as any;
+  if((prior?.revision??0)!==b.revision)throw new CheckoutError("Draft changed. Reload before saving.",409);
+  const value={title,description:descriptionText,editorial,revision:b.revision+1,baseUpdatedAt:product.updatedAt.toISOString()};
+  await tx.setting.upsert({where:{key},create:{key,value:value as unknown as Prisma.InputJsonValue},update:{value:value as unknown as Prisma.InputJsonValue}});
+  await tx.adminAudit.create({data:{actor,action:"PRODUCT_SEO_DRAFT",target:product.id,detail:{revision:value.revision,snapshot:value as unknown as Prisma.InputJsonValue}}});
+  return NextResponse.json({draft:value});
+ },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
 }

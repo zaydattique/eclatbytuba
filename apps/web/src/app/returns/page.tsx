@@ -1,10 +1,11 @@
+import {editorialMetadata,SeoHeading,SeoSections} from "@/lib/editorial";
 import {getStoreContent} from "@eclat/db";
 import Link from "next/link";
 import {WhatsAppLink} from "@/components/WhatsAppLink";
 import { siteConfig } from "@eclat/config";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
+const metadata: Metadata = {
   title: `Returns Policy | 7 Days | ${siteConfig.name}`,
   description:
     "Return unused items within 7 days in original condition. Hygiene limits on opened cosmetics. Contact Éclat by Tuba support.",
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 export default async function ReturnsPage(){const content=await getStoreContent();
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
-      <h1 className="text-3xl font-semibold text-[#2D2A2B]">Returns policy</h1>
+      <h1 className="text-3xl font-semibold text-[#2D2A2B]"><SeoHeading path="/returns" fallback={'Returns policy'}/></h1>
       <p className="mt-4 text-sm leading-relaxed text-[#2D2A2B]">
         You may return <strong>unused</strong> items in original packaging within{" "}
         <strong>7 days</strong> of delivery.
@@ -38,6 +39,10 @@ export default async function ReturnsPage(){const content=await getStoreContent(
         </Link>
         .
       </p>
-    {content.returnsNote&&<section className="mt-5 rounded-xl border bg-white p-4 text-sm whitespace-pre-wrap">{content.returnsNote}</section>}</main>
+    {content.returnsNote&&<section className="mt-5 rounded-xl border bg-white p-4 text-sm whitespace-pre-wrap">{content.returnsNote}</section>}<SeoSections path="/returns"/></main>
   );
 }
+
+export async function generateMetadata(){return editorialMetadata("/returns",metadata)}
+
+export const dynamic="force-dynamic";

@@ -1,10 +1,11 @@
+import {redirectLegacy,ProductSections} from "@/lib/editorial";
 import {publicGuides} from "@eclat/db";
 import {merchantReturnPolicy,merchantShippingDetails,verifiedIdentity} from "@/lib/merchant-schema";
 import {RecentlyViewed} from "@/components/RecentlyViewed";
 import {available,lowestPrice,complementary,priceRange} from "@/lib/shop-discovery";
 import {ShareProduct} from "@/components/ShareProduct";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+
 import { getProductBySlug, getAllProducts } from "@/lib/products";
 import { getProductReviews } from "@eclat/db";
 import { AddToCartButton } from "./AddToCartButton";
@@ -62,7 +63,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description,
     },
-    robots: { index: true, follow: true },
+    robots: { index: product.metadata?.editorial?.indexable!==false, follow: true },
   };
 }
 
@@ -100,7 +101,7 @@ function renderMarkdownish(text: string) {
 
 export default async function ProductDetailPage({ params, searchParams }: Props) {
   const product = await getProductBySlug((await params).slug);
-  if (!product) notFound();
+  if (!product) return redirectLegacy("/products/"+(await params).slug);
 
   const seoProduct = {
     ...product,
@@ -129,7 +130,7 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
   const money=(n:number)=>"Rs "+n.toLocaleString("en-PK");
   const range=(shipping=0)=>money(minPrice+shipping)+(minPrice!==maxPrice?" – "+money(maxPrice+shipping):"");
   const canOrder=checkoutEnabled&&available(product);
-  const faqs=[...buildProductFaqs(seoProduct).filter(f=>f.question==="How many pieces are in the set?"),...(activeOptions.length?[{question:"Which shades or options can I choose?",answer:activeOptions.map(v=>v.name).join(", ")+". Check the availability shown next to each option."}]:[])];
+  const faqs=[...(product.metadata?.editorial?.faqs||[]),...buildProductFaqs(seoProduct).filter(f=>f.question==="How many pieces are in the set?"),...(activeOptions.length?[{question:"Which shades or options can I choose?",answer:activeOptions.map(v=>v.name).join(", ")+". Check the availability shown next to each option."}]:[])];
   const schemaImages=(values: (string | null | undefined)[])=>[...new Set(values.flatMap(i=>{if(!i)return [];try{const u=new URL(i,siteConfig.url);return u.protocol==="https:"&&!u.username&&!u.password?[u.href]:[]}catch{return []}}))];
   const images=schemaImages(product.images);
   const offer=(price:number,inventory:number,url:string)=>({"@type":"Offer",price,priceCurrency:"PKR",availability:"https://schema.org/"+(checkoutEnabled&&product.trackInventory!==false&&inventory>0?"InStock":"OutOfStock"),url,seller:{"@type":"Organization",name:siteConfig.name,"@id":siteConfig.url+"/#store"},shippingDetails:merchantShippingDetails,hasMerchantReturnPolicy:merchantReturnPolicy});
@@ -220,14 +221,14 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
       </nav>
 
       <div className="grid grid-cols-1 items-start gap-3 rounded-[20px] border border-[#EAD2DA] bg-[#FFFDF9] p-3 sm:p-4 md:grid-cols-[minmax(0,380px)_1fr] md:gap-5">
-        <ProductGallery key={product.id} productId={product.id} images={product.images} variants={selectedVariants} initialShade={selectedShade?.id} name={product.name} />
+        <ProductGallery key={product.id} productId={product.id} images={product.images} variants={selectedVariants} initialShade={selectedShade?.id} name={product.name} media={product.metadata?.editorial?.media||[]} />
 
         <div className="flex min-w-0 flex-col justify-start">
           <p className="text-sm uppercase tracking-wider text-[#792845]">
             {product.category?.name}
           </p>
           <div className="flex items-start justify-between gap-2"><h1 className="mt-1 text-2xl font-semibold text-[#2D2A2B] md:text-3xl">
-            {product.name}
+            {product.metadata?.editorial?.heading||product.name}
           </h1><FavouriteButton slug={product.slug} productId={product.id} price={Number(product.price)}/></div>
 
           <p className="mt-2 text-sm leading-relaxed text-[#2D2A2B]">{answerFirst}</p>{pack&&<details className="mt-2 rounded-lg border border-[#EAD2DA] bg-white p-2" open><summary className="text-sm font-semibold">What is included</summary><ul className="mt-1 space-y-1 text-sm">{pack.items.map((item,i)=><li key={i}>{item.quantity} × {item.name}{item.size?" · "+item.size:""}{item.shade?" · "+item.shade:""}</li>)}</ul>{pack.shadeMode!=="not_applicable"&&<p className="mt-1 text-xs">{pack.shadeMode==="assorted"?"Shades are assorted.":"Shades are fixed."}</p>}</details>}
@@ -281,6 +282,11 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
         {product.slug.includes("kiko")&&guidePaths.has("kiko-brun-rose-vs-pearly-mauve")&&<Link prefetch={false} href="/guides/kiko-brun-rose-vs-pearly-mauve" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare gloss shades →</Link>}
         {product.slug.includes("rhode")&&guidePaths.has("rhode-lip-tint-vs-peptide-set")&&<Link prefetch={false} href="/guides/rhode-lip-tint-vs-peptide-set" className="block py-3 text-sm font-semibold text-[#792845] underline">Compare lip sets →</Link>}
       </section>
+      {!!product.metadata?.editorial?.shadeFacts?.length&&<section className="mt-3 rounded-xl border bg-white p-3"><h2 className="font-semibold">Shade and finish details</h2><dl>{selectedVariants.map(v=>{
+       const fact=(product.metadata.editorial.shadeFacts as {id:string;finish:string;notes:string}[]).find(f=>f.id===v.id);
+       return fact&&(fact.finish||fact.notes)?<div key={v.id} className="mt-2"><dt className="font-semibold">{v.name}</dt><dd className="text-sm">{[fact.finish,fact.notes].filter(Boolean).join(" · ")}</dd></div>:null;
+      })}</dl></section>}
+      <ProductSections content={product.metadata?.editorial}/>
       <ReviewsSection key={product.id} productId={product.id} reviews={reviews} stats={stats} />
 
       {related.length > 0 && (
