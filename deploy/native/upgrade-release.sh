@@ -62,7 +62,6 @@ if ((prepared)); then
   [[ "$store_backup" == /var/backups/eclatbytuba/* ]]
   [[ "$(cat "$store_backup/release.txt")" == "$old" ]]
   bash "$scriptdir/verify-restore.sh" "$store_backup"
-  (( $(df --output=avail -B1 "$base" | tail -1) > 256 * 1024 * 1024 )) || { echo "Filesystem reached emergency reserve; no switch"; exit 1; }
 fi
 units=(eclat-web.service eclat-admin.service eclat-email.service eclat-email.timer)
 backup=$(mktemp -d /root/eclat-upgrade.XXXXXX)

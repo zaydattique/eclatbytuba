@@ -45,56 +45,20 @@ nodebin=$(readlink -f "/proc/$pid/exe")
 [[ $(stat -c %u "$nodebin") == 0 && $("$nodebin" -p 'process.versions.node.split(".")[0]') == 22 ]]
 nodedir=$(dirname "$nodebin")
 [[ -x "$nodedir/corepack" && -x /usr/lib/postgresql/16/bin/initdb ]] || { echo "Private Node Corepack and PostgreSQL 16 tools required"; exit 1; }
-# No fixed multi-GiB build admission requirement. Observe actual free space.
-# Leave a small emergency filesystem reserve for other services.
-disk_reserve=$((256*1024*1024))
-free_bytes(){ df --output=avail -B1 "$base" | tail -1; }
-avail=$(free_bytes)
-printf 'Available disk: %s MiB; emergency reserve: 256 MiB.\n' "$((avail/1048576))"
-((avail > disk_reserve)) || { echo "Filesystem critically low; no safe scratch space."; exit 1; }
-ram=$(awk '/MemAvailable:/{print int($2/1024)}' /proc/meminfo)
-swap=$(awk '/SwapFree:/{print int($2/1024)}' /proc/meminfo)
-# No fixed RAM/swap admission threshold. Watch actual host pressure during the build.
-printf 'Host memory currently available: %s MiB RAM, %s MiB swap.\n' "$ram" "$swap"
+# Report resources for visibility without imposing RAM or disk admission limits.
+df -h "$base"
+free -h
 # Dedicated non-login builder cannot read root credentials or production service environment.
 if ! id eclat-build >/dev/null 2>&1; then useradd --system --no-create-home --shell /usr/sbin/nologin eclat-build; fi
 [[ "$(id -u eclat-build)" != 0 && "$(id -Gn eclat-build)" == eclat-build ]] || exit 1
 candidate=$(mktemp -d "$base/releases/.build-$sha.XXXXXX")
-watcher=""
-cleanup(){ local rc=$?; if [[ -n "$watcher" ]]; then kill "$watcher" 2>/dev/null || true; wait "$watcher" 2>/dev/null || true; fi; if [[ -n "$candidate" && -d "$candidate" && "$candidate" == "$base/releases/.build-$sha."* ]]; then rm -rf --one-file-system -- "$candidate"; fi; printf 'Build wrapper exit=%s; initially observed=%s; currently observed=%s (see locked upgrade result for switch/rollback).\n' "$rc" "$(basename "$old")" "$(basename "$(readlink -f "$base/current" || echo unknown)")"; }
+cleanup(){ local rc=$?; if [[ -n "$candidate" && -d "$candidate" && "$candidate" == "$base/releases/.build-$sha."* ]]; then rm -rf --one-file-system -- "$candidate"; fi; printf 'Build wrapper exit=%s; initially observed=%s; currently observed=%s (see locked upgrade result for switch/rollback).\n' "$rc" "$(basename "$old")" "$(basename "$(readlink -f "$base/current" || echo unknown)")"; }
 trap cleanup EXIT
 git archive "$sha" | tar -xf - -C "$candidate"
-(( $(free_bytes) > disk_reserve )) || { echo "Source extraction reached emergency disk reserve; removing only candidate."; exit 1; }
 chown -Rh eclat-build:eclat-build "$candidate"
 echo "Building exact $branch $sha; current release remains live."
 build_unit="eclat-build-$sha-$(date +%s)"
 echo "Candidate journal: journalctl -u $build_unit.service --no-pager"
-(
-  pressure=0
-  while sleep 2; do
-    free=$(free_bytes)
-    available_ram=$(awk '/MemAvailable:/{print int($2/1024)}' /proc/meminfo)
-    available_swap=$(awk '/SwapFree:/{print int($2/1024)}' /proc/meminfo)
-    if ((available_ram < 128 && available_swap < 64)); then
-      pressure=$((pressure+1))
-    else
-      pressure=0
-    fi
-    if ((pressure >= 3)) && systemctl is-active --quiet "$build_unit.service"; then
-      echo "Host memory critically low; stopping only the isolated candidate."
-      systemctl stop "$build_unit.service" || true
-      exit 0
-    fi
-    if ((free <= disk_reserve)); then
-      if systemctl is-active --quiet "$build_unit.service"; then
-        echo "Build reached emergency disk reserve ($((free/1048576)) MiB free); stopping only isolated candidate."
-        systemctl stop "$build_unit.service" || true
-        exit 0
-      fi
-    fi
-  done
-) &
-watcher=$!
 if systemd-run --wait --collect --unit="$build_unit" \
   -p StandardOutput=journal -p StandardError=journal \
   -p User=eclat-build -p Group=eclat-build \
@@ -110,9 +74,6 @@ else
   journalctl -u "$build_unit.service" --no-pager -n 120 || true
   exit "$rc"
 fi
-kill "$watcher" 2>/dev/null || true
-wait "$watcher" 2>/dev/null || true
-watcher=""
 [[ ! -e "$candidate/.build-work" && -f "$candidate/apps/web/.next/BUILD_ID" && -f "$candidate/apps/admin/.next/BUILD_ID" ]]
 [[ "$(git rev-parse HEAD)" == "$sha" && "$(git rev-parse "origin/$branch")" == "$sha" ]]
 if ((verify)); then
