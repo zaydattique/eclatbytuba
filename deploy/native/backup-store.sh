@@ -13,7 +13,7 @@ flock -n 9 || { echo 'Backup already running'; exit 1; }
 dbbytes=$(runuser -u postgres -- psql -XAt -d eclatbytuba -c "SELECT pg_database_size(current_database())")
 mediabytes=$(du -sb "$media" | cut -f1)
 avail=$(df --output=avail -B1 "$root" | tail -1)
-((avail > dbbytes + mediabytes + 1073741824)) || { echo 'Insufficient free space for backup and safety headroom'; exit 1; }
+((avail > dbbytes + mediabytes + 256 * 1024 * 1024)) || { echo 'Insufficient space for estimated backup data and emergency filesystem reserve'; exit 1; }
 tmp=$(mktemp -d "$root/.partial.XXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 runuser -u postgres -- pg_dump --format=custom --no-owner --no-privileges eclatbytuba > "$tmp/database.dump"

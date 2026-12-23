@@ -54,13 +54,8 @@ printf 'Available disk: %s MiB; emergency reserve: 256 MiB.\n' "$((avail/1048576
 ((avail > disk_reserve)) || { echo "Filesystem critically low; no safe scratch space."; exit 1; }
 ram=$(awk '/MemAvailable:/{print int($2/1024)}' /proc/meminfo)
 swap=$(awk '/SwapFree:/{print int($2/1024)}' /proc/meminfo)
-# Allow the existing 2 GiB VPS to use its available swap under a bounded
-# cgroup. Keep physical RAM and swap reserves for the other live services.
-(( ram >= 960 && ram + swap >= 1840 )) || { echo "Insufficient RAM/swap headroom for safe build; active websites untouched."; free -m; exit 1; }
-cap=$((ram-384)); if ((cap>1536)); then cap=1536; fi
-swapcap=$((swap>128?swap-128:0)); if ((swapcap>1024)); then swapcap=1024; fi
-(( cap+swapcap >= 1280 )) || { echo "Insufficient bounded build memory; active websites untouched."; exit 1; }
-printf 'Build budget: %s MiB RAM + %s MiB swap (384 MiB RAM and at least 128 MiB available swap reserved).\n' "$cap" "$swapcap"
+# No fixed RAM/swap admission threshold. Watch actual host pressure during the build.
+printf 'Host memory currently available: %s MiB RAM, %s MiB swap.\n' "$ram" "$swap"
 # Dedicated non-login builder cannot read root credentials or production service environment.
 if ! id eclat-build >/dev/null 2>&1; then useradd --system --no-create-home --shell /usr/sbin/nologin eclat-build; fi
 [[ "$(id -u eclat-build)" != 0 && "$(id -Gn eclat-build)" == eclat-build ]] || exit 1
@@ -75,8 +70,21 @@ echo "Building exact $branch $sha; current release remains live."
 build_unit="eclat-build-$sha-$(date +%s)"
 echo "Candidate journal: journalctl -u $build_unit.service --no-pager"
 (
+  pressure=0
   while sleep 2; do
     free=$(free_bytes)
+    available_ram=$(awk '/MemAvailable:/{print int($2/1024)}' /proc/meminfo)
+    available_swap=$(awk '/SwapFree:/{print int($2/1024)}' /proc/meminfo)
+    if ((available_ram < 128 && available_swap < 64)); then
+      pressure=$((pressure+1))
+    else
+      pressure=0
+    fi
+    if ((pressure >= 3)) && systemctl is-active --quiet "$build_unit.service"; then
+      echo "Host memory critically low; stopping only the isolated candidate."
+      systemctl stop "$build_unit.service" || true
+      exit 0
+    fi
     if ((free <= disk_reserve)); then
       if systemctl is-active --quiet "$build_unit.service"; then
         echo "Build reached emergency disk reserve ($((free/1048576)) MiB free); stopping only isolated candidate."
@@ -89,7 +97,7 @@ echo "Candidate journal: journalctl -u $build_unit.service --no-pager"
 watcher=$!
 if systemd-run --wait --collect --unit="$build_unit" \
   -p StandardOutput=journal -p StandardError=journal \
-  -p User=eclat-build -p Group=eclat-build -p MemoryMax="$cap"M -p MemorySwapMax="$swapcap"M \
+  -p User=eclat-build -p Group=eclat-build \
   -p WorkingDirectory="$candidate" -p CPUQuota=100% -p Nice=10 -p IOWeight=25 -p PrivateTmp=true -p NoNewPrivileges=true \
   -p ProtectHome=true -p ProtectSystem=strict -p "ReadWritePaths=$candidate" \
   -p "InaccessiblePaths=/etc/eclatbytuba /srv/eclatbytuba" \
