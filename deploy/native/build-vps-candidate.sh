@@ -7,7 +7,7 @@ work="$PWD/.build-work"
 umask 077
 mkdir "$work" "$work/bin" "$work/home"
 export HOME="$work/home" COREPACK_HOME="$work/corepack" PATH="$work/bin:$PATH"
-export CI=true NEXT_TELEMETRY_DISABLED=1 ECLAT_LOW_MEMORY_BUILD=1 NODE_OPTIONS=--max-old-space-size=768
+export CI=true NEXT_TELEMETRY_DISABLED=1 ECLAT_LOW_MEMORY_BUILD=1
 export NEXT_PUBLIC_APP_URL=https://eclatbytuba.store NEXT_PUBLIC_ADMIN_URL=https://admin.eclatbytuba.store
 export COD_CHECKOUT_ENABLED=false
 export AUTH_SECRET="$(python3 -c 'import secrets;print(secrets.token_hex(32))')"
