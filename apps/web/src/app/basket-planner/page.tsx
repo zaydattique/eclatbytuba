@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {siteConfig} from "@eclat/config";
 import {getPlannerConfig} from "@eclat/db";
 import {editorialMetadata,SeoHeading,SeoSections} from "@/lib/editorial";
@@ -16,7 +17,7 @@ export default async function Page(){const config=await getPlannerConfig();retur
  <p>Compare individual lip products with a set before buying. Check the listed shades and finish on each product page. A preferred look describes your choice and does not establish skin-tone compatibility.</p>
  <p>Prices and availability can change. Checkout confirms the final amount. Cash on delivery is the available payment method when ordering is enabled.</p>
  <nav className="flex flex-wrap gap-4 text-sm text-[#792845] underline">
- <a href="/guides/rhode-lip-peptide-pakistan">Rhode lip guide</a><a href="/guides/kiko-3d-hydra-pakistan">Kiko shade guide</a><a href="/collections/cosmetic-kits">Makeup deals</a><a href="/shipping">Delivery policy</a><a href="/returns">Returns</a>
+ <Link href="/guides/rhode-lip-peptide-pakistan">Rhode lip guide</Link><Link href="/guides/kiko-3d-hydra-pakistan">Kiko shade guide</Link><Link href="/collections/cosmetic-kits">Makeup deals</Link><Link href="/shipping">Delivery policy</Link><Link href="/returns">Returns</Link>
  </nav>
  {!!config.sources?.length&&<section><h3 className="font-semibold">Sources and further reading</h3><ul>{config.sources.map(s=><li key={s.url}><a href={s.url} className="underline">{s.label}</a></li>)}</ul></section>}
  </section><SeoSections path="/basket-planner"/>
